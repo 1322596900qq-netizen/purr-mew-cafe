@@ -300,12 +300,13 @@ window.SooahRoom = (function () {
     }
 
     // === 3. 拆散拉大间距后的精确静态碰撞体 ===
+    // v9.8.5: 按 Sooah 真实 3D 网格精确标定（含真实高度），粉紫电脑椅半径缩小 10%
     const staticObstacles = [
-      { type: 'box',    name: 'Sooah电脑书桌', minX: -7.10, maxX: -4.70, minZ: -3.90, maxZ: 2.30, x: -5.90, z: -0.80, r: 1.9 },
-      { type: 'circle', name: '粉紫电脑椅',    x: -4.55, z: -1.50, r: 0.85 },
-      { type: 'circle', name: '圆凳鱼缸',      x: -1.80, z:  4.15, r: 0.72 },
-      { type: 'box',    name: '粉紫电子琴',    minX:  1.15, maxX:  4.85, minZ: -7.20, maxZ: -5.50, x: 3.00, z: -6.35, r: 1.6 },
-      { type: 'circle', name: '卡比公仔',      x:  3.53, z: -5.25, r: 0.72 }
+      { type: 'box',    name: 'Sooah电脑书桌', minX: -6.40, maxX: -4.60, minY: 0, maxY: 2.65, minZ: -3.40, maxZ:  2.20, x: -5.50, z: -0.60, r: 1.9 },
+      { type: 'circle', name: '粉紫电脑椅',    x: -4.39, z: -1.52, r: 0.76, minY: 0, maxY: 3.30 },
+      { type: 'circle', name: '圆凳鱼缸',      x: -2.00, z:  4.00, r: 0.65, minY: 0, maxY: 1.45 },
+      { type: 'box',    name: '粉紫电子琴',    minX:  1.50, maxX:  4.50, minY: 0, maxY: 5.20, minZ: -7.40, maxZ: -6.20, x:  3.00, z: -6.80, r: 1.6 },
+      { type: 'circle', name: '卡比公仔',      x:  3.53, z: -5.25, r: 0.58, minY: 0, maxY: 1.05 }
     ];
 
     // === 4. 原版 8 张昼夜烘焙贴图 + Shader ===

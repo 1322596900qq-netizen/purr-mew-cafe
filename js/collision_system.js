@@ -204,10 +204,16 @@ window.CatCollision = (function () {
             let w1 = 0.5, w2 = 0.5;
             if (m1 && !m2)      { w1 = 0.92; w2 = 0.08; }
             else if (!m1 && m2) { w1 = 0.08; w2 = 0.92; }
-            c1.root.position.x += nx * pen * w1;
-            c1.root.position.z += nz * pen * w1;
-            c2.root.position.x -= nx * pen * w2;
-            c2.root.position.z -= nz * pen * w2;
+            // v9.8.5 泥鳅式圆润错身滑过：零过冲法向分离 + 柔和切向错身滑移，避免两猫迎面死顶
+            let slip = 0;
+            if ((m1 || m2) && it === 0) {
+              slip = Math.min(pen * 0.75 + 0.018, 0.065);
+            }
+            const tx = -nz, tz = nx;
+            c1.root.position.x += nx * pen * w1 + tx * slip * w1;
+            c1.root.position.z += nz * pen * w1 + tz * slip * w1;
+            c2.root.position.x -= nx * pen * w2 + tx * slip * w2;
+            c2.root.position.z -= nz * pen * w2 + tz * slip * w2;
           }
         }
       }
@@ -409,17 +415,23 @@ window.CatCollision = (function () {
     group.visible = false;
     scene.add(group);
 
-    const obsMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.45 });
+    const obsLineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 });
     (staticObstacles || []).forEach(function (o) {
+      const y0 = typeof o.minY === 'number' ? o.minY : 0;
+      const y1 = typeof o.maxY === 'number' ? o.maxY : 0.75;
+      const h = Math.max(0.35, y1 - y0);
+      const cy = y0 + h * 0.5;
       let mesh;
       if (o.type === 'box') {
-        const w = o.maxX - o.minX;
-        const d = o.maxZ - o.minZ;
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.55, d), obsMat);
-        mesh.position.set((o.minX + o.maxX) * 0.5, 0.28, (o.minZ + o.maxZ) * 0.5);
+        const w = Math.max(0.05, o.maxX - o.minX);
+        const d = Math.max(0.05, o.maxZ - o.minZ);
+        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
+        mesh = new THREE.LineSegments(edges, obsLineMat);
+        mesh.position.set((o.minX + o.maxX) * 0.5, cy, (o.minZ + o.maxZ) * 0.5);
       } else {
-        mesh = new THREE.Mesh(new THREE.CylinderGeometry(o.r, o.r, 0.55, 20, 1, true), obsMat);
-        mesh.position.set(o.x, 0.28, o.z);
+        const edges = new THREE.EdgesGeometry(new THREE.CylinderGeometry(o.r, o.r, h, 24));
+        mesh = new THREE.LineSegments(edges, obsLineMat);
+        mesh.position.set(o.x, cy, o.z);
       }
       group.add(mesh);
     });
@@ -450,13 +462,105 @@ window.CatCollision = (function () {
     }
 
     return {
+      group: group,
       setVisible: function (v) { group.visible = !!v; if (v) sync(); },
       sync: sync
     };
   }
 
+
+  // v9.8.5 泥鳅式切向平滑滑移：遇到圆形椅子/矩形家具边缘或迎面队友猫时，沿圆弧切线顺滑绕过不死卡
+  function computeSmoothSlideStep(cat, desiredDx, desiredDz, maxStep, staticObstacles, allCats, goalX, goalZ) {
+    const dist = Math.hypot(desiredDx, desiredDz);
+    if (dist < 1e-6 || maxStep <= 0) return { dx: 0, dz: 0, slided: false };
+    let ux = desiredDx / dist;
+    let uz = desiredDz / dist;
+    const step = Math.min(dist, maxStep);
+    let slided = false;
+
+    const baseCap = getCatCapsule(cat);
+    const ox = cat.root.position.x;
+    const oz = cat.root.position.z;
+    const obsList = staticObstacles || [];
+
+    // 1) 静态家具（特别是圆形椅子）切向滑移投影
+    const probeX = ox + ux * (step + 0.08 * baseCap.sr);
+    const probeZ = oz + uz * (step + 0.08 * baseCap.sr);
+    const probeCap = {
+      ax: baseCap.ax + (probeX - ox), az: baseCap.az + (probeZ - oz),
+      bx: baseCap.bx + (probeX - ox), bz: baseCap.bz + (probeZ - oz),
+      cx: baseCap.cx + (probeX - ox), cz: baseCap.cz + (probeZ - oz),
+      r: baseCap.r, sr: baseCap.sr
+    };
+    for (let k = 0; k < obsList.length; k++) {
+      const o = obsList[k];
+      const push = computeCapsuleObstaclePush(probeCap, o);
+      if (!push) continue;
+      const plen = Math.hypot(push.x, push.z);
+      if (plen < 1e-6) continue;
+      const nx = push.x / plen, nz = push.z / plen;
+      const vn = ux * nx + uz * nz;
+      if (vn < 0) {
+        // 剥离法向分量，保留切向分量
+        let sx = ux - vn * nx;
+        let sz = uz - vn * nz;
+        const slen = Math.hypot(sx, sz);
+        if (slen < 0.28) {
+          // 几乎正撞圆心/墙面：根据目标点在障碍左侧还是右侧，选更短的一侧切线顺势滑出
+          const ocx = (typeof o.x === 'number') ? o.x : ((o.minX + o.maxX) * 0.5);
+          const ocz = (typeof o.z === 'number') ? o.z : ((o.minZ + o.maxZ) * 0.5);
+          const tx1 = -nz, tz1 = nx;
+          const gx = (typeof goalX === 'number') ? (goalX - ocx) : ux;
+          const gz = (typeof goalZ === 'number') ? (goalZ - ocz) : uz;
+          const side = (gx * tx1 + gz * tz1) >= 0 ? 1 : -1;
+          sx = tx1 * side;
+          sz = tz1 * side;
+        } else {
+          sx /= slen;
+          sz /= slen;
+        }
+        // 顺着圆弧切线滑移，附带极微小外推防贴死
+        ux = sx * 0.96 + nx * 0.08;
+        uz = sz * 0.96 + nz * 0.08;
+        const ulen = Math.hypot(ux, uz) || 1;
+        ux /= ulen; uz /= ulen;
+        slided = true;
+      }
+    }
+
+    // 2) 猫-猫“泥鳅式”迎面/侧擦顺滑错身
+    const catsArr = allCats || [];
+    for (let i = 0; i < catsArr.length; i++) {
+      const other = catsArr[i];
+      if (!other || other === cat || !other.root) continue;
+      const oCap = getCatCapsule(other);
+      const dx = other.root.position.x - ox;
+      const dz = other.root.position.z - oz;
+      const d = Math.hypot(dx, dz);
+      const avoidD = (baseCap.r + oCap.r) * 1.45 + 0.14 * baseCap.sr;
+      if (d > 1e-4 && d < avoidD) {
+        const toX = dx / d, toZ = dz / d;
+        const ahead = ux * toX + uz * toZ;
+        if (ahead > 0.12) {
+          // 统一右手侧滑错身，两猫迎面相遇各向自己右侧滑过，绝不互卡
+          const nx = -toX, nz = -toZ;
+          const tx = -nz, tz = nx;
+          const w = Math.min(0.85, (avoidD - d) / avoidD * 1.35);
+          ux = ux * (1 - w * 0.55) + tx * w * 0.95 + nx * w * 0.18;
+          uz = uz * (1 - w * 0.55) + tz * w * 0.95 + nz * w * 0.18;
+          const ulen = Math.hypot(ux, uz) || 1;
+          ux /= ulen; uz /= ulen;
+          slided = true;
+        }
+      }
+    }
+
+    return { dx: ux * step, dz: uz * step, slided };
+  }
+
   return {
     getCatCapsule: getCatCapsule,
+    computeSmoothSlideStep: computeSmoothSlideStep,
     closestPointsSegSeg: closestPointsSegSeg,
     computeCapsuleObstaclePush: computeCapsuleObstaclePush,
     resolveAllCollisions: resolveAllCollisions,

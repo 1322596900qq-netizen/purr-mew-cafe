@@ -7,7 +7,7 @@
 window.DecorSystem = (function () {
   'use strict';
 
-  const STORAGE_PREFIX = 'cat_house_v97_layout_';
+  const STORAGE_PREFIX = 'cat_house_v985_layout_';
 
   const CATALOG = [
     { id: 'food_bowl',    name: '双碗猫粮盆', icon: '🥣', cat: 'cat',   colType: 'box',    hx: 0.30, hz: 0.18 },
@@ -27,10 +27,10 @@ window.DecorSystem = (function () {
 
   const DEFAULT_LAYOUT = [
     // 极简透气猫猫配套（保留大片开阔通道，所有物件可在装修模式自由增删拖拽）
-    { type: 'litter_box',   x:  4.2, z:  3.8, rotY: -0.45 },
-    { type: 'cat_tree',     x:  4.4, z: -0.6, rotY: -0.35 },
-    { type: 'cat_bed',      x: -0.6, z: -3.9, rotY:  0.15 },
-    { type: 'scratch_ball', x:  2.4, z:  2.4, rotY:  0.00 }
+    { type: 'litter_box',   x:  4.2, z:  3.8, rotY: 0.0 },
+    { type: 'cat_tree',     x:  4.4, z: -0.6, rotY: 0.0 },
+    { type: 'cat_bed',      x: -0.6, z: -3.9, rotY:  0.0 },
+    { type: 'scratch_ball', x:  2.4, z:  2.4, rotY:  0.0 }
   ];
 
   function createItemMesh(type, itemScale) {
@@ -195,13 +195,64 @@ window.DecorSystem = (function () {
       topRim.castShadow = true;
       g.add(base, post1, post2, midPlat, topRim);
     } else if (type === 'cat_bed') {
-      const outer = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.095, 14, 28), creamMat);
-      outer.rotation.x = Math.PI / 2;
-      outer.position.y = 0.095;
-      outer.castShadow = true;
-      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 20), new THREE.MeshStandardMaterial({ color: 0xe6d4be, roughness: 0.95 }));
-      cushion.position.y = 0.04;
-      g.add(outer, cushion);
+      // v9.8.3 真实蓬松织物猫窝：深棕防滑底垫 + 焦糖燕麦前开口软包靠垫圈 + 滚边缝线 + 羊羔绒凹陷内垫
+      const bedBaseMat   = new THREE.MeshStandardMaterial({ color: 0x4e3a2b, roughness: 0.96, metalness: 0.0 });
+      const bolsterMat   = new THREE.MeshStandardMaterial({ color: 0xb07248, roughness: 0.94, metalness: 0.0 });
+      const pipingMat    = new THREE.MeshStandardMaterial({ color: 0x7a4b2c, roughness: 0.90, metalness: 0.0 });
+      const sherpaMat    = new THREE.MeshStandardMaterial({ color: 0xead5ba, roughness: 0.98, metalness: 0.0 });
+      const tuftMat      = new THREE.MeshStandardMaterial({ color: 0xcfb08b, roughness: 0.95, metalness: 0.0 });
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.345, 0.026, 28), bedBaseMat);
+      base.position.y = 0.013;
+      base.scale.set(1.06, 1.0, 0.98);
+      base.receiveShadow = true;
+
+      // 开口朝前 (+Z) 的 U 型环抱靠垫围栏（圆弧 275°），留出低矮前入口方便猫猫钻窝
+      const bolsterArc = Math.PI * 1.54;
+      const bolster = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.092, 16, 32, bolsterArc), bolsterMat);
+      bolster.rotation.x = Math.PI / 2;
+      bolster.rotation.z = Math.PI * 0.5 + (Math.PI * 2 - bolsterArc) * 0.5;
+      bolster.scale.set(1.06, 0.98, 0.90);
+      bolster.position.y = 0.095;
+      bolster.castShadow = bolster.receiveShadow = true;
+
+      // 两端圆润收口枕头帽，消除切口生硬感
+      const halfGap = (Math.PI * 2 - bolsterArc) * 0.5;
+      [-1, 1].forEach((side) => {
+        const a = Math.PI * 0.5 + side * halfGap;
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.090, 14, 12), bolsterMat);
+        cap.scale.set(1.0, 0.90, 1.0);
+        cap.position.set(Math.cos(a) * 0.270, 0.095, Math.sin(a) * 0.250);
+        cap.castShadow = cap.receiveShadow = true;
+        g.add(cap);
+      });
+
+      // 上沿深色滚边缝线增加布艺层次感
+      const piping = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.014, 8, 28, bolsterArc), pipingMat);
+      piping.rotation.x = Math.PI / 2;
+      piping.rotation.z = bolster.rotation.z;
+      piping.scale.set(1.06, 0.98, 1.0);
+      piping.position.y = 0.168;
+
+      // 蓬松羊羔绒内垫 + 中心绗缝压扣
+      const innerPad = new THREE.Mesh(new THREE.SphereGeometry(0.235, 22, 14), sherpaMat);
+      innerPad.scale.set(1.04, 0.26, 0.96);
+      innerPad.position.set(0, 0.056, 0.01);
+      innerPad.receiveShadow = true;
+
+      const tuft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 12), tuftMat);
+      tuft.position.set(0, 0.112, 0.01);
+
+      // 前入口软垫门槛 + 织唛小标签
+      const lip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), sherpaMat);
+      lip.scale.set(1.45, 0.34, 0.72);
+      lip.position.set(0, 0.042, 0.205);
+      lip.receiveShadow = true;
+
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.024, 0.008), pipingMat);
+      tag.position.set(0, 0.030, 0.335);
+
+      g.add(base, bolster, piping, innerPad, tuft, lip, tag);
     } else if (type === 'scratch_ball') {
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.34), oakMat);
       frame.position.y = 0.02;

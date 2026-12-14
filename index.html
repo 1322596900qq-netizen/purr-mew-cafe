@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>四猫多场景互动小屋 v9.8 · Top 4 全量集成手机直开版</title>
+  <title>四猫多场景互动小屋 v9.8.5 · Top 4 全量集成手机直开版</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <div id="loading-overlay">
-    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v9.8</div>
+    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v9.8.5</div>
     <div id="load-sub" class="load-sub">正在离线解压 6 大 3D 治愈空间...</div>
     <div class="load-progress-wrap">
       <div class="load-progress-track">
@@ -19,6 +19,7 @@
   </div>
 
   <div id="canvas-container"></div>
+  <div id="cat-bubbles-layer" class="cat-bubbles-layer"></div>
 
   <!-- 手机顶部栏：6场景切换条 + 切猫栏 + 核心工具 -->
   <div class="top-bar">
@@ -72,7 +73,7 @@
     <button id="rail-save" class="rail-btn primary"><span>💾</span><small>保存</small></button>
   </div>
 
-  <!-- v9.8 长按提猫圆形转圈进度条 -->
+  <!-- v9.8.5 长按提猫圆形转圈进度条 -->
   <div id="hold-ring-overlay" class="hold-ring-overlay hidden">
     <svg viewBox="0 0 64 64" width="64" height="64">
       <circle class="hold-ring-bg" cx="32" cy="32" r="25" />
@@ -81,7 +82,7 @@
     <span class="hold-ring-ico">🐾</span>
   </div>
 
-  <!-- v9.8 手动铲屎交互提示条 -->
+  <!-- v9.8.5 手动铲屎交互提示条 -->
   <div id="scoop-banner" class="scoop-banner hidden">
     <span id="scoop-banner-text">🧹 手动铲屎模式：点击盆里的猫砂结块（剩余 3/3）</span>
     <button id="btn-scoop-exit" class="scoop-exit-btn">✕ 退出</button>
@@ -89,7 +90,7 @@
 
   <!-- 互动模式底栏 -->
   <div class="bottom-dock" id="play-dock">
-    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v9.8...</div>
+    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v9.8.5...</div>
     <div class="action-bar">
       <button class="action-btn" data-action="pour_food">🥣 倒猫粮</button>
       <button class="action-btn" data-action="eat">🐟 吃饭</button>

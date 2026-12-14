@@ -112,12 +112,14 @@ window.Top4Rooms = (function () {
     let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
 
+    // v9.8.5: 按 Bruno 真实 3D 家具网格精确标定（含真实 minY/maxY 高度），电竞椅半径缩小 10%
     const staticObstacles = [
-      { type: 'box',    name: '电脑长书桌', minX: -4.2, maxX: 3.4, minZ: -5.2, maxZ: -3.1, x: -0.4, z: -4.15, r: 2.2 },
-      { type: 'circle', name: '电竞椅',     x:  0.8, z: -1.6, r: 0.82 },
-      { type: 'box',    name: '大沙发',     minX: -3.2, maxX: -0.3, minZ: -0.5, maxZ: 3.2, x: -1.75, z: 1.35, r: 1.6 },
-      { type: 'box',    name: '白色茶几',   minX:  0.2, maxX:  2.2, minZ:  0.1, maxZ: 2.1, x:  1.2,  z: 1.1,  r: 1.0 },
-      { type: 'box',    name: '电视柜',     minX:  3.6, maxX:  5.2, minZ: -2.8, maxZ: 2.5, x:  4.4,  z: -0.15, r: 1.5 }
+      { type: 'box',    name: '电脑长书桌', minX: -4.45, maxX:  4.45, minY: 0, maxY: 1.90, minZ: -4.85, maxZ: -3.15, x:  0.00, z: -4.00, r: 2.4 },
+      { type: 'circle', name: '电竞椅',     x:  0.70, z: -1.55, r: 0.64, minY: 0, maxY: 2.05 },
+      { type: 'box',    name: '大沙发',     minX: -3.90, maxX: -1.85, minY: 0, maxY: 1.75, minZ: -1.35, maxZ:  4.20, x: -2.88, z:  1.42, r: 1.8 },
+      { type: 'box',    name: '白色茶几',   minX: -0.70, maxX:  1.35, minY: 0, maxY: 1.00, minZ:  0.25, maxZ:  2.95, x:  0.32, z:  1.60, r: 1.2 },
+      { type: 'box',    name: '电视柜',     minX:  3.45, maxX:  4.65, minY: 0, maxY: 1.38, minZ: -0.70, maxZ:  4.30, x:  4.05, z:  1.80, r: 1.6 },
+      { type: 'box',    name: '书桌侧边柜', minX:  3.20, maxX:  4.65, minY: 0, maxY: 0.42, minZ: -2.95, maxZ: -1.15, x:  3.92, z: -2.05, r: 0.9 }
     ];
 
     return {
@@ -137,9 +139,9 @@ window.Top4Rooms = (function () {
         { x:  2.5, z:  2.5 }, { x: -0.2, z:  2.8 }
       ],
       defaultDecor: [
-        { type: 'food_bowl',    x:  2.4, z: -0.6, rotY: -0.4 },
-        { type: 'litter_box',   x:  2.9, z:  2.4, rotY: -0.6 },
-        { type: 'cat_bed',      x:  2.4, z: -2.3, rotY:  0.2 },
+        { type: 'food_bowl',    x:  2.4, z: -0.6, rotY: 0.0 },
+        { type: 'litter_box',   x:  2.9, z:  2.4, rotY: 0.0 },
+        { type: 'cat_bed',      x:  2.4, z: -2.3, rotY:  0.0 },
         { type: 'scratch_ball', x: -0.4, z:  2.9, rotY:  0.0 }
       ],
       bgDay: '#201926',
@@ -222,23 +224,31 @@ window.Top4Rooms = (function () {
     });
     chairG.scene.traverse((c) => { if (c.isMesh) c.material = roomMat; });
 
-    // 将 AT 房间旋转 -90° 使红白双墙在后、客厅与电视柜开阔角正对默认 45° 等距机位
+    // 将 AT 房间旋转 -90° 并下移 -0.148 使木地板严格齐平 y=0（修复猫砂盆/玩具沉在地板下的问题）
     const holder = new THREE.Group();
     holder.rotation.y = -Math.PI * 0.5;
+    holder.position.y = -0.148;
     holder.add(roomG.scene, chairG.scene);
     group.add(holder);
     const atChairPivot = window.RoomManager.createCenterPivotY(chairG.scene);
+    group.updateMatrixWorld(true);
+
+    // 直接从电竞椅 3D 网格计算真实世界包围盒
+    const chairBox = new THREE.Box3().setFromObject(chairG.scene);
 
     let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#2b1e38'), nightBg = new THREE.Color('#100a1a');
     const winDay = new THREE.Color(0xfff3cc), winNight = new THREE.Color(0x28365c);
 
+    // v9.8.4: 全部碰撞体按 AT 真实 3D 家具网格精确贴合（含真实 minY/maxY 高度，不再写死在空地上）
     const staticObstacles = [
-      { type: 'box',    name: '电脑书桌', minX: -3.6, maxX: -1.3, minZ: -0.8, maxZ:  2.4, x: -2.45, z:  0.8, r: 1.6 },
-      { type: 'box',    name: '单人床',   minX: -0.9, maxX:  2.2, minZ: -3.4, maxZ: -0.9, x:  0.65, z: -2.15, r: 1.8 },
-      { type: 'circle', name: '蓝色懒人沙发', x: -1.8, z: 1.6, r: 0.85 },
-      { type: 'box',    name: '象棋茶几', minX: -0.8, maxX:  1.0, minZ:  0.5, maxZ:  1.9, x:  0.1, z:  1.2, r: 0.95 },
-      { type: 'box',    name: '电视柜',   minX:  1.1, maxX:  2.8, minZ:  0.8, maxZ:  2.6, x:  1.95, z:  1.7, r: 1.3 }
+      { type: 'box',    name: '单人床',     minX: -3.85, maxX:  1.05, minY: 0, maxY: 1.45, minZ: -3.90, maxZ: -1.50, x: -1.40, z: -2.70, r: 2.2 },
+      { type: 'box',    name: '电脑书桌',   minX: -3.90, maxX: -2.45, minY: 0, maxY: 1.85, minZ: -0.15, maxZ:  3.95, x: -3.18, z:  1.90, r: 2.0 },
+      { type: 'circle', name: '电竞椅',     x: +((chairBox.min.x + chairBox.max.x) * 0.5).toFixed(2), z: +((chairBox.min.z + chairBox.max.z) * 0.5).toFixed(2), r: +(Math.max(chairBox.max.x - chairBox.min.x, chairBox.max.z - chairBox.min.z) * 0.45).toFixed(2), minY: 0, maxY: +Math.max(1.2, chairBox.max.y).toFixed(2) },
+      { type: 'circle', name: '蓝色懒人沙发', x: -0.50, z: 3.92, r: 0.86, minY: 0, maxY: 1.05 },
+      { type: 'box',    name: '象棋茶几',   minX:  0.58, maxX:  2.08, minY: 0, maxY: 0.96, minZ:  0.88, maxZ:  3.65, x:  1.33, z:  2.26, r: 1.3 },
+      { type: 'box',    name: '电视柜',     minX:  3.05, maxX:  3.98, minY: 0, maxY: 1.28, minZ: -0.05, maxZ:  4.50, x:  3.52, z:  2.22, r: 1.8 },
+      { type: 'box',    name: '桌边垃圾桶', minX: -3.90, maxX: -3.15, minY: 0, maxY: 0.95, minZ: -0.75, maxZ: -0.20, x: -3.52, z: -0.48, r: 0.45 }
     ];
 
     return {
@@ -248,20 +258,23 @@ window.Top4Rooms = (function () {
       floorPlane,
       obstacles: staticObstacles.slice(),
       staticObstacles,
-      bounds: { minX: -2.4, maxX: 1.9, minZ: -2.6, maxZ: 1.9 },
+      bounds: { minX: -3.7, maxX: 3.7, minZ: -3.7, maxZ: 4.4 },
       camPortrait: new THREE.Vector3(23.5, 16.8, 23.5),
       camLandscape: new THREE.Vector3(16.8, 12.0, 16.8),
       target: new THREE.Vector3(0.3, 1.6, 0.2),
       catScale: [2.35, 1.78],
       spawns: [
-        { x: -0.6, z:  0.1 }, { x:  1.2, z: -0.2 },
-        { x:  1.5, z: -1.0 }, { x:  0.3, z: -0.2 }
+        { x: -0.6, z:  0.1 }, { x:  1.4, z: -0.4 },
+        { x:  2.2, z: -1.4 }, { x:  0.3, z: -0.4 }
+      ],
+      builtInBeds: [
+        { id: 'at_beanbag', name: '蓝色懒人沙发', x: -0.32, z: 3.85, approachX: 0.25, approachZ: 2.95 }
       ],
       defaultDecor: [
-        { type: 'food_bowl',    x:  1.3, z: -1.5, rotY:  0.0 },
-        { type: 'litter_box',   x:  1.5, z: -0.7, rotY:  0.0 },
-        { type: 'cat_bed',      x:  0.7, z: -0.2, rotY:  0.0 },
-        { type: 'scratch_ball', x: -0.5, z: -0.2, rotY:  0.0 }
+        { type: 'food_bowl',    x:  2.3, z: -2.2, rotY:  0.0 },
+        { type: 'litter_box',   x:  2.5, z: -1.2, rotY:  0.0 },
+        { type: 'cat_bed',      x:  1.4, z: -0.5, rotY:  0.0 },
+        { type: 'scratch_ball', x: -0.5, z: -0.4, rotY:  0.0 }
       ],
       bgDay: '#2b1e38',
       bgNight: '#100a1a',
@@ -349,9 +362,10 @@ window.Top4Rooms = (function () {
     const dayBg = new THREE.Color('#2d3345'), nightBg = new THREE.Color('#131624');
     const dayFloor = new THREE.Color(0xe2c7a8), nightFloor = new THREE.Color(0x6e5c52);
 
+    // v9.8.5: 按 GPT-6 真实 3D 网格精确标定，软陶转椅半径缩小 10%
     const staticObstacles = [
-      { type: 'box',    name: '软陶书桌', minX: -2.8, maxX: 2.2, minZ: -3.6, maxZ: -1.4, x: -0.3, z: -2.5, r: 2.0 },
-      { type: 'circle', name: '软陶转椅', x: -1.6, z: -0.4, r: 0.95 }
+      { type: 'box',    name: '软陶书桌', minX: -2.38, maxX: 2.60, minY: 0, maxY: 2.60, minZ: -3.27, maxZ: -1.33, x: 0.11, z: -2.30, r: 2.2 },
+      { type: 'circle', name: '软陶转椅', x: -1.67, z: 0.36, r: 0.80, minY: 0, maxY: 2.10 }
     ];
 
     return {
@@ -373,9 +387,9 @@ window.Top4Rooms = (function () {
       ],
       defaultDecor: [
         { type: 'food_bowl',    x:  1.4, z:  3.4, rotY:  0.0 },
-        { type: 'litter_box',   x:  3.4, z:  3.3, rotY: -0.5 },
-        { type: 'cat_tree',     x:  3.5, z: -2.4, rotY: -0.4 },
-        { type: 'cat_bed',      x: -2.8, z:  2.8, rotY:  0.3 },
+        { type: 'litter_box',   x:  3.4, z:  3.3, rotY: 0.0 },
+        { type: 'cat_tree',     x:  3.5, z: -2.4, rotY: 0.0 },
+        { type: 'cat_bed',      x: -2.8, z:  2.8, rotY:  0.0 },
         { type: 'scratch_ball', x: -0.6, z:  3.2, rotY:  0.0 }
       ],
       bgDay: '#2d3345',
@@ -434,14 +448,21 @@ window.Top4Rooms = (function () {
     let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#eef0f5'), nightBg = new THREE.Color('#191c2b');
 
+    // v9.8.5: 按公寓客厅/厨房真实 3D 家具网格精确标定（含真实高度）
     const staticObstacles = isKitchen
       ? [
-          { type: 'box', name: '厨房橱柜', minX: -3.2, maxX: 3.6, minZ: -2.8, maxZ: -1.4, x: 0.2, z: -2.1, r: 2.0 },
-          { type: 'box', name: '中岛餐桌', minX: -1.2, maxX: 1.2, minZ: -0.2, maxZ:  1.2, x: 0.0, z:  0.5, r: 1.1 }
+          { type: 'box', name: '北侧厨房橱柜', minX: -3.28, maxX:  2.30, minY: 0, maxY: 2.05, minZ: -2.26, maxZ: -1.74, x: -0.49, z: -2.00, r: 2.0 },
+          { type: 'box', name: '西侧厨房橱柜', minX: -3.28, maxX: -2.36, minY: 0, maxY: 1.35, minZ: -1.74, maxZ:  1.80, x: -2.82, z:  0.03, r: 1.5 },
+          { type: 'box', name: '东侧矮柜',     minX:  2.36, maxX:  3.69, minY: 0, maxY: 0.55, minZ: -0.21, maxZ:  0.77, x:  3.02, z:  0.28, r: 0.8 },
+          { type: 'box', name: '角落餐桌',     minX:  2.36, maxX:  3.79, minY: 0, maxY: 1.00, minZ:  1.85, maxZ:  2.77, x:  3.08, z:  2.31, r: 0.9 }
         ]
       : [
-          { type: 'box', name: '客厅双沙发', minX: -2.6, maxX: 2.8, minZ: -2.2, maxZ: 1.8, x: 0.1, z: -0.2, r: 2.1 },
-          { type: 'box', name: '工作书桌',   minX: -4.6, maxX: -2.8, minZ: -4.6, maxZ: -1.8, x: -3.7, z: -3.2, r: 1.5 }
+          { type: 'box',    name: '后排沙发', minX:  0.41, maxX:  3.38, minY: 0, maxY: 1.28, minZ: -2.77, maxZ: -1.85, x:  1.90, z: -2.31, r: 1.6 },
+          { type: 'box',    name: '左侧沙发', minX: -1.80, maxX: -0.77, minY: 0, maxY: 1.28, minZ: -1.23, maxZ:  1.28, x: -1.28, z:  0.02, r: 1.3 },
+          { type: 'box',    name: '客厅茶几', minX: -0.10, maxX:  1.74, minY: 0, maxY: 0.78, minZ: -1.23, maxZ:  0.26, x:  0.82, z: -0.48, r: 1.1 },
+          { type: 'box',    name: '左侧边柜', minX: -4.36, maxX: -3.33, minY: 0, maxY: 0.98, minZ: -1.23, maxZ:  1.28, x: -3.85, z:  0.02, r: 1.2 },
+          { type: 'box',    name: '右侧矮柜', minX:  3.90, maxX:  4.82, minY: 0, maxY: 1.00, minZ:  0.82, maxZ:  2.82, x:  4.36, z:  1.82, r: 1.1 },
+          { type: 'circle', name: '单人圆椅', x: -3.76, z: 1.86, r: 0.28, minY: 0, maxY: 1.28 }
         ];
 
     return {
@@ -467,14 +488,14 @@ window.Top4Rooms = (function () {
       defaultDecor: isKitchen
         ? [
             { type: 'food_bowl',    x:  1.0, z:  1.8, rotY:  0.0 },
-            { type: 'litter_box',   x:  2.6, z:  1.6, rotY: -0.5 },
-            { type: 'cat_bed',      x: -2.0, z:  1.8, rotY:  0.2 },
+            { type: 'litter_box',   x:  2.6, z:  1.6, rotY: 0.0 },
+            { type: 'cat_bed',      x: -2.0, z:  1.8, rotY:  0.0 },
             { type: 'scratch_ball', x: -0.6, z:  1.8, rotY:  0.0 }
           ]
         : [
             { type: 'food_bowl',    x:  2.2, z:  3.4, rotY:  0.0 },
-            { type: 'litter_box',   x:  4.2, z:  3.2, rotY: -0.5 },
-            { type: 'cat_bed',      x:  3.8, z: -3.2, rotY:  0.2 },
+            { type: 'litter_box',   x:  4.2, z:  3.2, rotY: 0.0 },
+            { type: 'cat_bed',      x:  3.8, z: -3.2, rotY:  0.0 },
             { type: 'scratch_ball', x: -3.0, z:  3.2, rotY:  0.0 }
           ],
       bgDay: '#eef0f5',
@@ -536,6 +557,8 @@ window.Top4Rooms = (function () {
         if (typeof c.maxX === 'number') c.maxX = floorScaleCoord(c.maxX * F_BASE, F_EXTRA_XZ);
         if (typeof c.minZ === 'number') c.minZ = floorScaleCoord(c.minZ * F_BASE, F_EXTRA_XZ);
         if (typeof c.maxZ === 'number') c.maxZ = floorScaleCoord(c.maxZ * F_BASE, F_EXTRA_XZ);
+        if (typeof c.minY === 'number') c.minY = +(c.minY * F).toFixed(2);
+        if (typeof c.maxY === 'number') c.maxY = +(c.maxY * F).toFixed(2);
         return c;
       });
       rObj.obstacles = rObj.staticObstacles.slice();
@@ -551,6 +574,14 @@ window.Top4Rooms = (function () {
       rObj.spawns = rObj.spawns.map((s) => ({
         x: floorScaleCoord(s.x * F_BASE, F_EXTRA_XZ),
         z: floorScaleCoord(s.z * F_BASE, F_EXTRA_XZ)
+      }));
+    }
+    if (rObj.builtInBeds) {
+      rObj.builtInBeds = rObj.builtInBeds.map((b) => Object.assign({}, b, {
+        x: floorScaleCoord(b.x * F_BASE, F_EXTRA_XZ),
+        z: floorScaleCoord(b.z * F_BASE, F_EXTRA_XZ),
+        approachX: typeof b.approachX === 'number' ? floorScaleCoord(b.approachX * F_BASE, F_EXTRA_XZ) : undefined,
+        approachZ: typeof b.approachZ === 'number' ? floorScaleCoord(b.approachZ * F_BASE, F_EXTRA_XZ) : undefined
       }));
     }
     if (rObj.defaultDecor) {

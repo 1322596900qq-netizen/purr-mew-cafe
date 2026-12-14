@@ -304,3 +304,64 @@ html, body {
   20%  { opacity: 1; transform: translate(-50%, -65%) scale(1.15); }
   100% { opacity: 0; transform: translate(-50%, -175%) scale(0.95); }
 }
+
+/* v9.8.2 猫咪头顶表情对话气泡（晕/开心/难过/饥饿） */
+.cat-bubbles-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 42;
+  overflow: hidden;
+}
+.cat-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%) scale(0.95);
+  background: rgba(255, 252, 248, 0.96);
+  border: 2px solid rgba(255, 166, 98, 0.72);
+  border-radius: 16px;
+  padding: 4px 9px;
+  min-width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 4px 14px rgba(18, 10, 28, 0.34);
+  animation: bubblePopIn 0.24s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+.cat-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid rgba(255, 252, 248, 0.96);
+}
+.cat-bubble.bubble-dizzy { border-color: #f59e0b; background: #fffbeb; }
+.cat-bubble.bubble-dizzy::after { border-top-color: #fffbeb; }
+.cat-bubble.bubble-happy { border-color: #ec4899; background: #fff1f2; }
+.cat-bubble.bubble-happy::after { border-top-color: #fff1f2; }
+.cat-bubble.bubble-sad { border-color: #60a5fa; background: #eff6ff; }
+.cat-bubble.bubble-sad::after { border-top-color: #eff6ff; }
+.cat-bubble.bubble-hungry { border-color: #fb923c; background: #fff7ed; }
+.cat-bubble.bubble-hungry::after { border-top-color: #fff7ed; }
+.cat-bubble-emoji {
+  font-size: 19px;
+  line-height: 1.1;
+}
+.cat-bubble-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #3f2d20;
+  white-space: nowrap;
+}
+@keyframes bubblePopIn {
+  0%   { opacity: 0; transform: translate(-50%, -82%) scale(0.55); }
+  100% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+}
