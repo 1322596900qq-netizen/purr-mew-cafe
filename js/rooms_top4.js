@@ -109,7 +109,7 @@ window.Top4Rooms = (function () {
     const brunoChairPivot = window.RoomManager.createCenterPivotY(chairG.scene);
 
     // 精确对齐地面到 y=0（roomModel 地板面位于 y ≈ 0.0）
-    let targetNight = 0.0, curNight = 0.0;
+    let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
 
     const staticObstacles = [
@@ -137,15 +137,17 @@ window.Top4Rooms = (function () {
         { x:  2.5, z:  2.5 }, { x: -0.2, z:  2.8 }
       ],
       defaultDecor: [
-        { type: 'litter_box', x: 3.3, z: 3.0, rotY: -0.6 },
-        { type: 'scratch_ball', x: -0.4, z: 2.8, rotY: 0 }
+        { type: 'food_bowl',    x:  2.4, z: -0.6, rotY: -0.4 },
+        { type: 'litter_box',   x:  2.9, z:  2.4, rotY: -0.6 },
+        { type: 'cat_bed',      x:  2.4, z: -2.3, rotY:  0.2 },
+        { type: 'scratch_ball', x: -0.4, z:  2.9, rotY:  0.0 }
       ],
       bgDay: '#201926',
       bgNight: '#09070f',
       setDayNight(isNight) { targetNight = isNight ? 1.0 : 0.0; },
       update(dt, elapsed, lights) {
-        if (Math.abs(curNight - targetNight) > 0.002) {
-          curNight += (targetNight - curNight) * Math.min(1, dt * 4.5);
+        if (curNight < 0 || Math.abs(curNight - targetNight) > 0.002) {
+          curNight = curNight < 0 ? targetNight : curNight + (targetNight - curNight) * Math.min(1, dt * 5.0);
           bakedMat.uniforms.uNightMix.value = curNight;
           bakedMat.uniforms.uLightRStrength.value = 1.15 + 0.65 * curNight;
           bakedMat.uniforms.uLightGStrength.value = 1.05 + 0.55 * curNight;
@@ -227,15 +229,16 @@ window.Top4Rooms = (function () {
     group.add(holder);
     const atChairPivot = window.RoomManager.createCenterPivotY(chairG.scene);
 
-    let targetNight = 0.0, curNight = 0.0;
+    let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#2b1e38'), nightBg = new THREE.Color('#100a1a');
     const winDay = new THREE.Color(0xfff3cc), winNight = new THREE.Color(0x28365c);
 
     const staticObstacles = [
-      { type: 'box',    name: '电脑书桌', minX: -4.2, maxX: -1.2, minZ: 0.8, maxZ: 4.5, x: -2.7, z: 2.6, r: 1.6 },
-      { type: 'box',    name: '单人床',   minX: -4.8, maxX: -0.8, minZ: -4.2, maxZ: -1.4, x: -2.8, z: -2.8, r: 1.9 },
-      { type: 'circle', name: '象棋茶几', x: 0.4, z: 0.5, r: 1.1 },
-      { type: 'box',    name: '电视柜',   minX: 1.6, maxX: 4.4, minZ: -3.8, maxZ: -0.4, x: 3.0, z: -2.1, r: 1.6 }
+      { type: 'box',    name: '电脑书桌', minX: -3.6, maxX: -1.3, minZ: -0.8, maxZ:  2.4, x: -2.45, z:  0.8, r: 1.6 },
+      { type: 'box',    name: '单人床',   minX: -0.9, maxX:  2.2, minZ: -3.4, maxZ: -0.9, x:  0.65, z: -2.15, r: 1.8 },
+      { type: 'circle', name: '蓝色懒人沙发', x: -1.8, z: 1.6, r: 0.85 },
+      { type: 'box',    name: '象棋茶几', minX: -0.8, maxX:  1.0, minZ:  0.5, maxZ:  1.9, x:  0.1, z:  1.2, r: 0.95 },
+      { type: 'box',    name: '电视柜',   minX:  1.1, maxX:  2.8, minZ:  0.8, maxZ:  2.6, x:  1.95, z:  1.7, r: 1.3 }
     ];
 
     return {
@@ -245,25 +248,27 @@ window.Top4Rooms = (function () {
       floorPlane,
       obstacles: staticObstacles.slice(),
       staticObstacles,
-      bounds: { minX: -4.4, maxX: 4.4, minZ: -4.2, maxZ: 4.2 },
+      bounds: { minX: -2.4, maxX: 1.9, minZ: -2.6, maxZ: 1.9 },
       camPortrait: new THREE.Vector3(23.5, 16.8, 23.5),
       camLandscape: new THREE.Vector3(16.8, 12.0, 16.8),
       target: new THREE.Vector3(0.3, 1.6, 0.2),
       catScale: [2.35, 1.78],
       spawns: [
-        { x: -0.6, z:  2.2 }, { x:  1.8, z:  2.2 },
-        { x:  0.8, z: -1.8 }, { x: -1.2, z: -0.4 }
+        { x: -0.6, z:  0.1 }, { x:  1.2, z: -0.2 },
+        { x:  1.5, z: -1.0 }, { x:  0.3, z: -0.2 }
       ],
       defaultDecor: [
-        { type: 'litter_box', x: 3.2, z: 3.1, rotY: -0.5 },
-        { type: 'cat_bed',    x: 2.2, z: 0.9, rotY: 0 }
+        { type: 'food_bowl',    x:  1.3, z: -1.5, rotY:  0.0 },
+        { type: 'litter_box',   x:  1.5, z: -0.7, rotY:  0.0 },
+        { type: 'cat_bed',      x:  0.7, z: -0.2, rotY:  0.0 },
+        { type: 'scratch_ball', x: -0.5, z: -0.2, rotY:  0.0 }
       ],
       bgDay: '#2b1e38',
       bgNight: '#100a1a',
       setDayNight(isNight) { targetNight = isNight ? 1.0 : 0.0; },
       update(dt, elapsed, lights) {
-        if (Math.abs(curNight - targetNight) > 0.002) {
-          curNight += (targetNight - curNight) * Math.min(1, dt * 4.5);
+        if (curNight < 0 || Math.abs(curNight - targetNight) > 0.002) {
+          curNight = curNight < 0 ? targetNight : curNight + (targetNight - curNight) * Math.min(1, dt * 5.0);
           roomMat.uniforms.uNightMix.value = curNight;
           boardMat.uniforms.uNightMix.value = curNight;
           frameMat.uniforms.uNightMix.value = curNight;
@@ -299,6 +304,11 @@ window.Top4Rooms = (function () {
       if (c.isMesh) {
         c.castShadow = false;
         c.receiveShadow = true;
+        const nm = (c.name || '').toLowerCase();
+        if (nm.includes('rug') || nm.includes('carpet') || nm.includes('mat')) {
+          const ms = Array.isArray(c.material) ? c.material : [c.material];
+          ms.forEach((m) => { if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } });
+        }
       }
     });
     group.add(model);
@@ -335,7 +345,7 @@ window.Top4Rooms = (function () {
     extBase.position.set(0.2, -0.55, 0.2);
     group.add(extFloor, extBase);
 
-    let targetNight = 0.0, curNight = 0.0;
+    let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#2d3345'), nightBg = new THREE.Color('#131624');
     const dayFloor = new THREE.Color(0xe2c7a8), nightFloor = new THREE.Color(0x6e5c52);
 
@@ -352,6 +362,7 @@ window.Top4Rooms = (function () {
       obstacles: staticObstacles.slice(),
       staticObstacles,
       bounds: { minX: -4.1, maxX: 4.4, minZ: -3.8, maxZ: 4.4 },
+      rugs: [{ minX: -0.4, maxX: 2.6, minZ: -1.6, maxZ: 1.3, topY: 0.048 }],
       camPortrait: new THREE.Vector3(17.5, 13.0, 18.2),
       camLandscape: new THREE.Vector3(12.8, 9.6, 13.5),
       target: new THREE.Vector3(0.1, 1.3, 0.1),
@@ -361,22 +372,25 @@ window.Top4Rooms = (function () {
         { x:  2.6, z: -0.4 }, { x:  0.2, z:  2.6 }
       ],
       defaultDecor: [
-        { type: 'litter_box', x:  3.4, z:  3.3, rotY: -0.5 },
-        { type: 'cat_tree',   x:  3.5, z: -2.4, rotY: -0.4 },
-        { type: 'cat_bed',    x: -2.8, z:  2.8, rotY:  0.3 }
+        { type: 'food_bowl',    x:  1.4, z:  3.4, rotY:  0.0 },
+        { type: 'litter_box',   x:  3.4, z:  3.3, rotY: -0.5 },
+        { type: 'cat_tree',     x:  3.5, z: -2.4, rotY: -0.4 },
+        { type: 'cat_bed',      x: -2.8, z:  2.8, rotY:  0.3 },
+        { type: 'scratch_ball', x: -0.6, z:  3.2, rotY:  0.0 }
       ],
       bgDay: '#2d3345',
       bgNight: '#131624',
       setDayNight(isNight) { targetNight = isNight ? 1.0 : 0.0; },
       update(dt, elapsed, lights) {
-        if (Math.abs(curNight - targetNight) > 0.002) {
-          curNight += (targetNight - curNight) * Math.min(1, dt * 4.5);
+        if (curNight < 0 || Math.abs(curNight - targetNight) > 0.002) {
+          curNight = curNight < 0 ? targetNight : curNight + (targetNight - curNight) * Math.min(1, dt * 5.0);
           scene.background.lerpColors(dayBg, nightBg, curNight);
           extMat.color.lerpColors(dayFloor, nightFloor, curNight);
           if (lights) {
-            lights.hemi.intensity = 0.92 - 0.45 * curNight;
-            lights.sun.intensity = 1.08 - 0.65 * curNight;
-            lights.purple.intensity = 0.25 + 1.05 * curNight;
+            lights.hemi.intensity = 0.92 - 0.62 * curNight;
+            lights.sun.intensity = 1.08 - 0.85 * curNight;
+            lights.purple.color.setHex(curNight > 0.2 ? 0xffb36b : 0xd48cff);
+            lights.purple.intensity = 0.20 + 1.55 * curNight;
           }
         }
         if (gpt6ChairPivot) gpt6ChairPivot.rotation.y = Math.sin(elapsed * 1.05) * 0.40;
@@ -396,14 +410,28 @@ window.Top4Rooms = (function () {
 
     const gltf = await window.RoomManager.parseGzipGlb(isKitchen ? pack.kitchen : pack.living);
     const model = gltf.scene;
+    const aptMats = [];
+    const seenMat = new Set();
     model.traverse((c) => {
       if (c.isMesh) {
         c.receiveShadow = true;
+        const ms = Array.isArray(c.material) ? c.material : [c.material];
+        ms.forEach((m) => {
+          const nm = (c.name || '').toLowerCase();
+          if (m && (nm.includes('rug') || nm.includes('carpet') || nm.includes('tapis') || nm.includes('mat'))) {
+            m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+          }
+          if (m && m.color && !seenMat.has(m)) {
+            seenMat.add(m);
+            aptMats.push({ mat: m, base: m.color.clone() });
+          }
+        });
       }
     });
+    const aptNightTint = new THREE.Color(0x525d8a);
     group.add(model);
 
-    let targetNight = 0.0, curNight = 0.0;
+    let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#eef0f5'), nightBg = new THREE.Color('#191c2b');
 
     const staticObstacles = isKitchen
@@ -426,6 +454,9 @@ window.Top4Rooms = (function () {
       bounds: isKitchen
         ? { minX: -2.8, maxX: 3.4, minZ: -1.4, maxZ: 2.3 }
         : { minX: -4.2, maxX: 5.2, minZ: -4.8, maxZ: 4.2 },
+      rugs: isKitchen
+        ? [{ minX: -2.1, maxX: 1.2, minZ: -0.7, maxZ: 1.3, topY: 0.036 }]
+        : [{ minX: -3.2, maxX: 3.4, minZ: -2.6, maxZ: 2.8, topY: 0.040 }],
       camPortrait: isKitchen ? new THREE.Vector3(14.5, 11.2, 14.8) : new THREE.Vector3(21.5, 16.0, 21.8),
       camLandscape: isKitchen ? new THREE.Vector3(10.8, 8.4, 11.2) : new THREE.Vector3(15.5, 11.8, 16.0),
       target: isKitchen ? new THREE.Vector3(0.3, 1.1, 0.0) : new THREE.Vector3(0.6, 1.1, -0.5),
@@ -434,58 +465,104 @@ window.Top4Rooms = (function () {
         ? [{ x: -1.8, z: 0.8 }, { x: 1.8, z: 0.8 }, { x: 0.2, z: 1.8 }, { x: -1.6, z: 1.9 }]
         : [{ x: -2.2, z: 2.6 }, { x: 2.6, z: 2.4 }, { x: 3.6, z: -1.6 }, { x: -0.4, z: 2.8 }],
       defaultDecor: isKitchen
-        ? [{ type: 'litter_box', x: 2.6, z: 1.6, rotY: -0.5 }]
-        : [{ type: 'litter_box', x: 4.2, z: 3.2, rotY: -0.5 }, { type: 'scratch_ball', x: -3.0, z: 3.2, rotY: 0 }],
+        ? [
+            { type: 'food_bowl',    x:  1.0, z:  1.8, rotY:  0.0 },
+            { type: 'litter_box',   x:  2.6, z:  1.6, rotY: -0.5 },
+            { type: 'cat_bed',      x: -2.0, z:  1.8, rotY:  0.2 },
+            { type: 'scratch_ball', x: -0.6, z:  1.8, rotY:  0.0 }
+          ]
+        : [
+            { type: 'food_bowl',    x:  2.2, z:  3.4, rotY:  0.0 },
+            { type: 'litter_box',   x:  4.2, z:  3.2, rotY: -0.5 },
+            { type: 'cat_bed',      x:  3.8, z: -3.2, rotY:  0.2 },
+            { type: 'scratch_ball', x: -3.0, z:  3.2, rotY:  0.0 }
+          ],
       bgDay: '#eef0f5',
       bgNight: '#191c2b',
       setDayNight(isNight) { targetNight = isNight ? 1.0 : 0.0; },
       update(dt, elapsed, lights) {
-        if (Math.abs(curNight - targetNight) > 0.002) {
-          curNight += (targetNight - curNight) * Math.min(1, dt * 4.5);
+        if (curNight < 0 || Math.abs(curNight - targetNight) > 0.002) {
+          curNight = curNight < 0 ? targetNight : curNight + (targetNight - curNight) * Math.min(1, dt * 5.0);
           scene.background.lerpColors(dayBg, nightBg, curNight);
+          for (let i = 0; i < aptMats.length; i++) {
+            const it = aptMats[i];
+            it.mat.color.copy(it.base).lerp(it.base.clone().multiply(aptNightTint), curNight);
+          }
           if (lights) {
-            lights.hemi.intensity = 0.96 - 0.48 * curNight;
-            lights.sun.intensity = 1.12 - 0.68 * curNight;
-            lights.purple.intensity = 0.20 + 0.95 * curNight;
+            lights.hemi.intensity = 0.96 - 0.62 * curNight;
+            lights.sun.intensity = 1.12 - 0.85 * curNight;
+            lights.purple.color.setHex(curNight > 0.2 ? 0xffc078 : 0xd48cff);
+            lights.purple.intensity = 0.20 + 1.45 * curNight;
           }
         }
       }
     };
   }
 
+  function floorScaleCoord(v, factor) {
+    return Math.sign(v) * Math.floor(Math.abs(v) * factor * 10) / 10;
+  }
+
   function expandRoom15x(rObj) {
-    const F = 1.5;
-    if (rObj.rootGroup) rObj.rootGroup.scale.multiplyScalar(F);
-    if (rObj.floorPlane) rObj.floorPlane.scale.multiplyScalar(F);
+    // v9.5: 在 v9.4 (1.5x) 基础上全体再扩大 1.3 倍 => 1.95x，家具间距同比例扩大并向下取整
+    const F_BASE = 1.5;
+    const F_EXTRA = 1.3;
+    const F = F_BASE * F_EXTRA; // 1.95
+    // v9.6: 第1卧室(bruno)与第2卧室(at)长宽(X/Z)额外再扩 1.3x，墙高保持自然比例，实际可用地板面积扩至 1.69 倍
+    const ROOM_XZ_BOOST = (rObj.id === 'bruno' || rObj.id === 'at') ? 1.6 : 1.0;
+    const F_XZ = F * ROOM_XZ_BOOST;
+    const F_EXTRA_XZ = F_EXTRA * ROOM_XZ_BOOST;
+    if (rObj.rootGroup) rObj.rootGroup.scale.set(
+      rObj.rootGroup.scale.x * F_XZ,
+      rObj.rootGroup.scale.y * F,
+      rObj.rootGroup.scale.z * F_XZ
+    );
+    if (rObj.floorPlane) rObj.floorPlane.scale.multiplyScalar(F_XZ);
     if (rObj.bounds) {
       rObj.bounds = {
-        minX: rObj.bounds.minX * F, maxX: rObj.bounds.maxX * F,
-        minZ: rObj.bounds.minZ * F, maxZ: rObj.bounds.maxZ * F
+        minX: floorScaleCoord(rObj.bounds.minX * F_BASE, F_EXTRA_XZ),
+        maxX: floorScaleCoord(rObj.bounds.maxX * F_BASE, F_EXTRA_XZ),
+        minZ: floorScaleCoord(rObj.bounds.minZ * F_BASE, F_EXTRA_XZ),
+        maxZ: floorScaleCoord(rObj.bounds.maxZ * F_BASE, F_EXTRA_XZ)
       };
     }
     if (rObj.staticObstacles) {
       rObj.staticObstacles = rObj.staticObstacles.map((o) => {
         const c = Object.assign({}, o);
-        if (typeof c.x === 'number') c.x *= F;
-        if (typeof c.z === 'number') c.z *= F;
-        if (typeof c.r === 'number') c.r *= F;
-        if (typeof c.minX === 'number') c.minX *= F;
-        if (typeof c.maxX === 'number') c.maxX *= F;
-        if (typeof c.minZ === 'number') c.minZ *= F;
-        if (typeof c.maxZ === 'number') c.maxZ *= F;
+        if (typeof c.x === 'number') c.x = floorScaleCoord(c.x * F_BASE, F_EXTRA_XZ);
+        if (typeof c.z === 'number') c.z = floorScaleCoord(c.z * F_BASE, F_EXTRA_XZ);
+        if (typeof c.r === 'number') c.r = Math.floor(c.r * F_XZ * 10) / 10;
+        if (typeof c.minX === 'number') c.minX = floorScaleCoord(c.minX * F_BASE, F_EXTRA_XZ);
+        if (typeof c.maxX === 'number') c.maxX = floorScaleCoord(c.maxX * F_BASE, F_EXTRA_XZ);
+        if (typeof c.minZ === 'number') c.minZ = floorScaleCoord(c.minZ * F_BASE, F_EXTRA_XZ);
+        if (typeof c.maxZ === 'number') c.maxZ = floorScaleCoord(c.maxZ * F_BASE, F_EXTRA_XZ);
         return c;
       });
       rObj.obstacles = rObj.staticObstacles.slice();
     }
+    if (rObj.rugs) {
+      rObj.rugs = rObj.rugs.map((rg) => ({
+        minX: rg.minX * F_XZ, maxX: rg.maxX * F_XZ,
+        minZ: rg.minZ * F_XZ, maxZ: rg.maxZ * F_XZ,
+        topY: rg.topY * F
+      }));
+    }
     if (rObj.spawns) {
-      rObj.spawns = rObj.spawns.map((s) => ({ x: s.x * F, z: s.z * F }));
+      rObj.spawns = rObj.spawns.map((s) => ({
+        x: floorScaleCoord(s.x * F_BASE, F_EXTRA_XZ),
+        z: floorScaleCoord(s.z * F_BASE, F_EXTRA_XZ)
+      }));
     }
     if (rObj.defaultDecor) {
-      rObj.defaultDecor = rObj.defaultDecor.map((d) => Object.assign({}, d, { x: d.x * F, z: d.z * F }));
+      rObj.defaultDecor = rObj.defaultDecor.map((d) => Object.assign({}, d, {
+        x: floorScaleCoord(d.x * F_BASE, F_EXTRA_XZ),
+        z: floorScaleCoord(d.z * F_BASE, F_EXTRA_XZ)
+      }));
     }
-    if (rObj.camPortrait) rObj.camPortrait.multiplyScalar(F);
-    if (rObj.camLandscape) rObj.camLandscape.multiplyScalar(F);
-    if (rObj.target) rObj.target.multiplyScalar(F);
+    const camScale = F * (1.0 + (ROOM_XZ_BOOST - 1.0) * 0.48);
+    if (rObj.camPortrait) rObj.camPortrait.multiplyScalar(camScale);
+    if (rObj.camLandscape) rObj.camLandscape.multiplyScalar(camScale);
+    if (rObj.target) rObj.target.set(rObj.target.x * F_XZ, rObj.target.y * F, rObj.target.z * F_XZ);
     return rObj;
   }
 

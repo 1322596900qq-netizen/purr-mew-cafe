@@ -7,9 +7,10 @@
 window.DecorSystem = (function () {
   'use strict';
 
-  const STORAGE_PREFIX = 'cat_house_v90_layout_';
+  const STORAGE_PREFIX = 'cat_house_v97_layout_';
 
   const CATALOG = [
+    { id: 'food_bowl',    name: '双碗猫粮盆', icon: '🥣', cat: 'cat',   colType: 'box',    hx: 0.30, hz: 0.18 },
     { id: 'litter_box',   name: '双层猫砂盆', icon: '🚽', cat: 'cat',   colType: 'box',    hx: 0.36, hz: 0.28 },
     { id: 'cat_tree',     name: '原木猫爬架', icon: '🪵', cat: 'cat',   colType: 'box',    hx: 0.44, hz: 0.44 },
     { id: 'cat_bed',      name: '奶油软猫窝', icon: '🛏️', cat: 'cat',   colType: 'circle', r: 0.36 },
@@ -43,6 +44,8 @@ window.DecorSystem = (function () {
     const sisalMat   = new THREE.MeshStandardMaterial({ color: 0xd8be94, roughness: 0.92 });
     let extraLight = null;
     let litterCtrl = null;
+    let foodCtrl = null;
+    let toyCtrl = null;
 
     if (type === 'sofa_walnut') {
       const seat = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.34, 0.88), darkLeaMat);
@@ -209,7 +212,23 @@ window.DecorSystem = (function () {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 16), sisalMat);
       ball.position.set(0, 0.22, 0);
       ball.castShadow = true;
+      const stripe = new THREE.Mesh(
+        new THREE.TorusGeometry(0.148, 0.012, 8, 20),
+        new THREE.MeshStandardMaterial({ color: 0xb08452, roughness: 0.9 })
+      );
+      ball.add(stripe);
       g.add(frame, pL, pR, ball);
+      toyCtrl = {
+        spinVel: 0,
+        spin: function (v) { this.spinVel = Math.max(this.spinVel, v || 7.5); },
+        update: function (dt) {
+          if (this.spinVel > 0.02) {
+            ball.rotation.x += this.spinVel * dt;
+            ball.rotation.z += this.spinVel * 0.35 * dt;
+            this.spinVel *= Math.max(0, 1 - dt * 2.2);
+          }
+        }
+      };
     } else if (type === 'pastel_desk') {
       const lavMat   = new THREE.MeshStandardMaterial({ color: 0xcab4ee, roughness: 0.58 });
       const pinkMat  = new THREE.MeshStandardMaterial({ color: 0xf6c5e5, roughness: 0.62 });
@@ -297,21 +316,71 @@ window.DecorSystem = (function () {
       sand.position.set(0, 0.075, 0);
       sand.receiveShadow = true;
 
-      // 便便、埋砂小土堆、飞溅砂粒容器
+      // v9.5: 3 块可独立点击清理的猫砂便便结块 + 3D 交互猫砂铲
       const poopGroup = new THREE.Group();
       poopGroup.visible = false;
       const poopMat = new THREE.MeshStandardMaterial({ color: 0x6b4528, roughness: 0.75 });
+      const clumpSandMat = new THREE.MeshStandardMaterial({ color: 0xb69e78, roughness: 0.94 });
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x3bf08a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false });
+      const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+      const clumpOffsets = [
+        { x: -0.15, z: -0.05 },
+        { x:  0.02, z:  0.06 },
+        { x:  0.16, z: -0.04 }
+      ];
+      const clumps = [];
       for (let i = 0; i < 3; i++) {
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.032 - i * 0.004, 10, 8), poopMat);
-        p.scale.set(1.2, 0.85, 0.9);
-        p.position.set((i - 1) * 0.036, 0.105, -0.02 + (i % 2) * 0.02);
-        poopGroup.add(p);
+        const cg = new THREE.Group();
+        cg.position.set(clumpOffsets[i].x, 0.095, clumpOffsets[i].z);
+        cg.visible = false;
+
+        const cMound = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), clumpSandMat);
+        cMound.scale.set(1.15, 0.55, 1.05);
+        const cPoop = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), poopMat);
+        cPoop.scale.set(1.25, 0.85, 0.95);
+        cPoop.position.set(0, 0.02, 0);
+
+        const cRing = new THREE.Mesh(new THREE.RingGeometry(0.065, 0.092, 24), ringMat.clone());
+        cRing.rotation.x = -Math.PI / 2;
+        cRing.position.y = 0.045;
+        cRing.visible = false;
+
+        // 慷慨的不可见点击球，确保手机触屏手指轻松点中每块结块
+        const hitSphere = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), hitMat);
+        hitSphere.position.y = 0.04;
+        hitSphere.userData.isLitterClump = true;
+        hitSphere.userData.litterClumpIdx = i;
+
+        cg.add(cMound, cPoop, cRing, hitSphere);
+        g.add(cg);
+        clumps.push({ group: cg, mound: cMound, poop: cPoop, ring: cRing, hitSphere, active: false, basePos: cg.position.clone() });
       }
 
-      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), sandMat);
-      mound.scale.set(1.15, 0.45, 1.05);
-      mound.position.set(0, 0.095, -0.01);
+      // 兼容旧引用：poopGroup 与 mound 映射到整体结块状态
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 8), sandMat);
+      mound.scale.set(1.1, 0.42, 1.0);
+      mound.position.set(0, 0.092, 0);
       mound.visible = false;
+
+      // 3D 猫砂铲模型（手柄 + 镂空铲头）
+      const scoopGroup = new THREE.Group();
+      const scoopMat = new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.42 });
+      const scoopAccent = new THREE.MeshStandardMaterial({ color: 0x34c77b, roughness: 0.45 });
+      const scoopHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.24, 10), scoopAccent);
+      scoopHandle.rotation.x = Math.PI * 0.42;
+      scoopHandle.position.set(0, 0.08, 0.14);
+      const scoopPan = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.018, 0.15), scoopMat);
+      scoopPan.position.set(0, 0.0, 0);
+      const scoopBack = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.048, 0.016), scoopMat);
+      scoopBack.position.set(0, 0.02, 0.072);
+      const scoopL = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.04, 0.15), scoopMat);
+      scoopL.position.set(-0.068, 0.018, 0);
+      const scoopR = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.04, 0.15), scoopMat);
+      scoopR.position.set(0.068, 0.018, 0);
+      scoopGroup.add(scoopHandle, scoopPan, scoopBack, scoopL, scoopR);
+      scoopGroup.visible = false;
+      g.add(scoopGroup);
 
       // 脏污提示小气泡
       const badgeCanvas = document.createElement('canvas');
@@ -344,12 +413,60 @@ window.DecorSystem = (function () {
 
       g.add(bottom, wBack, wLeft, wRight, wFront, sand, poopGroup, mound, dirtyBadge);
 
+      let scoopAnim = null; // { idx, t, dur, startPos, onDone }
+      let scoopHighlight = false;
+
       litterCtrl = {
         state: 'clean', // 'clean' | 'pooped' | 'buried'
         poopGroup,
         mound,
         dirtyBadge,
         sandParticles,
+        clumps,
+        scoopGroup,
+        activateAllClumps: function (buried) {
+          for (let i = 0; i < clumps.length; i++) {
+            const c = clumps[i];
+            c.active = true;
+            c.group.visible = true;
+            c.group.position.copy(c.basePos);
+            c.group.scale.set(1, 1, 1);
+            c.poop.visible = !buried;
+            c.mound.scale.set(buried ? 1.25 : 0.7, buried ? 0.65 : 0.3, buried ? 1.15 : 0.7);
+            c.ring.visible = scoopHighlight;
+          }
+          mound.visible = false;
+          poopGroup.visible = false;
+        },
+        getRemainingCount: function () {
+          let cnt = 0;
+          for (let i = 0; i < clumps.length; i++) if (clumps[i].active) cnt++;
+          return cnt;
+        },
+        setScoopHighlight: function (on) {
+          scoopHighlight = !!on;
+          for (let i = 0; i < clumps.length; i++) {
+            clumps[i].ring.visible = scoopHighlight && clumps[i].active;
+          }
+        },
+        getClumpHitMeshes: function () {
+          const out = [];
+          for (let i = 0; i < clumps.length; i++) {
+            if (clumps[i].active) out.push(clumps[i].hitSphere);
+          }
+          return out;
+        },
+        scoopClump: function (idx, onDone) {
+          if (scoopAnim) return false;
+          const c = clumps[idx];
+          if (!c || !c.active) return false;
+          c.ring.visible = false;
+          scoopAnim = { idx, t: 0, dur: 0.58, basePos: c.basePos.clone(), onDone: onDone || null };
+          scoopGroup.visible = true;
+          this.emitSandBurst();
+          return true;
+        },
+        spawnSandBurst: function () { this.emitSandBurst(); },
         emitSandBurst: function () {
           for (let i = 0; i < sandParticles.length; i++) {
             const p = sandParticles[i];
@@ -365,6 +482,56 @@ window.DecorSystem = (function () {
           if (dirtyBadge.visible) {
             dirtyBadge.position.y = 0.56 + Math.sin(elapsed * 4.2) * 0.04;
           }
+          if (scoopHighlight) {
+            const pulse = 0.92 + Math.sin(elapsed * 6.0) * 0.14;
+            for (let i = 0; i < clumps.length; i++) {
+              if (clumps[i].active && clumps[i].ring.visible) {
+                clumps[i].ring.scale.set(pulse, pulse, 1);
+              }
+            }
+          }
+          if (scoopAnim) {
+            scoopAnim.t += dt;
+            const p = Math.min(1, scoopAnim.t / scoopAnim.dur);
+            const c = clumps[scoopAnim.idx];
+            const bp = scoopAnim.basePos;
+            if (p < 0.35) {
+              // 铲头滑入砂底
+              const u = p / 0.35;
+              scoopGroup.position.set(bp.x, 0.12 - u * 0.03, bp.z + 0.18 * (1 - u));
+              scoopGroup.rotation.set(-0.25 * (1 - u), 0, 0);
+            } else if (p < 0.78) {
+              // 铲起结块并抖落猫砂
+              const u = (p - 0.35) / 0.43;
+              const liftY = 0.09 + u * 0.30;
+              const shake = Math.sin(u * Math.PI * 5) * 0.05;
+              scoopGroup.position.set(bp.x + shake * 0.3, liftY, bp.z + u * 0.06);
+              scoopGroup.rotation.set(0.18, 0, shake * 2.5);
+              c.group.position.set(bp.x + shake * 0.3, liftY + 0.02, bp.z + u * 0.06);
+            } else {
+              // 倾倒消失
+              const u = (p - 0.78) / 0.22;
+              const sVal = Math.max(0.01, 1 - u);
+              scoopGroup.position.set(bp.x + u * 0.12, 0.39 - u * 0.08, bp.z + 0.06 + u * 0.10);
+              scoopGroup.rotation.set(0.18, 0, u * 0.9);
+              c.group.scale.set(sVal, sVal, sVal);
+            }
+            if (p >= 1) {
+              c.active = false;
+              c.group.visible = false;
+              c.group.position.copy(bp);
+              c.group.scale.set(1, 1, 1);
+              scoopGroup.visible = false;
+              const doneCb = scoopAnim.onDone;
+              scoopAnim = null;
+              if (this.getRemainingCount() === 0) {
+                this.state = 'clean';
+                dirtyBadge.visible = false;
+                scoopHighlight = false;
+              }
+              if (doneCb) doneCb(this.getRemainingCount());
+            }
+          }
           for (let i = 0; i < sandParticles.length; i++) {
             const p = sandParticles[i];
             if (p.life > 0) {
@@ -378,9 +545,110 @@ window.DecorSystem = (function () {
           }
         }
       };
+    } else if (type === 'food_bowl') {
+      // 原木双碗猫粮盆（左碗猫粮堆 + 右碗清水 + 缺粮红点提示 + 倒猫粮下落粒子）
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.30), oakMat);
+      stand.position.y = 0.04;
+      stand.castShadow = stand.receiveShadow = true;
+
+      const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: 0.32 });
+      const bowlL = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.07, 20), ceramicMat);
+      bowlL.position.set(-0.14, 0.095, 0);
+      bowlL.castShadow = true;
+      const bowlR = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.07, 20), ceramicMat);
+      bowlR.position.set(0.14, 0.095, 0);
+      bowlR.castShadow = true;
+
+      const water = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.095, 0.095, 0.014, 18),
+        new THREE.MeshStandardMaterial({ color: 0x7fd2f5, roughness: 0.15, metalness: 0.1 })
+      );
+      water.position.set(0.14, 0.118, 0);
+
+      const kibbleMat = new THREE.MeshStandardMaterial({ color: 0x8b5628, roughness: 0.85 });
+      const kibbleMound = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), kibbleMat);
+      kibbleMound.scale.set(1.0, 0.52, 1.0);
+      kibbleMound.position.set(-0.14, 0.112, 0);
+
+      // 空碗提示小气泡 🥣
+      const ec = document.createElement('canvas');
+      ec.width = 128; ec.height = 128;
+      const ectx = ec.getContext('2d');
+      ectx.fillStyle = 'rgba(255, 240, 232, 0.96)';
+      ectx.beginPath(); ectx.arc(64, 64, 52, 0, Math.PI * 2); ectx.fill();
+      ectx.strokeStyle = '#ff6b4a'; ectx.lineWidth = 7; ectx.stroke();
+      ectx.font = '56px sans-serif'; ectx.textAlign = 'center'; ectx.textBaseline = 'middle';
+      ectx.fillText('🥣', 64, 68);
+      const emptyBadge = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(ec), transparent: true }));
+      emptyBadge.scale.set(0.32, 0.32, 1);
+      emptyBadge.position.set(-0.14, 0.46, 0);
+      emptyBadge.visible = false;
+
+      // 倒猫粮下落颗粒池
+      const kibbleDrops = [];
+      const pelGeo = new THREE.SphereGeometry(0.015, 6, 6);
+      for (let i = 0; i < 20; i++) {
+        const pm = new THREE.Mesh(pelGeo, kibbleMat);
+        pm.visible = false;
+        g.add(pm);
+        kibbleDrops.push({ mesh: pm, vx: 0, vy: 0, vz: 0, life: 0 });
+      }
+
+      g.add(stand, bowlL, bowlR, water, kibbleMound, emptyBadge);
+
+      foodCtrl = {
+        foodLevel: 1.0, // 0..1
+        kibbleMound,
+        emptyBadge,
+        syncVisual: function () {
+          const lv = Math.max(0, Math.min(1, this.foodLevel));
+          kibbleMound.visible = lv > 0.04;
+          if (kibbleMound.visible) {
+            const s = 0.45 + 0.55 * lv;
+            kibbleMound.scale.set(s, 0.20 + 0.38 * lv, s);
+            kibbleMound.position.y = 0.095 + 0.022 * lv;
+          }
+          emptyBadge.visible = lv <= 0.05;
+        },
+        consume: function (amt) {
+          this.foodLevel = Math.max(0, this.foodLevel - (amt || 0.36));
+          this.syncVisual();
+          return this.foodLevel;
+        },
+        pourFood: function () {
+          this.foodLevel = 1.0;
+          this.syncVisual();
+          for (let i = 0; i < kibbleDrops.length; i++) {
+            const p = kibbleDrops[i];
+            p.mesh.visible = true;
+            p.mesh.position.set(-0.14 + (Math.random() - 0.5) * 0.12, 0.42 + Math.random() * 0.28, (Math.random() - 0.5) * 0.10);
+            p.vx = (Math.random() - 0.5) * 0.16;
+            p.vy = -0.35 - Math.random() * 0.45;
+            p.vz = (Math.random() - 0.5) * 0.16;
+            p.life = 0.55 + Math.random() * 0.25;
+          }
+        },
+        update: function (dt, elapsed) {
+          if (emptyBadge.visible) {
+            emptyBadge.position.y = 0.46 + Math.sin(elapsed * 4.5) * 0.04;
+          }
+          for (let i = 0; i < kibbleDrops.length; i++) {
+            const p = kibbleDrops[i];
+            if (p.life > 0) {
+              p.life -= dt;
+              p.vy -= 2.4 * dt;
+              p.mesh.position.x += p.vx * dt;
+              p.mesh.position.y = Math.max(0.11, p.mesh.position.y + p.vy * dt);
+              p.mesh.position.z += p.vz * dt;
+              if (p.life <= 0) p.mesh.visible = false;
+            }
+          }
+        }
+      };
+      foodCtrl.syncVisual();
     }
 
-    return { group: g, extraLight, litterCtrl };
+    return { group: g, extraLight, litterCtrl, foodCtrl, toyCtrl };
   }
 
   function createSelectionRing() {
@@ -417,6 +685,12 @@ window.DecorSystem = (function () {
     ring.visible = false;
     return {
       group: ring,
+      setValid: function (ok) {
+        const c = ok ? 0x2ee67a : 0xff4d5a;
+        barMat.color.setHex(c);
+        padMat.color.setHex(ok ? 0x3bf08a : 0xff3b4a);
+        haloMat.color.setHex(ok ? 0x22d66c : 0xe03240);
+      },
       setSize: function (w, d) {
         pad.scale.set(w, d, 1);
         barN.scale.set(w, 1, 1); barN.position.set(0, 0.030, -d * 0.5);
@@ -436,11 +710,99 @@ window.DecorSystem = (function () {
     let currentRoomId = (room && room.id) || 'bruno';
     let currentDecorScale = 1.25;
     let currentDefaultLayout = (room && room.defaultDecor) || DEFAULT_LAYOUT;
+    let hpa = null;
     const itemsGroup = new THREE.Group();
     scene.add(itemsGroup);
 
     const selectionRing = createSelectionRing();
     scene.add(selectionRing.group);
+
+    // 0.4m 装修网格叠加层（仅在装修模式显示）
+    const GRID_STEP = 0.4;
+    const gridGroup = new THREE.Group();
+    gridGroup.visible = false;
+    scene.add(gridGroup);
+
+    function rebuildFloorGrid() {
+      while (gridGroup.children.length) {
+        const ch = gridGroup.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
+      if (!room || !room.bounds) return;
+      const b = room.bounds;
+      const pts = [];
+      const y = 0.018;
+      const x0 = Math.ceil(b.minX / GRID_STEP) * GRID_STEP;
+      const z0 = Math.ceil(b.minZ / GRID_STEP) * GRID_STEP;
+      for (let x = x0; x <= b.maxX + 0.001; x += GRID_STEP) {
+        pts.push(x, y, b.minZ, x, y, b.maxZ);
+      }
+      for (let z = z0; z <= b.maxZ + 0.001; z += GRID_STEP) {
+        pts.push(b.minX, y, z, b.maxX, y, z);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const mat = new THREE.LineBasicMaterial({ color: 0x22c97a, transparent: true, opacity: 0.55, depthWrite: false });
+      gridGroup.add(new THREE.LineSegments(geo, mat));
+    }
+
+    function setGridVisible(vis) {
+      if (vis) rebuildFloorGrid();
+      gridGroup.visible = !!vis;
+    }
+
+    function snapGrid(v) {
+      return Math.round(v / GRID_STEP) * GRID_STEP;
+    }
+
+    function isPlacementValid(wx, wz, meta, rotY, ignoreUid) {
+      const b = room && room.bounds;
+      const pad = 0.55;
+      if (b && (wx < b.minX + pad || wx > b.maxX - pad || wz < b.minZ + pad || wz > b.maxZ - pad)) return false;
+      const c = Math.abs(Math.cos(rotY || 0)), s = Math.abs(Math.sin(rotY || 0));
+      const hx = (meta.colType === 'box' ? (meta.hx * c + meta.hz * s) : meta.r) * currentDecorScale * 0.92;
+      const hz = (meta.colType === 'box' ? (meta.hx * s + meta.hz * c) : meta.r) * currentDecorScale * 0.92;
+      const rad = Math.max(hx, hz);
+
+      // v9.5: 3D 射线悬空遮挡检测 —— 严禁放在茶几/书桌/床/沙发底下
+      if (hpa && !hpa.isOverheadClear(wx, wz, rad + 0.14)) return false;
+
+      const statics = (room && room.staticObstacles) || [];
+      const walkMargin = 0.22;
+      for (let i = 0; i < statics.length; i++) {
+        const o = statics[i];
+        if (o.type === 'box' && typeof o.minX === 'number') {
+          if (wx + hx + walkMargin > o.minX && wx - hx - walkMargin < o.maxX &&
+              wz + hz + walkMargin > o.minZ && wz - hz - walkMargin < o.maxZ) return false;
+        } else {
+          if (Math.hypot(wx - o.x, wz - o.z) < (o.r || 0.6) + rad + walkMargin) return false;
+        }
+      }
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.uid === ignoreUid) continue;
+        const m = it.meta;
+        const r2 = (m.colType === 'box' ? Math.max(m.hx, m.hz) : m.r) * currentDecorScale * 0.92;
+        if (Math.hypot(wx - it.group.position.x, wz - it.group.position.z) < rad + r2 + 0.25) return false;
+      }
+      return true;
+    }
+
+    function findNearestFreeCell(startX, startZ, meta, rotY) {
+      const sx = snapGrid(startX), sz = snapGrid(startZ);
+      if (isPlacementValid(sx, sz, meta, rotY, -1)) return { x: sx, z: sz };
+      for (let ring = 1; ring <= 24; ring++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          for (let dz = -ring; dz <= ring; dz++) {
+            if (Math.abs(dx) !== ring && Math.abs(dz) !== ring) continue;
+            const cx = sx + dx * GRID_STEP, cz = sz + dz * GRID_STEP;
+            if (isPlacementValid(cx, cz, meta, rotY, -1)) return { x: cx, z: cz };
+          }
+        }
+      }
+      return { x: sx, z: sz };
+    }
 
     const items = [];
     const undoStack = [];
@@ -489,6 +851,10 @@ window.DecorSystem = (function () {
           room.obstacles.push({ type: 'circle', name: m.name, x, z, r: m.r * currentDecorScale });
         }
       }
+      if (hpa) {
+        const decorOnly = room.obstacles.slice((room.staticObstacles || []).length);
+        hpa.updateDynamicObstacles(decorOnly, 0.24 * (currentDecorScale / 1.25));
+      }
     }
 
     function saveToStorage() {
@@ -501,9 +867,11 @@ window.DecorSystem = (function () {
       if (!skipUndo) pushUndo();
       const meta = getMeta(type);
       const built = createItemMesh(type, currentDecorScale);
-      const gx = THREE.MathUtils.clamp(Math.round(x * 10) / 10, room.bounds.minX + 0.35, room.bounds.maxX - 0.35);
-      const gz = THREE.MathUtils.clamp(Math.round(z * 10) / 10, room.bounds.minZ + 0.35, room.bounds.maxZ - 0.35);
-      built.group.position.set(gx, 0, gz);
+      const free = findNearestFreeCell(x, z, meta, rotY || 0);
+      const gx = free.x;
+      const gz = free.z;
+      const gy = hpa ? Math.max(0, hpa.sampleHeight(gx, gz) - 0.004) : 0;
+      built.group.position.set(gx, gy, gz);
       built.group.rotation.y = rotY || 0;
       const uid = nextUid++;
       built.group.userData.decorUid = uid;
@@ -516,7 +884,9 @@ window.DecorSystem = (function () {
         meta,
         group: built.group,
         extraLight: built.extraLight,
-        litterCtrl: built.litterCtrl
+        litterCtrl: built.litterCtrl,
+        foodCtrl: built.foodCtrl,
+        toyCtrl: built.toyCtrl
       };
       items.push(rec);
       syncObstacles();
@@ -532,21 +902,38 @@ window.DecorSystem = (function () {
       const m = selectedItem.meta;
       const w = m.colType === 'box' ? m.hx * 2 + 0.16 : m.r * 2 + 0.16;
       const d = m.colType === 'box' ? m.hz * 2 + 0.16 : m.r * 2 + 0.16;
-      selectionRing.setSize(w, d);
+      selectionRing.setValid(true);
+      selectionRing.setSize(w * currentDecorScale, d * currentDecorScale);
       selectionRing.group.position.copy(selectedItem.group.position);
       selectionRing.group.rotation.y = selectedItem.group.rotation.y;
       selectionRing.group.visible = true;
     }
 
     function moveSelectedTo(wx, wz) {
-      if (!selectedItem) return;
-      const sx = Math.round(wx * 10) / 10;
-      const sz = Math.round(wz * 10) / 10;
+      if (!selectedItem) return false;
       const pad = 0.35;
-      selectedItem.group.position.x = THREE.MathUtils.clamp(sx, room.bounds.minX + pad, room.bounds.maxX - pad);
-      selectedItem.group.position.z = THREE.MathUtils.clamp(sz, room.bounds.minZ + pad, room.bounds.maxZ - pad);
+      const sx = THREE.MathUtils.clamp(snapGrid(wx), room.bounds.minX + pad, room.bounds.maxX - pad);
+      const sz = THREE.MathUtils.clamp(snapGrid(wz), room.bounds.minZ + pad, room.bounds.maxZ - pad);
+      const ok = isPlacementValid(sx, sz, selectedItem.meta, selectedItem.group.rotation.y, selectedItem.uid);
+      selectionRing.setValid(ok);
+      if (ok) {
+        selectedItem.group.position.x = sx;
+        selectedItem.group.position.z = sz;
+        selectedItem.group.position.y = hpa ? Math.max(0, hpa.sampleHeight(sx, sz) - 0.004) : 0;
+        selectedItem.lastValidX = sx;
+        selectedItem.lastValidZ = sz;
+        selectionRing.group.position.copy(selectedItem.group.position);
+        syncObstacles();
+      } else {
+        selectionRing.group.position.set(sx, 0, sz);
+      }
+      return ok;
+    }
+
+    function commitDragSelected() {
+      if (!selectedItem) return;
+      selectionRing.setValid(true);
       selectionRing.group.position.copy(selectedItem.group.position);
-      syncObstacles();
     }
 
     function rotateSelected(deltaRad) {
@@ -597,8 +984,45 @@ window.DecorSystem = (function () {
       }
     }
 
+    function findItemsByType(type) {
+      return items.filter((it) => it.type === type);
+    }
+
     function findLitterBox() {
       return items.find((it) => it.type === 'litter_box') || null;
+    }
+
+    function findFoodBowl(preferHasFood) {
+      const bowls = items.filter((it) => it.type === 'food_bowl');
+      if (!bowls.length) return null;
+      if (preferHasFood) {
+        const full = bowls.find((b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05);
+        if (full) return full;
+      }
+      return bowls[0];
+    }
+
+    function refillAllFood() {
+      let count = 0;
+      items.forEach((it) => {
+        if (it.type === 'food_bowl' && it.foodCtrl) {
+          it.foodCtrl.pourFood();
+          count++;
+        }
+      });
+      return count;
+    }
+
+    function findCatBed() {
+      return items.find((it) => it.type === 'cat_bed') || null;
+    }
+
+    function findToy() {
+      return items.find((it) => it.type === 'scratch_ball') || items.find((it) => it.type === 'cat_tree') || null;
+    }
+
+    function findDirtyLitterBox() {
+      return items.find((it) => it.litterCtrl && it.litterCtrl.state !== 'clean') || null;
     }
 
     function scoopAllLitter() {
@@ -606,6 +1030,7 @@ window.DecorSystem = (function () {
       items.forEach((it) => {
         if (it.litterCtrl && it.litterCtrl.state !== 'clean') {
           it.litterCtrl.state = 'clean';
+          it.litterCtrl.clumps.forEach((c) => { c.active = false; c.group.visible = false; c.ring.visible = false; });
           it.litterCtrl.poopGroup.visible = false;
           it.litterCtrl.mound.visible = false;
           it.litterCtrl.dirtyBadge.visible = false;
@@ -652,10 +1077,13 @@ window.DecorSystem = (function () {
     function update(dt, elapsed) {
       for (let i = 0; i < items.length; i++) {
         if (items[i].litterCtrl) items[i].litterCtrl.update(dt, elapsed);
+        if (items[i].foodCtrl)   items[i].foodCtrl.update(dt, elapsed);
+        if (items[i].toyCtrl)    items[i].toyCtrl.update(dt, elapsed);
       }
     }
 
-    function switchRoom(newRoom, roomId, defaultDecor, decorScale) {
+    function switchRoom(newRoom, roomId, defaultDecor, decorScale, hpaEngine) {
+      if (hpaEngine !== undefined) hpa = hpaEngine;
       room = newRoom;
       currentRoomId = roomId || (newRoom && newRoom.id) || 'bruno';
       currentDefaultLayout = defaultDecor || (newRoom && newRoom.defaultDecor) || DEFAULT_LAYOUT;
@@ -671,6 +1099,7 @@ window.DecorSystem = (function () {
         }
       } catch (e) {}
       loadLayout(layout);
+      if (gridGroup.visible) rebuildFloorGrid();
     }
 
     if (initialRoom) {
@@ -684,13 +1113,22 @@ window.DecorSystem = (function () {
       addItem,
       selectItem,
       getSelected: function () { return selectedItem; },
+      GRID_STEP,
+      setGridVisible,
+      commitDragSelected,
       moveSelectedTo,
       rotateSelected,
       deleteSelected,
       undo,
       saveToStorage,
       setNightMode,
+      findItemsByType,
+      findFoodBowl,
+      refillAllFood,
+      findCatBed,
+      findToy,
       findLitterBox,
+      findDirtyLitterBox,
       scoopAllLitter,
       hasDirtyLitter,
       pickItemByMesh,

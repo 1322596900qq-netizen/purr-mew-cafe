@@ -1,29 +1,79 @@
 /**
- * 四猫多场景互动小屋 · 手机竖屏主控 v9.0
- * - 全量集成 6 大真实开源 3D 场景：
- *   Top 1: bruno (Bruno Simon 暖光工作室)
- *   Top 2: at (AT010303 暖木红白互动卧室)
- *   Top 3: gpt6 (GPT-6 软陶治愈书房)
- *   Top 4: apt_living + apt_kitchen (阳光公寓客厅 & 厨房)
- *   基线:  sooah (Sooah 1:1 疏朗大间距紫房)
- * - 完整保留四猫骨骼交互 + Cozy Room 触屏装修 + 双层猫砂盆闭环 + 昼夜切换
+ * 四猫多场景互动小屋 · 手机竖屏主控 v9.5
+ * - 全量集成 6 大真实开源 3D 场景（全部 1.3x 扩容 + 向下取整间距）
+ * - 抗闪烁渲染配置（near=0.35, shadow bias/normalBias, 单一地面高度源）
+ * - HPA* 分层寻路 + 真实 3D 射线地毯高度图 + 悬空防穿模放置 + 设施槽位并发上限 + 猫间 PBD 硬分离
+ * - 长按 0.65s 转圈进度环提起猫咪并拖拽换位
+ * - 手动点击猫砂结块 + 3D 猫砂铲交互清理
  */
 (function () {
   'use strict';
 
-  const container   = document.getElementById('canvas-container');
-  const loadOverlay = document.getElementById('loading-overlay');
-  const loadSub     = document.getElementById('load-sub');
-  const statusEl    = document.getElementById('status-text');
-  const decorBtn    = document.getElementById('btn-decor');
-  const furBtn      = document.getElementById('btn-fur');
-  const colliderBtn = document.getElementById('btn-collider');
-  const dayNightBtn = document.getElementById('btn-daynight');
-  const playDock    = document.getElementById('play-dock');
-  const decorDrawer = document.getElementById('decor-drawer');
-  const decorSide   = document.getElementById('decor-side-rail');
-  const floatBar    = document.getElementById('item-float-bar');
-  const decorCards  = document.getElementById('decor-cards');
+  const container     = document.getElementById('canvas-container');
+  const loadOverlay   = document.getElementById('loading-overlay');
+  const loadSub       = document.getElementById('load-sub');
+  const loadTitle     = document.getElementById('load-title');
+  const loadFill      = document.getElementById('load-progress-fill');
+  const loadPct       = document.getElementById('load-pct');
+
+  let curLoadProgress = 0;
+  function showLoadOverlay(titleText, subText, pct) {
+    curLoadProgress = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    if (loadOverlay) {
+      loadOverlay.style.display = 'flex';
+      loadOverlay.classList.remove('fade-out');
+      loadOverlay.classList.add('room-switching');
+    }
+    if (loadTitle && titleText) loadTitle.textContent = titleText;
+    if (loadSub && subText) loadSub.textContent = subText;
+    if (loadFill) loadFill.style.width = curLoadProgress + '%';
+    if (loadPct) loadPct.textContent = curLoadProgress + '%';
+  }
+  function updateLoadProgress(pct, subText) {
+    curLoadProgress = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    if (loadSub && subText) loadSub.textContent = subText;
+    if (loadFill) loadFill.style.width = curLoadProgress + '%';
+    if (loadPct) loadPct.textContent = curLoadProgress + '%';
+  }
+  function hideLoadOverlay() {
+    updateLoadProgress(100, '加载完成，欢迎回家～');
+    if (loadOverlay) {
+      loadOverlay.classList.add('fade-out');
+      setTimeout(() => {
+        if (loadOverlay && loadOverlay.classList.contains('fade-out')) {
+          loadOverlay.style.display = 'none';
+        }
+      }, 300);
+    }
+  }
+  function spawnPetHearts(clientX, clientY) {
+    const emojis = ['💗', '💖', '✨'];
+    for (let i = 0; i < 3; i++) {
+      const el = document.createElement('div');
+      el.className = 'pet-heart-float';
+      el.textContent = emojis[i % emojis.length];
+      el.style.left = (clientX + (i - 1) * 18) + 'px';
+      el.style.top = (clientY - 10 - i * 8) + 'px';
+      el.style.animationDelay = (i * 0.08) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1100);
+    }
+  }
+  const statusEl      = document.getElementById('status-text');
+  const decorBtn      = document.getElementById('btn-decor');
+  const furBtn        = document.getElementById('btn-fur');
+  const colliderBtn   = document.getElementById('btn-collider');
+  const dayNightBtn   = document.getElementById('btn-daynight');
+  const playDock      = document.getElementById('play-dock');
+  const decorDrawer   = document.getElementById('decor-drawer');
+  const decorSide     = document.getElementById('decor-side-rail');
+  const floatBar      = document.getElementById('item-float-bar');
+  const decorCards    = document.getElementById('decor-cards');
+  const holdOverlay   = document.getElementById('hold-ring-overlay');
+  const holdRingFg    = document.getElementById('hold-ring-fg');
+  const scoopBanner   = document.getElementById('scoop-banner');
+  const scoopText     = document.getElementById('scoop-banner-text');
+  const scoopExitBtn  = document.getElementById('btn-scoop-exit');
   const actionButtons = document.querySelectorAll('[data-action]');
   const catTabs       = document.querySelectorAll('.cat-tab');
   const roomTabs      = document.querySelectorAll('.room-tab');
@@ -43,36 +93,43 @@
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#201926');
 
-  const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.05, 160);
-  let DEFAULT_CAM = new THREE.Vector3(16.0, 12.2, 16.5);
-  let DEFAULT_TGT = new THREE.Vector3(0.2, 1.4, -0.3);
+  // v9.5 抗闪烁：拉高 near 0.05 -> 0.35，far 160 -> 130，深度缓冲精度提升 7 倍，根治移动端 Z-fighting
+  const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.35, 130);
+  let DEFAULT_CAM = new THREE.Vector3(26.0, 19.5, 26.5);
+  let DEFAULT_TGT = new THREE.Vector3(0.3, 1.8, -0.3);
   camera.position.copy(DEFAULT_CAM);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 1.0;
-  controls.maxDistance = 72.0;
+  controls.minDistance = 1.4;
+  controls.maxDistance = 88.0;
   controls.maxPolarAngle = Math.PI * 0.485;
   controls.minPolarAngle = 0.12;
   controls.target.copy(DEFAULT_TGT);
   controls.update();
 
-  // 光照（供四只小猫、动态 PBR 房间与可摆放家具受光）
+  // 光照（配置防阴影粉刺 bias / normalBias 并扩大阴影视锥覆盖 1.3x 扩容房间）
   const hemiLight = new THREE.HemisphereLight(0xfff4ea, 0x7a6882, 0.78);
   scene.add(hemiLight);
   const sunLight = new THREE.DirectionalLight(0xfff2e4, 0.92);
-  sunLight.position.set(6.0, 11.0, 7.5);
+  sunLight.position.set(8.0, 14.0, 9.5);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 1024;
   sunLight.shadow.mapSize.height = 1024;
-  sunLight.shadow.camera.left = -7; sunLight.shadow.camera.right = 7;
-  sunLight.shadow.camera.top = 7;  sunLight.shadow.camera.bottom = -7;
+  sunLight.shadow.bias = -0.0008;
+  sunLight.shadow.normalBias = 0.025;
+  sunLight.shadow.camera.left = -12; sunLight.shadow.camera.right = 12;
+  sunLight.shadow.camera.top = 12;   sunLight.shadow.camera.bottom = -12;
+  sunLight.shadow.camera.near = 1.0; sunLight.shadow.camera.far = 42.0;
   scene.add(sunLight);
-  const purpleFill = new THREE.PointLight(0xd48cff, 0.25, 16);
-  purpleFill.position.set(-1.5, 3.2, -1.0);
+  const purpleFill = new THREE.PointLight(0xd48cff, 0.25, 22);
+  purpleFill.position.set(-1.5, 3.8, -1.0);
   scene.add(purpleFill);
   const lights = { hemi: hemiLight, sun: sunLight, purple: purpleFill };
+
+  // HPA* 分层寻路 + 真实 3D 射线地毯高度图引擎
+  const hpa = window.HPAPathfinder.createEngine();
 
   // 多场景管理器
   const roomMgr = window.RoomManager.createManager(scene, lights);
@@ -81,16 +138,15 @@
     name: 'Bruno 暖光工作室',
     obstacles: [],
     staticObstacles: [],
-    bounds: { minX: -4.2, maxX: 4.2, minZ: -4.2, maxZ: 4.2 },
+    bounds: { minX: -5.2, maxX: 5.2, minZ: -5.2, maxZ: 5.2 },
     floorPlane: null,
     update: function () {},
     setDayNight: function () {}
   };
 
-  // 可自由装修系统（先创建空壳，切换房间时由 switchRoom 绑定）
   const decor = window.DecorSystem.createDecorSystem(scene, null);
 
-  // 四只独立小猫（保持原有 18 骨骼解剖拓扑与 1.25:0.95 经典体型比）
+  // 四只独立小猫（保持原有 22 骨骼解剖拓扑与 21006 顶点零改动）
   const qiqi = window.RiggedCatController.createRiggedCat(scene, {
     name: '七七', bowlLabel: '七七', scale: 1.25,
     startPos: { x: -0.6, z: -0.5 }, startYaw: 0.52
@@ -120,16 +176,35 @@
   let camGlide = null;
   let isCloseup = false;
   let isDecorMode = false;
+  let isScoopMode = false;
+  let scoopTargetBox = null;
   let isNight = false;
   let furOn = true;
   let colliderOn = false;
-  let litterTask = null;
+
+  // 3D 放猫落点光环（绿色=可落脚，红色=被障碍阻挡）
+  const dropRingGroup = new THREE.Group();
+  const dropRingMat = new THREE.MeshBasicMaterial({ color: 0x3bf08a, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthTest: false });
+  const dropPadMat  = new THREE.MeshBasicMaterial({ color: 0x3bf08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthTest: false });
+  const dropRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 32), dropRingMat);
+  dropRingMesh.rotation.x = -Math.PI / 2;
+  const dropPadMesh = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32), dropPadMat);
+  dropPadMesh.rotation.x = -Math.PI / 2;
+  dropRingGroup.add(dropPadMesh, dropRingMesh);
+  dropRingGroup.visible = false;
+  scene.add(dropRingGroup);
+
+  function setDropRingColor(state) {
+    const hex = state === 'perch' ? 0x38bdf8 : (state ? 0x3bf08a : 0xff4d5a);
+    dropRingMat.color.setHex(hex);
+    dropPadMat.color.setHex(hex);
+  }
 
   function clampCamPos(pos) {
     return new THREE.Vector3(
-      THREE.MathUtils.clamp(pos.x, -52.0, 62.0),
-      THREE.MathUtils.clamp(pos.y, 0.35, 46.0),
-      THREE.MathUtils.clamp(pos.z, -52.0, 62.0)
+      THREE.MathUtils.clamp(pos.x, -72.0, 72.0),
+      THREE.MathUtils.clamp(pos.y, 0.45, 58.0),
+      THREE.MathUtils.clamp(pos.z, -72.0, 72.0)
     );
   }
   function glideCameraTo(camPos, targetPos, duration) {
@@ -144,31 +219,68 @@
   function getActiveCats() { return catByKey[selectedTarget] ? [catByKey[selectedTarget]] : cats; }
   function getTargetLabel() { return catByKey[selectedTarget] ? catByKey[selectedTarget].name : '七七、奶油、coco 和麻薯'; }
 
+  function getOpenCornerDir() {
+    const v = DEFAULT_CAM.clone().sub(DEFAULT_TGT);
+    v.y = 0;
+    if (v.lengthSq() < 0.01) v.set(1, 0, 1);
+    return v.normalize();
+  }
+
   function updateDefaultCameraForRoom(r) {
     const isPortrait = window.innerHeight >= window.innerWidth;
     DEFAULT_CAM = (isPortrait ? r.camPortrait : r.camLandscape)
       ? (isPortrait ? r.camPortrait.clone() : r.camLandscape.clone())
-      : new THREE.Vector3(16.0, 12.2, 16.5);
-    DEFAULT_TGT = r.target ? r.target.clone() : new THREE.Vector3(0.0, 1.2, 0.0);
+      : new THREE.Vector3(24.0, 18.0, 24.5);
+    DEFAULT_TGT = r.target ? r.target.clone() : new THREE.Vector3(0.0, 1.5, 0.0);
+  }
+
+  function canDropCatAt(cat, wx, wz) {
+    if (!hpa.isWalkable(wx, wz)) return false;
+    const sr = cat.scaleRatio || 1.0;
+    for (let i = 0; i < cats.length; i++) {
+      const other = cats[i];
+      if (other === cat) continue;
+      const osr = other.scaleRatio || 1.0;
+      if (Math.hypot(wx - other.root.position.x, wz - other.root.position.z) < 0.46 * (sr + osr) * 0.5) {
+        return false;
+      }
+    }
+    return true;
   }
 
   function placeCatsForRoom(r) {
     const scales = r.catScale || [1.25, 0.95];
     const spawns = r.spawns || [
-      { x: -0.6, z: -0.5 }, { x: 1.1, z: -1.1 },
-      { x:  1.2, z:  1.2 }, { x: -0.5, z:  1.4 }
+      { x: -1.0, z: -0.8 }, { x: 1.5, z: -1.5 },
+      { x:  1.6, z:  1.6 }, { x: -0.8, z:  2.0 }
     ];
     const yaws = [0.52, 0.36, 0.25, 0.45];
+    const placed = [];
     cats.forEach((c, idx) => {
       const s = idx === 3 ? scales[1] : scales[0];
       const sp = spawns[idx] || spawns[0];
       c.scale = s;
       c.scaleRatio = s / 1.25;
       c.root.scale.setScalar(s);
-      c.root.position.set(sp.x, 0.008, sp.z);
+
+      // 使用 HPA* 寻找最近的可通行且不与其他猫重叠的出生格
+      let fx = sp.x, fz = sp.z;
+      const cand = hpa.findNearestWalkable(sp.x, sp.z, 12);
+      if (cand) { fx = cand.x; fz = cand.z; }
+      for (let tries = 0; tries < 12; tries++) {
+        const clash = placed.some((p) => Math.hypot(p.x - fx, p.z - fz) < 0.85 * c.scaleRatio);
+        if (!clash) break;
+        const rnd = hpa.getRandomWalkablePoint(fx, fz, 0.8);
+        if (rnd) { fx = rnd.x; fz = rnd.z; }
+      }
+      placed.push({ x: fx, z: fz });
+
+      const gy = hpa.sampleHeight(fx, fz) + 0.008;
+      c.root.position.set(fx, gy, fz);
       c.root.rotation.y = yaws[idx];
       if (c.state) {
-        if (c.state.pos && c.state.pos.set) c.state.pos.set(sp.x, 0.008, sp.z);
+        c.state.externalWalk = false;
+        if (c.state.pos && c.state.pos.set) c.state.pos.set(fx, gy, fz);
         c.state.facingYaw = yaws[idx];
         c.state.walkTarget = null;
       }
@@ -182,22 +294,65 @@
     colliderDebug.setVisible(colliderOn);
   }
 
+  function exitScoopMode(glideBack) {
+    if (!isScoopMode) return;
+    isScoopMode = false;
+    if (scoopTargetBox && scoopTargetBox.litterCtrl) {
+      scoopTargetBox.litterCtrl.setScoopHighlight(false);
+    }
+    scoopTargetBox = null;
+    if (scoopBanner) scoopBanner.classList.add('hidden');
+    if (glideBack) glideCameraTo(DEFAULT_CAM, DEFAULT_TGT, 0.65);
+  }
+  if (scoopExitBtn) scoopExitBtn.addEventListener('click', () => {
+    exitScoopMode(true);
+    setStatus('已退出手动铲屎模式');
+  });
+
+  const perchedCats = new Map(); // cat -> { x, y, z, timer }
+  const activeJumps = new Map(); // cat -> { sx, sy, sz, tx, ty, tz, apexY, phase, t, crouchDur, airDur, landDur }
+
   async function switchToRoom(roomId, instantCam) {
     if (roomMgr.isSwitching()) return;
     if (isDecorMode) setDecorMode(false);
-    litterTask = null;
+    exitScoopMode(false);
+    cancelHoldCat();
+    catTasks.clear();
+    wanderPaths.clear();
+    perchedCats.clear();
+    activeJumps.clear();
 
     roomTabs.forEach((t) => t.classList.toggle('active', t.getAttribute('data-room') === roomId));
-    setStatus('⏳ 正在离线解压并切换场景...');
+    showLoadOverlay('🐾 正在切换房间...', '准备离线解压 3D 场景模型...', 8);
+    setStatus('⏳ 正在加载房间，请稍候...');
+
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
 
     try {
+      updateLoadProgress(22, '正在离线解压并解析 3D 房间模型...');
       const built = await roomMgr.switchRoom(roomId, isNight);
-      if (!built) return;
+      if (!built) {
+        hideLoadOverlay();
+        return;
+      }
       room = built;
 
       updateDefaultCameraForRoom(room);
-      decor.switchRoom(room, room.id, room.defaultDecor);
+      updateLoadProgress(40, '正在分片烘焙高度场与 HPA* 寻路图...');
+      await new Promise((r) => setTimeout(r, 0));
+
+      const avgRatio = (room.catScale && room.catScale[0]) ? (room.catScale[0] / 1.25) : 1.4;
+      await hpa.bakeRoomAsync(room, Math.min(0.42, 0.24 * avgRatio), (frac) => {
+        const p = 40 + frac * 48;
+        updateLoadProgress(p, '正在烘焙寻路与家具高度场 (' + Math.round(frac * 100) + '%)...');
+      });
+
+      updateLoadProgress(92, '正在布置无穿模初始家具与四只小猫...');
+      await new Promise((r) => setTimeout(r, 0));
+
+      decor.switchRoom(room, room.id, room.defaultDecor, undefined, hpa);
       decor.setNightMode(isNight);
+
       placeCatsForRoom(room);
       if (colliderOn) rebuildColliderDebug();
 
@@ -214,37 +369,19 @@
         glideCameraTo(DEFAULT_CAM, DEFAULT_TGT, 0.72);
       }
 
-      if (loadOverlay && !loadOverlay.classList.contains('fade-out')) {
-        loadOverlay.classList.add('fade-out');
-        setTimeout(() => { if (loadOverlay && loadOverlay.parentNode) loadOverlay.style.display = 'none'; }, 420);
-      }
-      setStatus('🐾 已进入「' + (room.name || roomId) + '」· 四只小猫已就位！');
+      hideLoadOverlay();
+      setStatus('🐾 已进入「' + (room.name || roomId) + '」· 单触抚摸 / 长按提猫放高处已就绪！');
       window.__V90_READY = true;
+      window.__V95_READY = true;
+      window.__V96_READY = true;
       window.__ACTIVE_ROOM = room.id;
     } catch (err) {
       console.error('Switch room failed:', err);
-      if (loadSub) loadSub.textContent = '场景加载失败：' + (err && err.message ? err.message : err);
+      updateLoadProgress(100, '场景加载失败：' + (err && err.message ? err.message : err));
       setStatus('⚠️ 场景切换失败：' + (err && err.message ? err.message : err));
+      setTimeout(hideLoadOverlay, 1200);
     }
   }
-
-  // 暴露给自动化测试脚本快速验证 6 场景
-  window._switchRoom = function (roomId) { return switchToRoom(roomId, true); };
-  window._setCamera = function (cx, cy, cz, tx, ty, tz) {
-    camGlide = null;
-    camera.position.set(cx, cy, cz);
-    controls.target.set(tx, ty, tz);
-    controls.update();
-  };
-  window._getCatPositions = function () {
-    return cats.map((c) => ({ name: c.name, x: +c.root.position.x.toFixed(3), z: +c.root.position.z.toFixed(3), mode: c.state.mode }));
-  };
-  window._setNightMode = function (night) {
-    isNight = !!night;
-    if (room && room.setDayNight) room.setDayNight(isNight);
-    decor.setNightMode(isNight);
-    if (dayNightBtn) dayNightBtn.textContent = isNight ? '🌙' : '☀️';
-  };
 
   roomTabs.forEach((tab) => {
     tab.addEventListener('click', function () {
@@ -280,6 +417,7 @@
   catTabs.forEach((tab) => {
     tab.addEventListener('click', function () {
       if (isDecorMode) setDecorMode(false);
+      exitScoopMode(false);
       selectCatTarget(tab.getAttribute('data-cat'));
     });
   });
@@ -320,9 +458,9 @@
       btn.className = 'decor-card';
       btn.innerHTML = '<span class="dc-ico">' + item.icon + '</span><span class="dc-name">' + item.name + '</span>';
       btn.addEventListener('click', function () {
-        const b = room.bounds || { minX: -2, maxX: 2, minZ: -2, maxZ: 2 };
-        const cx = (b.minX + b.maxX) * 0.5 + (Math.random() - 0.5) * 1.4;
-        const cz = (b.minZ + b.maxZ) * 0.5 + (Math.random() - 0.5) * 1.4;
+        const b = room.bounds || { minX: -3, maxX: 3, minZ: -3, maxZ: 3 };
+        const cx = (b.minX + b.maxX) * 0.5 + (Math.random() - 0.5) * 1.8;
+        const cz = (b.minZ + b.maxZ) * 0.5 + (Math.random() - 0.5) * 1.8;
         const added = decor.addItem(item.id, cx, cz, 0);
         decor.selectItem(added);
         decor.saveToStorage();
@@ -354,10 +492,12 @@
 
   function setDecorMode(on) {
     isDecorMode = !!on;
+    if (isDecorMode) { exitScoopMode(false); cancelHoldCat(); }
     if (decorBtn) decorBtn.classList.toggle('active', isDecorMode);
     if (playDock) playDock.classList.toggle('hidden', isDecorMode);
     if (decorDrawer) decorDrawer.classList.toggle('hidden', !isDecorMode);
     if (decorSide) decorSide.classList.toggle('hidden', !isDecorMode);
+    decor.setGridVisible(isDecorMode);
     if (isDecorMode) {
       renderDecorCards();
       glideCameraTo(DEFAULT_CAM, DEFAULT_TGT, 0.55);
@@ -390,141 +530,1015 @@
   if (railNight) railNight.addEventListener('click', toggleDayNight);
   if (railSave) railSave.addEventListener('click', () => { decor.saveToStorage(); setDecorMode(false); });
 
+  // =========================================================================
+  // 指针交互：1) 装修拖拽  2) 手动铲屎点击结块  3) 长按 0.65s 转圈提猫换位
+  // =========================================================================
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let isDraggingItem = false;
+
+  const HOLD_DURATION_MS = 650;
+  const HOLD_RING_DELAY_MS = 140;
+  const HOLD_RING_CIRCUM = 157.08;
+  const holdState = {
+    active: false,
+    lifted: false,
+    cat: null,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    startTime: 0,
+    lastValidX: 0,
+    lastValidZ: 0,
+    dropMode: 'floor',
+    perchX: 0,
+    perchY: 0,
+    perchZ: 0,
+    perchName: ''
+  };
+
+  function cancelHoldCat() {
+    if (holdState.lifted && holdState.cat) {
+      const c = holdState.cat;
+      const gy = hpa.sampleHeight(holdState.lastValidX, holdState.lastValidZ) + 0.008;
+      c.root.position.set(holdState.lastValidX, gy, holdState.lastValidZ);
+      c.setMode('idle');
+      controls.enabled = true;
+    }
+    holdState.active = false;
+    holdState.lifted = false;
+    holdState.cat = null;
+    if (holdOverlay) holdOverlay.classList.add('hidden');
+    if (holdRingFg) holdRingFg.style.strokeDashoffset = String(HOLD_RING_CIRCUM);
+    dropRingGroup.visible = false;
+  }
+
+  function findCatByHitMesh(obj) {
+    for (let i = 0; i < cats.length; i++) {
+      let cur = obj;
+      while (cur) {
+        if (cur === cats[i].root || cur === cats[i].mesh) return cats[i];
+        cur = cur.parent;
+      }
+    }
+    return null;
+  }
+
   function getNDC(e) {
     const rect = renderer.domElement.getBoundingClientRect();
     const cx = e.touches ? e.touches[0].clientX : e.clientX;
     const cy = e.touches ? e.touches[0].clientY : e.clientY;
     pointer.x = ((cx - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((cy - rect.top) / rect.height) * 2 + 1;
+    return { cx, cy };
   }
+
   renderer.domElement.addEventListener('pointerdown', function (e) {
-    if (!isDecorMode) return;
-    getNDC(e);
+    const pt = getNDC(e);
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(decor.getPickableMeshes(), false);
-    if (hits.length) {
-      const picked = decor.pickItemByMesh(hits[0].object);
-      if (picked) { decor.selectItem(picked); isDraggingItem = true; controls.enabled = false; updateFloatBar(); }
+
+    // A) 装修模式拖拽家具
+    if (isDecorMode) {
+      const hits = raycaster.intersectObjects(decor.getPickableMeshes(), false);
+      if (hits.length) {
+        const picked = decor.pickItemByMesh(hits[0].object);
+        if (picked) { decor.selectItem(picked); isDraggingItem = true; controls.enabled = false; updateFloatBar(); }
+      }
+      return;
+    }
+
+    // B) 手动铲屎模式：点击盆中结块触发 3D 猫砂铲清理
+    if (isScoopMode && scoopTargetBox && scoopTargetBox.litterCtrl) {
+      const hitMeshes = scoopTargetBox.litterCtrl.getClumpHitMeshes();
+      const hits = raycaster.intersectObjects(hitMeshes, false);
+      if (hits.length) {
+        const cIdx = hits[0].object.userData.litterClumpIdx;
+        if (typeof cIdx === 'number') {
+          const started = scoopTargetBox.litterCtrl.scoopClump(cIdx, function (rem) {
+            if (rem > 0) {
+              if (scoopText) scoopText.textContent = '🧹 手动铲屎模式：继续点击盆里的猫砂结块（剩余 ' + rem + '/3）';
+              setStatus('🧹 铲掉 1 块猫砂结块！还剩 ' + rem + ' 块～');
+            } else {
+              cats.forEach((c) => { c.state.mood = Math.min(100, c.state.mood + 12); });
+              exitScoopMode(true);
+              setStatus('✨ 铲屎完成！所有猫砂结块已手动清理，四只小猫心情 +12～');
+            }
+          });
+          if (started) setStatus('🧹 正在用猫砂铲铲起结块...');
+        }
+      }
+      return;
+    }
+
+    // C) 互动模式：单触摸抚摸 / 长按提猫（带手机端手指 34px 容错拾取，轻点更灵敏）
+    const catMeshes = cats.map((c) => c.mesh);
+    const catHits = raycaster.intersectObjects(catMeshes, false);
+    let hitCat = catHits.length ? findCatByHitMesh(catHits[0].object) : null;
+    if (!hitCat) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      let bestD = 34;
+      const tmpV = new THREE.Vector3();
+      for (let i = 0; i < cats.length; i++) {
+        const c = cats[i];
+        tmpV.copy(c.root.position);
+        tmpV.y += 0.28 * (c.scaleRatio || 1.0);
+        tmpV.project(camera);
+        if (tmpV.z > 1) continue;
+        const sx = rect.left + (tmpV.x * 0.5 + 0.5) * rect.width;
+        const sy = rect.top + (-tmpV.y * 0.5 + 0.5) * rect.height;
+        const d = Math.hypot(pt.cx - sx, pt.cy - sy);
+        if (d < bestD) { bestD = d; hitCat = c; }
+      }
+    }
+    if (hitCat) {
+      {
+        holdState.active = true;
+        holdState.lifted = false;
+        holdState.cat = hitCat;
+        holdState.startX = pt.cx;
+        holdState.startY = pt.cy;
+        holdState.lastX = pt.cx;
+        holdState.lastY = pt.cy;
+        holdState.startTime = performance.now();
+        holdState.lastValidX = hitCat.root.position.x;
+        holdState.lastValidZ = hitCat.root.position.z;
+        holdState.dropMode = 'floor';
+        if (holdOverlay) {
+          holdOverlay.style.left = pt.cx + 'px';
+          holdOverlay.style.top = pt.cy + 'px';
+          holdOverlay.classList.add('hidden');
+        }
+        if (holdRingFg) holdRingFg.style.strokeDashoffset = String(HOLD_RING_CIRCUM);
+      }
     }
   });
+
   window.addEventListener('pointermove', function (e) {
-    if (!isDecorMode || !isDraggingItem || !decor.getSelected() || !room.floorPlane) return;
-    getNDC(e);
-    raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObject(room.floorPlane, false);
-    if (hit.length) { decor.moveSelectedTo(hit[0].point.x, hit[0].point.z); updateFloatBar(); }
-  });
-  window.addEventListener('pointerup', function () {
-    if (isDraggingItem) { isDraggingItem = false; controls.enabled = true; decor.saveToStorage(); if (colliderOn) rebuildColliderDebug(); }
+    const pt = getNDC(e);
+
+    if (isDecorMode && isDraggingItem && decor.getSelected() && room.floorPlane) {
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObject(room.floorPlane, false);
+      if (hit.length) { decor.moveSelectedTo(hit[0].point.x, hit[0].point.z); updateFloatBar(); }
+      return;
+    }
+
+    if (holdState.active && !holdState.lifted) {
+      holdState.lastX = pt.cx;
+      holdState.lastY = pt.cy;
+      if (Math.hypot(pt.cx - holdState.startX, pt.cy - holdState.startY) > 12) {
+        cancelHoldCat();
+      }
+      return;
+    }
+
+    if (holdState.active && holdState.lifted && holdState.cat && room.floorPlane) {
+      raycaster.setFromCamera(pointer, camera);
+      const c = holdState.cat;
+      const sr = c.scaleRatio || 1.0;
+
+      // 优先检测沙发、凳子、茶几、书桌、床等家具平坦高台面
+      const perch = hpa.raycastPerchSurface ? hpa.raycastPerchSurface(raycaster) : null;
+      let perchFree = !!perch;
+      if (perch) {
+        for (let i = 0; i < cats.length; i++) {
+          if (cats[i] === c) continue;
+          if (Math.hypot(perch.x - cats[i].root.position.x, perch.z - cats[i].root.position.z) < 0.42 * sr) {
+            perchFree = false; break;
+          }
+        }
+      }
+      if (perch && perchFree) {
+        holdState.dropMode = 'perch';
+        holdState.perchX = perch.x;
+        holdState.perchY = perch.y;
+        holdState.perchZ = perch.z;
+        holdState.perchName = perch.meshName || '家具台面';
+        c.root.position.set(perch.x, perch.y + 0.56 * sr, perch.z);
+        setDropRingColor('perch');
+        dropRingGroup.position.set(perch.x, perch.y + 0.025, perch.z);
+        dropRingGroup.scale.setScalar(sr * 0.92);
+        return;
+      }
+
+      holdState.dropMode = 'floor';
+      const hit = raycaster.intersectObject(room.floorPlane, false);
+      if (hit.length) {
+        const b = room.bounds || { minX: -5, maxX: 5, minZ: -5, maxZ: 5 };
+        const wx = THREE.MathUtils.clamp(hit[0].point.x, b.minX + 0.35, b.maxX - 0.35);
+        const wz = THREE.MathUtils.clamp(hit[0].point.z, b.minZ + 0.35, b.maxZ - 0.35);
+        const gy = hpa.sampleHeight(wx, wz);
+        c.root.position.set(wx, gy + 0.72 * sr, wz);
+
+        const ok = canDropCatAt(c, wx, wz);
+        setDropRingColor(ok);
+        dropRingGroup.position.set(wx, gy + 0.025, wz);
+        dropRingGroup.scale.setScalar(sr);
+        if (ok) {
+          holdState.lastValidX = wx;
+          holdState.lastValidZ = wz;
+        }
+      }
+    }
   });
 
-  // === 双层猫砂盆闭环 ===
+  function finishPointerUp() {
+    if (isDraggingItem) {
+      isDraggingItem = false;
+      controls.enabled = true;
+      decor.commitDragSelected();
+      decor.saveToStorage();
+      if (colliderOn) rebuildColliderDebug();
+    }
+    if (holdState.active) {
+      const elapsedTap = performance.now() - holdState.startTime;
+      const moveDist = Math.hypot(holdState.lastX - holdState.startX, holdState.lastY - holdState.startY);
+      if (!holdState.lifted && holdState.cat && elapsedTap < HOLD_DURATION_MS && moveDist <= 12) {
+        const c = holdState.cat;
+        if (!activeJumps.has(c)) {
+          clearCatTask(c);
+          wanderPaths.delete(c);
+          hudCat = c;
+          c.setMode('pet');
+          if (c.playPurr) c.playPurr();
+          if (c.addMood) c.addMood(8);
+          else if (c.state) c.state.mood = Math.min(100, (c.state.mood || 60) + 8);
+          spawnPetHearts(holdState.startX, holdState.startY);
+          setStatus('💗 你轻轻摸了摸「' + c.name + '」，它舒服得呼噜呼噜～ (+8)');
+        }
+      } else if (holdState.lifted && holdState.cat) {
+        const c = holdState.cat;
+        if (holdState.dropMode === 'perch') {
+          const py = holdState.perchY + 0.008;
+          c.root.position.set(holdState.perchX, py, holdState.perchZ);
+          if (c.state && c.state.pos) c.state.pos.set(holdState.perchX, py, holdState.perchZ);
+          c.setMode('idle');
+          if (c.playPurr) c.playPurr();
+          const waitSec = 10 + Math.random() * 20;
+          perchedCats.set(c, { x: holdState.perchX, y: holdState.perchY, z: holdState.perchZ, timer: waitSec });
+          controls.enabled = true;
+          dropRingGroup.visible = false;
+          setStatus('🛋️ 已把「' + c.name + '」放到高处台面啦～它待会儿会自己决定跳下来还是继续躺着');
+        } else {
+          let dx = c.root.position.x, dz = c.root.position.z;
+          if (!canDropCatAt(c, dx, dz)) {
+            const snap = hpa.findNearestWalkable(dx, dz, 8);
+            if (snap && canDropCatAt(c, snap.x, snap.z)) {
+              dx = snap.x; dz = snap.z;
+            } else {
+              dx = holdState.lastValidX; dz = holdState.lastValidZ;
+            }
+          }
+          const gy = hpa.sampleHeight(dx, dz) + 0.008;
+          c.root.position.set(dx, gy, dz);
+          if (c.state && c.state.pos) c.state.pos.set(dx, gy, dz);
+          perchedCats.delete(c);
+          c.setMode('idle');
+          if (c.playPurr) c.playPurr();
+          controls.enabled = true;
+          dropRingGroup.visible = false;
+          setStatus('🐾 已把「' + c.name + '」轻轻放到新位置啦～');
+        }
+      }
+      holdState.active = false;
+      holdState.lifted = false;
+      holdState.cat = null;
+      if (holdOverlay) holdOverlay.classList.add('hidden');
+      if (holdRingFg) holdRingFg.style.strokeDashoffset = String(HOLD_RING_CIRCUM);
+    }
+  }
+  window.addEventListener('pointerup', finishPointerUp);
+  window.addEventListener('pointercancel', finishPointerUp);
+
+  function updateHoldProgress() {
+    if (!holdState.active || holdState.lifted || !holdState.cat) return;
+    const elapsedMs = performance.now() - holdState.startTime;
+    if (elapsedMs < HOLD_RING_DELAY_MS) return;
+    if (holdOverlay && holdOverlay.classList.contains('hidden')) {
+      holdOverlay.classList.remove('hidden');
+    }
+    const p = Math.min(1, (elapsedMs - HOLD_RING_DELAY_MS) / (HOLD_DURATION_MS - HOLD_RING_DELAY_MS));
+    if (holdRingFg) holdRingFg.style.strokeDashoffset = String((HOLD_RING_CIRCUM * (1 - p)).toFixed(2));
+    if (p >= 1) {
+      holdState.lifted = true;
+      if (holdOverlay) holdOverlay.classList.add('hidden');
+      const c = holdState.cat;
+      clearCatTask(c);
+      wanderPaths.delete(c);
+      perchedCats.delete(c);
+      activeJumps.delete(c);
+      controls.enabled = false;
+      hudCat = c;
+      c.setMode('held');
+      const sr = c.scaleRatio || 1.0;
+      const baseY = Math.max(hpa.sampleHeight(c.root.position.x, c.root.position.z), c.root.position.y - 0.1);
+      c.root.position.y = baseY + 0.68 * sr;
+      dropRingGroup.position.set(c.root.position.x, baseY + 0.025, c.root.position.z);
+      dropRingGroup.scale.setScalar(sr);
+      setDropRingColor(true);
+      dropRingGroup.visible = true;
+      setStatus('🖐️ 已提起「' + c.name + '」，可拖到地板或沙发/凳子/桌子上松手放下～');
+    }
+  }
+
+  // =========================================================================
+  // v9.8 真实猫科三态生物力学跳跃引擎（高处跳下 / 同高跨越 / 向上高跳）
+  // - 高处跳下(down): 走到台面边缘 -> 低头前倾看地 -> 后脚蹬发力 -> 俯冲前脚张开 -> 前爪先着陆
+  // - 同高跨越(level): 走到边缘 -> 平视蓄力 -> 低弧跨越到对面同高度家具（如沙发 <-> 茶几）
+  // - 向上高跳(up): 严格受家猫日常舒适垂直跳跃上限（约 85cm / 3.2×肩高）约束 -> 仰头深蹲 -> 爆发上跃
+  // =========================================================================
+  function getCatMaxJumpUpH(c) {
+    // 成年家猫肩高约 28cm，日常舒适原地起跳上家具约 80~95cm（约 3.2×肩高），幼猫麻薯按体型同比例更低
+    const shoulderH = 0.54 * (c.scale || 1.25);
+    return 3.2 * shoulderH;
+  }
+
+  function startCatJump(c, tx, ty, tz, explicitKind) {
+    if (!c) return false;
+    const sx = c.root.position.x, sy = c.root.position.y, sz = c.root.position.z;
+    const dy = (ty + 0.008) - sy;
+    const kind = explicitKind || (dy < -0.32 ? 'down' : (dy > 0.32 ? 'up' : 'level'));
+
+    if (kind === 'up') {
+      const maxH = getCatMaxJumpUpH(c);
+      if (dy > maxH) {
+        setStatus('🐾 目标太高啦（超过「' + c.name + '」舒适起跳高度上限），换个矮一点的台面吧～');
+        return false;
+      }
+    }
+
+    clearCatTask(c);
+    wanderPaths.delete(c);
+    perchedCats.delete(c);
+
+    const sr = c.scaleRatio || 1.0;
+    let edgeX = sx, edgeY = sy, edgeZ = sz;
+    let needWalkEdge = false;
+
+    // 跳下或同高跨越时：先在当前家具台面上走到边缘内侧，再低头/蓄力起跳！
+    if ((kind === 'down' || kind === 'level') && hpa.findSurfaceEdge) {
+      const edge = hpa.findSurfaceEdge(sx, sy - 0.008, sz, tx, tz, 0.18 * sr);
+      if (edge && Math.hypot(edge.x - sx, edge.z - sz) > 0.16) {
+        edgeX = edge.x; edgeY = edge.y + 0.008; edgeZ = edge.z;
+        needWalkEdge = true;
+      }
+    }
+
+    const initPhase = needWalkEdge ? 'walk_edge' : (kind === 'down' ? 'peer_down' : (kind === 'up' ? 'crouch_up' : 'crouch_level'));
+    const yaw = Math.atan2(tx - sx, tz - sz);
+    c.root.rotation.y = yaw;
+    if (c.state) {
+      c.state.facingYaw = yaw;
+      c.state.jumpPhase = initPhase;
+      c.state.jumpProgress = 0;
+    }
+    c.setMode('jump');
+
+    const walkDist = Math.hypot(edgeX - sx, edgeZ - sz);
+    const landOnPerch = (kind === 'up' || kind === 'level');
+    // 关键轨道差异：
+    // - down: 不高抛，后脚蹬离边缘仅微抬 0.10*sr 后直接前倾俯冲落向地面
+    // - level: 优雅低平弧线 (+0.42*sr)
+    // - up: 高仰角爆发越过目标桌沿 (+0.38*sr 高于目标台面)
+    const apexY = kind === 'down'
+      ? edgeY + 0.10 * sr
+      : (kind === 'level' ? Math.max(edgeY, ty + 0.008) + 0.42 * sr : (ty + 0.008) + 0.38 * sr);
+
+    activeJumps.set(c, {
+      kind, landOnPerch,
+      sx, sy, sz,
+      edgeX, edgeY, edgeZ,
+      tx, ty: ty + 0.008, tz,
+      apexY,
+      phase: initPhase,
+      t: 0,
+      walkDur: Math.max(0.22, Math.min(0.85, walkDist / (1.85 * sr))),
+      prepDur: kind === 'down' ? 0.38 : (kind === 'up' ? 0.32 : 0.26),
+      pushDur: 0.16,
+      airDur:  kind === 'down' ? 0.38 : (kind === 'up' ? 0.46 : 0.42),
+      landDur: 0.26
+    });
+    return true;
+  }
+
+  function findJumpDownLanding(px, pz) {
+    for (let ring = 2; ring <= 14; ring++) {
+      const cand = hpa.findNearestWalkable(px, pz, ring);
+      if (cand) {
+        const d = Math.hypot(cand.x - px, cand.z - pz);
+        if (d >= 0.95) return cand;
+      }
+    }
+    return hpa.findNearestWalkable(px, pz, 16) || hpa.getRandomWalkablePoint(px, pz, 0.9);
+  }
+
+  function updatePerchedAndJumps(dt) {
+    // 1) 高台停留猫咪：每 10~30 秒随机决定【继续呆着 / 同高度跳到旁边家具 / 走到边缘跳回地面】
+    perchedCats.forEach((entry, c) => {
+      if ((holdState.lifted && holdState.cat === c) || activeJumps.has(c)) return;
+      c.root.position.set(entry.x, entry.y + 0.008, entry.z);
+      if (c.state && c.state.pos) c.state.pos.set(entry.x, entry.y + 0.008, entry.z);
+      entry.timer -= dt;
+      if (entry.timer <= 0) {
+        const roll = Math.random();
+        if (roll < 0.25 && hpa.findNearbyPerch) {
+          // 尝试同高度跨越到旁边家具（如沙发 -> 茶几）
+          const lvl = hpa.findNearbyPerch(entry.x, entry.y, entry.z, 'level', 0);
+          if (lvl) {
+            startCatJump(c, lvl.x, lvl.y, lvl.z, 'level');
+            setStatus('🐾「' + c.name + '」优雅一跃，跳到旁边同高度台面上啦～');
+            return;
+          }
+        }
+        if (roll < 0.65) {
+          const land = findJumpDownLanding(entry.x, entry.z);
+          if (land) {
+            const ly = hpa.sampleHeight(land.x, land.z);
+            startCatJump(c, land.x, ly, land.z, 'down');
+            setStatus('🐾「' + c.name + '」走到边缘低头看了看，纵身跳回地面啦～');
+          } else {
+            entry.timer = 10 + Math.random() * 20;
+          }
+        } else {
+          entry.timer = 10 + Math.random() * 20;
+          if (c.state && c.state.mode === 'idle') {
+            c.setMode(Math.random() < 0.5 ? 'groom' : 'stretch');
+          }
+        }
+      }
+    });
+
+    // 2) 跳跃状态机执行
+    activeJumps.forEach((j, c) => {
+      j.t += dt;
+      const yaw = Math.atan2(j.tx - j.edgeX, j.tz - j.edgeZ);
+      c.root.rotation.y = yaw;
+      if (c.state) c.state.facingYaw = yaw;
+
+      if (j.phase === 'walk_edge') {
+        const p = Math.min(1, j.t / j.walkDur);
+        if (c.state) { c.state.jumpPhase = 'walk_edge'; c.state.jumpProgress = p; }
+        const x = j.sx + (j.edgeX - j.sx) * p;
+        const y = j.sy + (j.edgeY - j.sy) * p;
+        const z = j.sz + (j.edgeZ - j.sz) * p;
+        c.root.position.set(x, y, z);
+        if (c.state && c.state.pos) c.state.pos.set(x, y, z);
+        if (p >= 1) {
+          j.phase = j.kind === 'down' ? 'peer_down' : 'crouch_level';
+          j.t = 0;
+        }
+      } else if (j.phase === 'peer_down' || j.phase === 'crouch_up' || j.phase === 'crouch_level') {
+        const p = Math.min(1, j.t / j.prepDur);
+        if (c.state) { c.state.jumpPhase = j.phase; c.state.jumpProgress = p; }
+        const dip = j.phase === 'peer_down' ? 0.03 : 0.07;
+        c.root.position.set(j.edgeX, j.edgeY - dip * Math.sin(p * Math.PI * 0.5), j.edgeZ);
+        if (p >= 1) {
+          if (c.playMeow) c.playMeow();
+          j.phase = j.kind === 'down' ? 'push_off' : (j.kind === 'up' ? 'air_up' : 'air_level');
+          j.t = 0;
+        }
+      } else if (j.phase === 'push_off') {
+        // 跳下专用：后脚蹬离台面，重心开始向前下方探出
+        const p = Math.min(1, j.t / j.pushDur);
+        if (c.state) { c.state.jumpPhase = 'push_off'; c.state.jumpProgress = p; }
+        const frac = p * 0.16;
+        const x = j.edgeX + (j.tx - j.edgeX) * frac;
+        const z = j.edgeZ + (j.tz - j.edgeZ) * frac;
+        const y = j.edgeY + (j.apexY - j.edgeY) * Math.sin(p * Math.PI * 0.5);
+        c.root.position.set(x, y, z);
+        if (c.state && c.state.pos) c.state.pos.set(x, y, z);
+        if (p >= 1) { j.phase = 'air_down'; j.t = 0; }
+      } else if (j.phase === 'air_down' || j.phase === 'air_level' || j.phase === 'air_up') {
+        const p = Math.min(1, j.t / j.airDur);
+        if (c.state) { c.state.jumpPhase = j.phase; c.state.jumpProgress = p; }
+        const startFrac = j.phase === 'air_down' ? 0.16 : 0.0;
+        const horiz = startFrac + (1 - startFrac) * p;
+        const x = j.edgeX + (j.tx - j.edgeX) * horiz;
+        const z = j.edgeZ + (j.tz - j.edgeZ) * horiz;
+        let y;
+        if (j.phase === 'air_down') {
+          // 自由落体式前倾俯冲弧线：从 apexY 顺滑加速落向地面 ty
+          const fallCurve = p * p * 0.78 + p * 0.22;
+          y = j.apexY + (j.ty - j.apexY) * fallCurve;
+        } else {
+          // 同高跨越 / 向上高跳：二次贝塞尔抛物线，顶点精确经过 apexY
+          const ctrlY = 2 * j.apexY - 0.5 * (j.edgeY + j.ty);
+          const omt = 1 - p;
+          y = omt * omt * j.edgeY + 2 * omt * p * ctrlY + p * p * j.ty;
+        }
+        c.root.position.set(x, y, z);
+        if (c.state && c.state.pos) c.state.pos.set(x, y, z);
+        if (p >= 1) { j.phase = 'land_front'; j.t = 0; }
+      } else {
+        const p = Math.min(1, j.t / j.landDur);
+        if (c.state) { c.state.jumpPhase = 'land_front'; c.state.jumpProgress = p; }
+        c.root.position.set(j.tx, j.ty - 0.045 * Math.sin(p * Math.PI), j.tz);
+        if (c.state && c.state.pos) c.state.pos.set(j.tx, j.ty, j.tz);
+        if (p >= 1) {
+          c.root.position.set(j.tx, j.ty, j.tz);
+          activeJumps.delete(c);
+          c.setMode('idle');
+          if (j.landOnPerch) {
+            perchedCats.set(c, { x: j.tx, y: j.ty - 0.008, z: j.tz, timer: 10 + Math.random() * 20 });
+          }
+        }
+      }
+    });
+  }
+
+  // =========================================================================
+  // HPA* 设施任务调度 + 槽位并发预约上限 + 不可达/卡死自动放弃
+  // =========================================================================
+  const catTasks = new Map();     // cat -> { kind, item, slotIdx, phase, timer, stallTimer, lastCheckX, lastCheckZ, path, wpIdx, tx, tz, ix, iz }
+  const wanderPaths = new Map();  // cat -> { path, wpIdx, stallTimer, lx, lz }
+
+  function clearCatTask(c) {
+    catTasks.delete(c);
+    if (c && c.state) c.state.externalWalk = false;
+  }
+
+  function getSlotCapacity(kind) {
+    if (kind === 'sleep' || kind === 'litter') return 1;
+    if (kind === 'eat' || kind === 'play') return 2;
+    return 1;
+  }
+
+  function getUsedSlotsForItem(item, excludeCat) {
+    const used = new Set();
+    catTasks.forEach((t, cat) => {
+      if (cat !== excludeCat && t.item === item) used.add(t.slotIdx);
+    });
+    return used;
+  }
+
+  function computeSlotPoint(kind, item, slotIdx, sr) {
+    const ix = item.group.position.x, iz = item.group.position.z;
+    const rot = item.group.rotation.y || 0;
+    if (kind === 'sleep' || kind === 'litter') {
+      // 先寻路到设施外缘入口格，到达后再自然步入中心
+      const entryD = 0.65 * sr;
+      const ex = ix + Math.sin(rot) * entryD;
+      const ez = iz + Math.cos(rot) * entryD;
+      const near = hpa.findNearestWalkable(ex, ez, 5) || hpa.findNearestWalkable(ix, iz, 6);
+      return { approachX: near ? near.x : ex, approachZ: near ? near.z : ez, finalX: ix, finalZ: iz };
+    }
+    // 吃饭/玩玩具：双槽位左右对称分布（间距 >= 0.85 * sr，多半径+8方向自适应绕开墙角）
+    const distScales = kind === 'eat' ? [0.68, 0.88, 1.08, 1.28] : [0.74, 0.94, 1.14, 1.32];
+    const angleOffsets = slotIdx === 0
+      ? [0.65, 0.0, -0.65, 1.35, -1.35, 2.1, -2.1, Math.PI]
+      : [-0.65, -1.35, 1.35, Math.PI, 2.2, -2.2, 0.0, 0.65];
+    // 检查已占用槽位位置，确保第二只猫与第一只猫保持安全间隔
+    const otherPts = [];
+    catTasks.forEach((t) => { if (t.item === item) otherPts.push({ x: t.tx, z: t.tz }); });
+    for (let di = 0; di < distScales.length; di++) {
+      const d = distScales[di] * sr;
+      for (let i = 0; i < angleOffsets.length; i++) {
+        const a = rot + angleOffsets[i];
+        const px = ix + Math.sin(a) * d;
+        const pz = iz + Math.cos(a) * d;
+        if (!hpa.isWalkable(px, pz)) continue;
+        const tooClose = otherPts.some((p) => Math.hypot(px - p.x, pz - p.z) < 0.75 * sr);
+        if (tooClose) continue;
+        return { approachX: px, approachZ: pz, finalX: px, finalZ: pz };
+      }
+    }
+    const near = hpa.findNearestWalkable(ix, iz, 8);
+    if (!near) return null;
+    if (otherPts.some((p) => Math.hypot(near.x - p.x, near.z - p.z) < 0.65 * sr)) return null;
+    return { approachX: near.x, approachZ: near.z, finalX: near.x, finalZ: near.z };
+  }
+
+  function assignFacilityTask(c, kind, item) {
+    if (!item || (holdState.lifted && holdState.cat === c) || activeJumps.has(c)) return false;
+    if (perchedCats.has(c)) { const p = perchedCats.get(c); const land = findJumpDownLanding(p.x, p.z); if (land) startCatJump(c, land.x, hpa.sampleHeight(land.x, land.z), land.z); return false; }
+    const cap = getSlotCapacity(kind);
+    const used = getUsedSlotsForItem(item, c);
+    let slotIdx = -1;
+    for (let s = 0; s < cap; s++) {
+      if (!used.has(s)) { slotIdx = s; break; }
+    }
+    if (slotIdx === -1) return false; // 该设施已满员，不扎堆穿模！
+
+    const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+    const slotPt = computeSlotPoint(kind, item, slotIdx, sr);
+    if (!slotPt) return false;
+
+    const cx = c.root.position.x, cz = c.root.position.z;
+    const path = hpa.findPath(cx, cz, slotPt.approachX, slotPt.approachZ, { goalSnapRings: 2 });
+    if (!path || !path.length) {
+      // HPA* 判定不可达：立刻放弃，绝不顶着家具死卡！
+      return false;
+    }
+
+    wanderPaths.delete(c);
+    c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+    if (c.state) c.state.externalWalk = true;
+    catTasks.set(c, {
+      kind, item, slotIdx,
+      phase: 'approach',
+      timer: 0,
+      stallTimer: 0,
+      lastCheckX: cx,
+      lastCheckZ: cz,
+      path,
+      wpIdx: 0,
+      tx: slotPt.finalX,
+      tz: slotPt.finalZ,
+      ix: item.group.position.x,
+      iz: item.group.position.z
+    });
+    return true;
+  }
+
   function startLitterFlow() {
     let box = decor.findLitterBox();
     if (!box) {
-      const b = room.bounds || { minX: -2, maxX: 2, minZ: -2, maxZ: 2 };
-      box = decor.addItem('litter_box', b.maxX * 0.6, b.maxZ * 0.6, -Math.PI / 2, true);
-      decor.saveToStorage();
+      setStatus('🚽 房间里还没有猫砂盆！点右上角「🛋️ 装修 → 🐾 猫咪」摆一个吧～');
+      return;
     }
     const targetCat = catByKey[selectedTarget] || mashu;
     hudCat = targetCat;
+    const ok = assignFacilityTask(targetCat, 'litter', box);
+    if (!ok) {
+      setStatus('⚠️ ' + targetCat.name + ' 暂时找不到去猫砂盆的路（可能被挡住或已被占用）');
+      return;
+    }
     const bx = box.group.position.x, bz = box.group.position.z;
-    targetCat.setMode('walk');
-    litterTask = { cat: targetCat, box, phase: 'approach', timer: 0, bx, bz };
-    glideCameraTo(clampCamPos(new THREE.Vector3(bx + 1.85, 1.55, bz + 1.95)), new THREE.Vector3(bx, 0.25, bz), 0.7);
-    setStatus('🚽 ' + targetCat.name + ' 憋不住啦，正小跑去双层猫砂盆上厕所～');
+    const sr = Math.max(1.0, (targetCat.root.scale.x || 1.25) / 1.25);
+    const vd = getOpenCornerDir(); glideCameraTo(clampCamPos(new THREE.Vector3(bx + vd.x * 3.1 * sr, 2.0 * sr, bz + vd.z * 3.1 * sr)), new THREE.Vector3(bx, 0.3, bz), 0.7);
+    setStatus('🚽 ' + targetCat.name + ' 憋不住啦，正沿 HPA* 路线跑去双层猫砂盆～');
   }
 
-  function updateLitterTask(dt) {
-    if (!litterTask) return;
-    const t = litterTask, c = t.cat, ctrl = t.box.litterCtrl;
-    if (!ctrl) { litterTask = null; return; }
+  function stepAlongPath(c, path, wpIdx, speed, dt) {
+    const wp = path[wpIdx];
     const cx = c.root.position.x, cz = c.root.position.z;
-    if (t.phase === 'approach') {
-      const dx = t.bx - cx, dz = t.bz - cz, dist = Math.hypot(dx, dz);
-      if (dist < 0.16) {
-        c.root.position.x = t.bx; c.root.position.z = t.bz;
-        t.phase = 'squat'; t.timer = 0; c.setMode('sleep');
-        setStatus('🚽 ' + c.name + ' 正在砂盆里认真蹲姿拉臭臭...');
-      } else {
-        const step = Math.min(dist, 1.15 * dt);
-        c.root.position.x += (dx / dist) * step;
-        c.root.position.z += (dz / dist) * step;
-        c.root.rotation.y = Math.atan2(dx, dz);
+    const dx = wp.x - cx, dz = wp.z - cz;
+    const dist = Math.hypot(dx, dz);
+    const liveRatio = Math.max(0.8, (c.root.scale.x || 1.25) / 1.25);
+    if (dist < 0.22 * liveRatio) {
+      return { reachedWp: true, dx, dz, dist };
+    }
+    const desiredYaw = Math.atan2(dx, dz);
+    const curYaw = (c.state && typeof c.state.facingYaw === 'number') ? c.state.facingYaw : c.root.rotation.y;
+    let diff = ((desiredYaw - curYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    const newYaw = curYaw + diff * Math.min(1, dt * 8.0);
+    c.root.rotation.y = newYaw;
+    if (c.state) c.state.facingYaw = newYaw;
+
+    const step = Math.min(dist, speed * dt);
+    c.root.position.x += (dx / dist) * step;
+    c.root.position.z += (dz / dist) * step;
+    return { reachedWp: false, dx, dz, dist };
+  }
+
+  function updateCatTasks(dt) {
+    catTasks.forEach((t, c) => {
+      const liveRatio = Math.max(0.8, (c.root.scale.x || 1.25) / 1.25);
+      const speed = 1.05 * liveRatio;
+
+      if (t.phase === 'approach') {
+        // 卡死检测：若连续 2.5 秒位移 < 0.08m，立刻放弃任务绝不死卡
+        t.stallTimer += dt;
+        if (t.stallTimer >= 0.5) {
+          const moved = Math.hypot(c.root.position.x - t.lastCheckX, c.root.position.z - t.lastCheckZ);
+          if (moved >= 0.08) {
+            t.stallTimer = 0;
+            t.lastCheckX = c.root.position.x;
+            t.lastCheckZ = c.root.position.z;
+          } else if (t.stallTimer >= 2.5) {
+            clearCatTask(c);
+            c.setMode('idle');
+            setStatus('🐾 ' + c.name + ' 发现前方被挡住，已自动放弃路线改去散步～');
+            return;
+          }
+        }
+
+        const res = stepAlongPath(c, t.path, t.wpIdx, speed, dt);
+        if (res.reachedWp) {
+          t.wpIdx++;
+          if (t.wpIdx >= t.path.length) {
+            // 到达目标槽位
+            c.root.position.x = t.tx;
+            c.root.position.z = t.tz;
+            if (c.state) c.state.externalWalk = false;
+            const faceYaw = Math.atan2(t.ix - t.tx, t.iz - t.tz);
+            if (Math.hypot(t.ix - t.tx, t.iz - t.tz) > 0.05) {
+              c.root.rotation.y = faceYaw;
+              if (c.state) c.state.facingYaw = faceYaw;
+            }
+            t.timer = 0;
+            if (t.kind === 'litter') {
+              t.phase = 'squat';
+              c.setMode('sleep');
+              setStatus('🚽 ' + c.name + ' 正在砂盆里认真蹲姿拉臭臭...');
+            } else if (t.kind === 'eat') {
+              t.phase = 'eating';
+              c.setMode('groom');
+              setStatus('🐟 ' + c.name + ' 跑到猫粮盆前，埋头吧唧吧唧干饭中～');
+            } else if (t.kind === 'sleep') {
+              t.phase = 'sleeping';
+              c.setMode('sleep');
+              setStatus('😴 ' + c.name + ' 钻进奶油软猫窝，蜷成一团香香睡着啦～');
+            } else if (t.kind === 'play') {
+              t.phase = 'playing';
+              c.setMode('pet');
+              setStatus('🧶 ' + c.name + ' 跑到玩具旁边，欢快地伸爪拍打玩耍～');
+            }
+          }
+        }
+      } else if (t.phase === 'eating') {
+        t.timer += dt;
+        if (c.state) c.state.mood = Math.min(100, c.state.mood + dt * 4.5);
+        if (t.timer >= 3.2) {
+          const ctrl = t.item.foodCtrl;
+          const left = ctrl ? ctrl.consume(0.38) : 0;
+          clearCatTask(c);
+          c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+          if (left <= 0.05) {
+            setStatus('🥣 ' + c.name + ' 把猫粮盆舔干啦！快点「🥣 倒猫粮」续粮吧～');
+          } else {
+            setStatus('😻 ' + c.name + ' 吃饱喝足超开心！（猫粮剩余约 ' + Math.round(left * 100) + '%）');
+          }
+        }
+      } else if (t.phase === 'sleeping') {
+        t.timer += dt;
+        if (c.state) c.state.mood = Math.min(100, c.state.mood + dt * 2.5);
+        if (t.timer >= 14.0) {
+          clearCatTask(c);
+          c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+        }
+      } else if (t.phase === 'playing') {
+        t.timer += dt;
+        if (t.item.toyCtrl && Math.random() < dt * 4.0) t.item.toyCtrl.spin(9.0);
+        if (c.state) c.state.mood = Math.min(100, c.state.mood + dt * 4.0);
+        if (t.timer >= 4.2) {
+          clearCatTask(c);
+          c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+          setStatus('✨ ' + c.name + ' 玩够剑麻猫玩具啦，心情大好～');
+        }
+      } else if (t.phase === 'squat') {
+        t.timer += dt;
+        const ctrl = t.item.litterCtrl;
+        if (ctrl && t.timer > 1.2 && ctrl.state === 'clean') {
+          ctrl.state = 'pooped';
+          ctrl.activateAllClumps(false);
+        }
+        if (t.timer >= 2.2) {
+          t.phase = 'bury'; t.timer = 0; c.setMode('groom');
+          setStatus('🐾 ' + c.name + ' 拉完啦！正在前爪疯狂刨猫砂埋臭臭～');
+        }
+      } else if (t.phase === 'bury') {
+        t.timer += dt;
+        const ctrl = t.item.litterCtrl;
+        if (ctrl) {
+          if (Math.random() < dt * 7.5) ctrl.emitSandBurst();
+          if (t.timer > 1.0 && ctrl.state === 'pooped') {
+            ctrl.state = 'buried';
+            ctrl.activateAllClumps(true);
+          }
+        }
+        if (t.timer >= 2.3) {
+          if (ctrl) {
+            ctrl.state = 'buried';
+            ctrl.activateAllClumps(true);
+            ctrl.dirtyBadge.visible = true;
+          }
+          const near = hpa.findNearestWalkable(t.ix, t.iz, 6);
+          t.exitX = near ? near.x : t.ix - 0.8;
+          t.exitZ = near ? near.z : t.iz + 0.8;
+          t.phase = 'exit'; t.timer = 0;
+          c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+          if (c.state) c.state.externalWalk = true;
+        }
+      } else if (t.phase === 'exit') {
+        t.timer += dt;
+        const dx = t.exitX - c.root.position.x, dz = t.exitZ - c.root.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.15) {
+          const step = Math.min(d, 0.85 * liveRatio * dt);
+          c.root.position.x += (dx / d) * step;
+          c.root.position.z += (dz / d) * step;
+          c.root.rotation.y = Math.atan2(dx, dz);
+          if (c.state) c.state.facingYaw = c.root.rotation.y;
+        }
+        if (d <= 0.18 || t.timer >= 1.5) {
+          clearCatTask(c);
+          setStatus('💩 ' + c.name + ' 上完厕所埋好砂啦！点「🧹 铲屎」后点击砂块手动铲走吧～');
+        }
       }
-    } else if (t.phase === 'squat') {
-      t.timer += dt;
-      if (t.timer > 1.3 && ctrl.state === 'clean') { ctrl.state = 'pooped'; ctrl.poopGroup.visible = true; }
-      if (t.timer >= 2.2) { t.phase = 'bury'; t.timer = 0; c.setMode('scratch'); setStatus('🐾 ' + c.name + ' 拉完啦！正在前爪疯狂刨猫砂埋臭臭～'); }
-    } else if (t.phase === 'bury') {
-      t.timer += dt;
-      if (Math.random() < dt * 7.5) ctrl.spawnSandBurst();
-      ctrl.mound.visible = true;
-      const p = Math.min(1, t.timer / 2.3);
-      ctrl.mound.scale.set(0.5 + 0.5 * p, 0.12 + 0.45 * p, 0.5 + 0.5 * p);
-      if (p > 0.65) ctrl.poopGroup.visible = false;
-      if (t.timer >= 2.4) { ctrl.state = 'buried'; ctrl.dirtyBadge.visible = true; t.phase = 'exit'; t.timer = 0; c.setMode('walk'); }
-    } else if (t.phase === 'exit') {
-      t.timer += dt;
-      c.root.position.x -= 0.50 * dt; c.root.position.z += 0.20 * dt;
-      if (t.timer >= 1.1) { c.setMode('idle'); litterTask = null; setStatus('💩 ' + c.name + ' 上完厕所埋好砂啦！快点「🧹 铲屎」清理吧～'); }
+    });
+  }
+
+  // 自由散步也走 HPA* 寻路，绕开所有家具且不穿模
+  function updateHPAWander(dt) {
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      if (catTasks.has(c) || (holdState.lifted && holdState.cat === c)) continue;
+      if (!c.state || c.state.mode !== 'walk') {
+        if (c.state) c.state.externalWalk = false;
+        wanderPaths.delete(c);
+        continue;
+      }
+      let wp = wanderPaths.get(c);
+      if (!wp) {
+        const dst = hpa.getRandomWalkablePoint(c.root.position.x, c.root.position.z, 1.5);
+        if (dst) {
+          const path = hpa.findPath(c.root.position.x, c.root.position.z, dst.x, dst.z, { goalSnapRings: 1 });
+          if (path && path.length) {
+            wp = { path, wpIdx: 0, stallTimer: 0, lx: c.root.position.x, lz: c.root.position.z };
+            wanderPaths.set(c, wp);
+            c.state.externalWalk = true;
+          }
+        }
+      }
+      if (wp) {
+        const liveRatio = Math.max(0.8, (c.root.scale.x || 1.25) / 1.25);
+        const res = stepAlongPath(c, wp.path, wp.wpIdx, 0.56 * liveRatio, dt);
+        wp.stallTimer += dt;
+        if (wp.stallTimer >= 0.8) {
+          if (Math.hypot(c.root.position.x - wp.lx, c.root.position.z - wp.lz) < 0.06) {
+            wanderPaths.delete(c);
+            continue;
+          }
+          wp.stallTimer = 0; wp.lx = c.root.position.x; wp.lz = c.root.position.z;
+        }
+        if (res.reachedWp) {
+          wp.wpIdx++;
+          if (wp.wpIdx >= wp.path.length) wanderPaths.delete(c);
+        }
+      }
+    }
+  }
+
+  // 自主生活 AI
+  let autoLifeTimer = 10.0;
+  function updateAutoCatLife(dt) {
+    if (isDecorMode || isScoopMode) return;
+    autoLifeTimer -= dt;
+    if (autoLifeTimer > 0) return;
+    autoLifeTimer = 14.0 + Math.random() * 8.0;
+    const freeCats = cats.filter((c) => !catTasks.has(c) && !(holdState.lifted && holdState.cat === c));
+    if (!freeCats.length) return;
+    const pick = freeCats[Math.floor(Math.random() * freeCats.length)];
+    const r = Math.random();
+    if (r < 0.38) {
+      const bowl = decor.findFoodBowl(true);
+      if (bowl && bowl.foodCtrl && bowl.foodCtrl.foodLevel > 0.05) assignFacilityTask(pick, 'eat', bowl);
+    } else if (r < 0.72) {
+      const toy = decor.findToy();
+      if (toy) assignFacilityTask(pick, 'play', toy);
+    } else {
+      const bed = decor.findCatBed();
+      if (bed) assignFacilityTask(pick, 'sleep', bed);
     }
   }
 
   function setActiveBtn(action) {
     actionButtons.forEach((b) => b.classList.toggle('active', b.getAttribute('data-action') === action));
   }
-  actionButtons.forEach((btn) => {
-    btn.addEventListener('click', function () {
-      const action = btn.getAttribute('data-action');
-      if (isDecorMode) setDecorMode(false);
-      if (action === 'litter') { setActiveBtn('litter'); startLitterFlow(); return; }
-      if (action === 'scoop') {
-        const n = decor.scoopAllLitter();
-        if (n > 0) {
-          cats.forEach((c) => { c.state.mood = Math.min(100, c.state.mood + 12); });
-          setStatus('🧹 铲屎完成！双层猫砂盆恢复洁净，四只小猫心情 +12 ✨');
-        } else {
-          setStatus('✨ 猫砂盆现在干干净净的，不需要铲屎哦～');
-        }
+
+  function triggerAction(action) {
+    if (isDecorMode) setDecorMode(false);
+    if (action !== 'scoop') exitScoopMode(false);
+
+    if (action === 'pour_food') {
+      setActiveBtn('pour_food');
+      const cnt = decor.refillAllFood();
+      if (cnt === 0) {
+        setStatus('🥣 房间里还没有猫粮盆哦！点右上角「🛋️ 装修 → 🐾 猫咪」摆一个再倒猫粮～');
         return;
       }
-      if (action === 'closeup') {
-        isCloseup = !isCloseup;
-        btn.classList.toggle('active', isCloseup);
-        if (isCloseup) {
-          const c = catByKey[selectedTarget] || hudCat;
-          const fp = c.getFocusPoint();
-          const sr = c.scaleRatio || 1.0;
-          const yaw = (c.root && typeof c.root.rotation.y === 'number') ? c.root.rotation.y : c.state.facingYaw;
-          const dist = 1.05 * sr;
-          glideCameraTo(clampCamPos(new THREE.Vector3(
-            fp.x + Math.sin(yaw + 0.16) * dist,
-            Math.max(0.35, fp.y + 0.12 * sr),
-            fp.z + Math.cos(yaw + 0.16) * dist
-          )), new THREE.Vector3(fp.x, fp.y + 0.04 * sr, fp.z), 0.58);
-          setStatus('🔍 已拉近「' + c.name + '」正脸特写');
-        } else {
-          selectCatTarget(selectedTarget);
-        }
+      const bowl = decor.findFoodBowl(true);
+      if (bowl) {
+        const bx = bowl.group.position.x, bz = bowl.group.position.z;
+        const sr = Math.max(1.0, (qiqi.root.scale.x || 1.25) / 1.25);
+        const vd = getOpenCornerDir(); glideCameraTo(clampCamPos(new THREE.Vector3(bx + vd.x * 2.9 * sr, 1.9 * sr, bz + vd.z * 2.9 * sr)), new THREE.Vector3(bx, 0.25, bz), 0.65);
+        const targets = getActiveCats();
+        let assigned = 0;
+        targets.forEach((c) => { if (assignFacilityTask(c, 'eat', bowl)) assigned++; });
+        setStatus('🥣 倒满猫粮啦（' + cnt + ' 个粮盆）！' + assigned + ' 只小猫正有序前去干饭（满位自动排队防穿模）');
+      }
+      return;
+    }
+
+    if (action === 'eat') {
+      setActiveBtn('eat');
+      const bowl = decor.findFoodBowl(true);
+      if (!bowl) { setStatus('🥣 房间里还没摆猫粮盆！点「🛋️ 装修 → 🐾 猫咪」摆一个吧～'); return; }
+      if (bowl.foodCtrl && bowl.foodCtrl.foodLevel <= 0.05) {
+        setStatus('🥣 猫粮盆空啦！快先点「🥣 倒猫粮」把粮盆倒满再喂小猫～');
         return;
       }
       const targets = getActiveCats();
-      targets.forEach((c) => c.setMode(action, { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats }));
-      setActiveBtn(action);
-      const who = getTargetLabel();
-      const map = {
-        eat: '🐟 ' + who + ' 正在埋头干饭中～',
-        sleep: '😴 ' + who + ' 揣好小手手蜷成一团打盹中...',
-        scratch: '🧶 ' + who + ' 正在欢快地挠爪爪～',
-        groom: '👅 ' + who + ' 正在认真舔爪洗脸',
-        pet: '🖐️ 摸摸 ' + who + ' 的小脑袋，发出咕噜咕噜声～',
-        walk: '🐾 ' + who + ' 正在「' + (room.name || '小屋') + '」自由散步～'
-      };
-      if (map[action]) setStatus(map[action]);
+      let assigned = 0;
+      targets.forEach((c) => { if (assignFacilityTask(c, 'eat', bowl)) assigned++; });
+      setStatus(assigned > 0
+        ? '🐟 ' + assigned + ' 只小猫正沿 HPA* 路线跑去猫粮盆干饭（单盆最多 2 猫不穿模）～'
+        : '⚠️ 猫粮盆已满员或暂时无法通行，小猫们稍后再吃～');
+      return;
+    }
+
+    if (action === 'sleep') {
+      setActiveBtn('sleep');
+      const bed = decor.findCatBed();
+      const targets = getActiveCats();
+      if (bed) {
+        let assigned = 0;
+        targets.forEach((c) => {
+          if (assignFacilityTask(c, 'sleep', bed)) assigned++;
+          else { clearCatTask(c); c.setMode('sleep'); }
+        });
+        setStatus('😴 ' + (assigned > 0 ? '1 只小猫走向猫窝，其余小猫原地揣手手打盹（防多猫挤窝穿模）～' : '小猫们原地揣手手打盹～'));
+      } else {
+        targets.forEach((c) => { clearCatTask(c); c.setMode('sleep'); });
+        setStatus('😴 ' + getTargetLabel() + ' 原地揣手手打盹中～');
+      }
+      return;
+    }
+
+    if (action === 'scratch') {
+      setActiveBtn('scratch');
+      const toy = decor.findToy();
+      const targets = getActiveCats();
+      if (toy) {
+        let assigned = 0;
+        targets.forEach((c) => { if (assignFacilityTask(c, 'play', toy)) assigned++; });
+        setStatus(assigned > 0
+          ? '🧶 ' + assigned + ' 只小猫兴冲冲跑去玩猫玩具啦～'
+          : '⚠️ 玩具区已满员或暂时被挡住～');
+      } else {
+        targets.forEach((c) => { clearCatTask(c); c.setMode('scratch', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats }); });
+        setStatus('🧶 ' + getTargetLabel() + ' 正在挠爪爪～');
+      }
+      return;
+    }
+
+    if (action === 'litter') { setActiveBtn('litter'); startLitterFlow(); return; }
+
+    if (action === 'scoop') {
+      const dirtyBox = decor.findDirtyLitterBox();
+      if (!dirtyBox || !dirtyBox.litterCtrl || dirtyBox.litterCtrl.getRemainingCount() === 0) {
+        setStatus('✨ 猫砂盆现在干干净净的，不需要铲屎哦～');
+        return;
+      }
+      // v9.5: 进入手动铲屎模式，严禁一键清空！
+      isScoopMode = true;
+      scoopTargetBox = dirtyBox;
+      dirtyBox.litterCtrl.setScoopHighlight(true);
+      const rem = dirtyBox.litterCtrl.getRemainingCount();
+      if (scoopText) scoopText.textContent = '🧹 手动铲屎模式：点击盆里的猫砂结块（剩余 ' + rem + '/3）';
+      if (scoopBanner) scoopBanner.classList.remove('hidden');
+
+      const bx = dirtyBox.group.position.x, bz = dirtyBox.group.position.z;
+      const sr = Math.max(1.0, (qiqi.root.scale.x || 1.25) / 1.25);
+      const vd = getOpenCornerDir(); glideCameraTo(clampCamPos(new THREE.Vector3(bx + vd.x * 2.2 * sr, 2.0 * sr, bz + vd.z * 2.2 * sr)), new THREE.Vector3(bx, 0.22, bz), 0.65);
+      setStatus('🧹 已进入手动铲屎模式！请用手指依次点击盆里的 ' + rem + ' 块猫砂结块铲走～');
+      return;
+    }
+
+    if (action === 'closeup') {
+      isCloseup = !isCloseup;
+      const btn = document.querySelector('[data-action="closeup"]');
+      if (btn) btn.classList.toggle('active', isCloseup);
+      if (isCloseup) {
+        const c = catByKey[selectedTarget] || hudCat;
+        const fp = c.getFocusPoint();
+        const sr = Math.max(1.0, (c.root.scale.x || 1.25) / 1.25);
+        const yaw = (c.root && typeof c.root.rotation.y === 'number') ? c.root.rotation.y : c.state.facingYaw;
+        const dist = 1.05 * sr;
+        glideCameraTo(clampCamPos(new THREE.Vector3(
+          fp.x + Math.sin(yaw + 0.16) * dist,
+          Math.max(0.45, fp.y + 0.12 * sr),
+          fp.z + Math.cos(yaw + 0.16) * dist
+        )), new THREE.Vector3(fp.x, fp.y + 0.04 * sr, fp.z), 0.58);
+        setStatus('🔍 已拉近「' + c.name + '」正脸特写');
+      } else {
+        selectCatTarget(selectedTarget);
+      }
+      return;
+    }
+
+    const targets = getActiveCats();
+    targets.forEach((c) => {
+      clearCatTask(c);
+      wanderPaths.delete(c);
+      c.setMode(action, { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+    });
+    setActiveBtn(action);
+    const who = getTargetLabel();
+    const map = {
+      groom: '👅 ' + who + ' 正在认真舔爪洗脸',
+      pet: '🖐️ 摸摸 ' + who + ' 的小脑袋，发出咕噜咕噜声～',
+      walk: '🐾 ' + who + ' 正在「' + (room.name || '小屋') + '」自由散步～'
+    };
+    if (map[action]) setStatus(map[action]);
+  }
+
+  actionButtons.forEach((btn) => {
+    btn.addEventListener('click', function () {
+      triggerAction(btn.getAttribute('data-action'));
     });
   });
 
@@ -548,6 +1562,148 @@
     updateDefaultCameraForRoom(room);
   });
 
+  function enforceCatFloorAndCollisions(c, dt) {
+    if (!room) return;
+    // 被主人提在空中、停留在家具高台、或正在跳跃时不压回地面
+    if ((holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) return;
+
+    const task = catTasks.get(c);
+    const liveRatio = Math.max(0.75, (c.root.scale.x || 1.25) / 1.25);
+    const catR = 0.28 * liveRatio;
+    let x = c.root.position.x, z = c.root.position.z;
+
+    const inFacility = task && (task.phase === 'sleeping' || task.phase === 'squat' || task.phase === 'bury');
+
+    if (!inFacility) {
+      // 静态家具硬碰撞推离
+      const obs = room.staticObstacles || [];
+      for (let i = 0; i < obs.length; i++) {
+        const o = obs[i];
+        if (o.type === 'box' && typeof o.minX === 'number') {
+          const minX = o.minX - catR, maxX = o.maxX + catR;
+          const minZ = o.minZ - catR, maxZ = o.maxZ + catR;
+          if (x > minX && x < maxX && z > minZ && z < maxZ) {
+            const dL = x - minX, dR = maxX - x, dT = z - minZ, dB = maxZ - z;
+            const m = Math.min(dL, dR, dT, dB);
+            if (m === dL) x = minX;
+            else if (m === dR) x = maxX;
+            else if (m === dT) z = minZ;
+            else z = maxZ;
+          }
+        } else if (typeof o.x === 'number') {
+          const dx = x - o.x, dz = z - o.z;
+          const dist = Math.hypot(dx, dz);
+          const minD = (o.r || 0.6) + catR;
+          if (dist < minD) {
+            const nx = dist > 0.001 ? dx / dist : 1;
+            const nz = dist > 0.001 ? dz / dist : 0;
+            x = o.x + nx * minD;
+            z = o.z + nz * minD;
+          }
+        }
+      }
+    }
+
+    // 额外用真实 3D 射线烘焙网格防止猫咪挤进任意 GLB 家具（如茶几/床/沙发边缘）
+    if (!inFacility && !hpa.isWalkable(x, z)) {
+      const safePt = hpa.findNearestWalkable(x, z, 4);
+      if (safePt) {
+        x += (safePt.x - x) * Math.min(1, dt * 14);
+        z += (safePt.z - z) * Math.min(1, dt * 14);
+      }
+    }
+
+    if (room.bounds) {
+      const pad = 0.40 * liveRatio;
+      x = THREE.MathUtils.clamp(x, room.bounds.minX + pad, room.bounds.maxX - pad);
+      z = THREE.MathUtils.clamp(z, room.bounds.minZ + pad, room.bounds.maxZ - pad);
+    }
+    c.root.position.x = x;
+    c.root.position.z = z;
+
+    // v9.5 单一真实高度源：直接采样 3D 射线烘焙的真实地毯/地板高度图，猫爪 100% 踩在地毯表面上方零穿入
+    const groundY = hpa.sampleHeight(x, z);
+    let targetY = groundY + 0.008;
+    if (inFacility) {
+      targetY = groundY + 0.075;
+    }
+    c.root.position.y += (targetY - c.root.position.y) * Math.min(1, dt * 16);
+  }
+
+  // 暴露自动化测试与可视化验收接口
+  window._switchRoom = function (roomId) { return switchToRoom(roomId, true); };
+  window._setCamera = function (cx, cy, cz, tx, ty, tz) {
+    camGlide = null;
+    camera.position.set(cx, cy, cz);
+    controls.target.set(tx, ty, tz);
+    controls.update();
+  };
+  window._getCatPositions = function () {
+    return cats.map((c) => ({
+      name: c.name,
+      x: +c.root.position.x.toFixed(3),
+      y: +c.root.position.y.toFixed(4),
+      z: +c.root.position.z.toFixed(3),
+      groundY: +hpa.sampleHeight(c.root.position.x, c.root.position.z).toFixed(4),
+      mode: c.state.mode
+    }));
+  };
+  window._setNightMode = function (night) {
+    isNight = !!night;
+    if (room && room.setDayNight) room.setDayNight(isNight);
+    decor.setNightMode(isNight);
+    if (dayNightBtn) dayNightBtn.textContent = isNight ? '🌙' : '☀️';
+  };
+  window._getHPAStats = function () { return hpa.getStats(); };
+  window._testHPA = function (sx, sz, gx, gz) { return hpa.findPath(sx, sz, gx, gz); };
+  window._getDecorInfo = function () {
+    return decor.items.map((it) => ({
+      type: it.type,
+      x: +it.group.position.x.toFixed(2),
+      y: +it.group.position.y.toFixed(4),
+      z: +it.group.position.z.toFixed(2),
+      overheadClear: hpa.isOverheadClear(it.group.position.x, it.group.position.z, 0.25)
+    }));
+  };
+  window._triggerAction = triggerAction;
+  window._makeLitterDirty = function () {
+    const box = decor.findLitterBox();
+    if (!box || !box.litterCtrl) return false;
+    box.litterCtrl.state = 'buried';
+    box.litterCtrl.activateAllClumps(true);
+    box.litterCtrl.dirtyBadge.visible = true;
+    return true;
+  };
+  window._scoopClump = function (idx) {
+    if (!scoopTargetBox || !scoopTargetBox.litterCtrl) return false;
+    return scoopTargetBox.litterCtrl.scoopClump(idx, function (rem) {
+      if (rem > 0) {
+        if (scoopText) scoopText.textContent = '🧹 手动铲屎模式：继续点击盆里的猫砂结块（剩余 ' + rem + '/3）';
+      } else {
+        cats.forEach((c) => { c.state.mood = Math.min(100, c.state.mood + 12); });
+        exitScoopMode(true);
+        setStatus('✨ 铲屎完成！所有猫砂结块已手动清理，四只小猫心情 +12～');
+      }
+    });
+  };
+  window._getScoopState = function () {
+    const box = decor.findLitterBox();
+    return {
+      isScoopMode,
+      state: box && box.litterCtrl ? box.litterCtrl.state : 'none',
+      remaining: box && box.litterCtrl ? box.litterCtrl.getRemainingCount() : 0
+    };
+  };
+  window._getCatScreenPos = function (key) {
+    const c = catByKey[key] || cats[0];
+    const p = c.getFocusPoint();
+    p.project(camera);
+    return {
+      x: (p.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-p.y * 0.5 + 0.5) * window.innerHeight
+    };
+  };
+
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
@@ -565,17 +1721,115 @@
       if (p >= 1) camGlide = null;
     }
 
-    updateLitterTask(dt);
+    updateHoldProgress();
+    updatePerchedAndJumps(dt);
+    updateCatTasks(dt);
+    updateHPAWander(dt);
+    updateAutoCatLife(dt);
     decor.update(dt, elapsed);
+
     for (let i = 0; i < cats.length; i++) {
       cats[i].update(dt, elapsed, room.obstacles || [], camera.position, cats, room.bounds || null);
     }
-    if (colliderOn && colliderDebug) colliderDebug.update(cats);
+
+    // v9.5 猫 vs 猫 + 猫 vs 家具 PBD 刚体硬分离（排除空中被提起的猫与猫窝/砂盆内静卧的猫）
+    if (window.CatCollision) {
+      const movableCats = cats.filter((c) => {
+        if ((holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) return false;
+        const t = catTasks.get(c);
+        if (t && (t.phase === 'sleeping' || t.phase === 'squat' || t.phase === 'bury')) return false;
+        return true;
+      });
+      window.CatCollision.resolveAllCollisions(movableCats, room.obstacles || [], room.bounds || null, 6);
+    }
+
+    for (let i = 0; i < cats.length; i++) {
+      enforceCatFloorAndCollisions(cats[i], dt);
+    }
+
+    if (colliderOn && colliderDebug && colliderDebug.sync) colliderDebug.sync();
     if (isDecorMode && decor.getSelected()) updateFloatBar();
     updateMoodHUD();
     controls.update();
     renderer.render(scene, camera);
   }
+
+  // v9.6 QA 辅助接口
+  window._getLoadProgress = function () { return curLoadProgress; };
+  window._getRoomBounds = function () { return room ? room.bounds : null; };
+  window._samplePerchAt = function (wx, wz) { return hpa.samplePerchAt ? hpa.samplePerchAt(wx, wz) : null; };
+  window._findPerchSpot = function () {
+    if (!room || !hpa.samplePerchAt) return null;
+    const obs = room.staticObstacles || [];
+    for (let i = 0; i < obs.length; i++) {
+      const o = obs[i];
+      const cx = typeof o.x === 'number' ? o.x : ((o.minX + o.maxX) * 0.5);
+      const cz = typeof o.z === 'number' ? o.z : ((o.minZ + o.maxZ) * 0.5);
+      const p = hpa.samplePerchAt(cx, cz);
+      if (p) return Object.assign({ name: o.name || '家具' }, p);
+    }
+    return null;
+  };
+  window._placeCatOnPerch = function (catKey, px, py, pz) {
+    const c = catByKey[catKey] || cats[0];
+    if (!c) return false;
+    clearCatTask(c); wanderPaths.delete(c); activeJumps.delete(c);
+    c.root.position.set(px, py + 0.008, pz);
+    if (c.state && c.state.pos) c.state.pos.set(px, py + 0.008, pz);
+    c.setMode('idle');
+    perchedCats.set(c, { x: px, y: py, z: pz, timer: 15 });
+    return true;
+  };
+  window._triggerLevelJump = function (catKey, tx, ty, tz) {
+    const c = catByKey[catKey] || cats[0];
+    if (!c) return false;
+    if (typeof tx === 'number') return startCatJump(c, tx, ty, tz, 'level');
+    const p = perchedCats.get(c);
+    const sx = p ? p.x : c.root.position.x, sy = p ? p.y : c.root.position.y, sz = p ? p.z : c.root.position.z;
+    const target = hpa.findNearbyPerch ? hpa.findNearbyPerch(sx, sy, sz, 'level', 0) : null;
+    if (!target) return false;
+    return startCatJump(c, target.x, target.y, target.z, 'level');
+  };
+  window._triggerJumpUp = function (catKey, tx, ty, tz) {
+    const c = catByKey[catKey] || cats[0];
+    if (!c) return false;
+    if (typeof tx === 'number') return startCatJump(c, tx, ty, tz, 'up');
+    const maxH = getCatMaxJumpUpH(c);
+    const target = hpa.findNearbyPerch ? hpa.findNearbyPerch(c.root.position.x, c.root.position.y, c.root.position.z, 'up', maxH) : null;
+    if (!target) return false;
+    return startCatJump(c, target.x, target.y, target.z, 'up');
+  };
+  window._getCatMaxJumpUpH = function (catKey) {
+    const c = catByKey[catKey] || cats[0];
+    return c ? +getCatMaxJumpUpH(c).toFixed(3) : 0;
+  };
+  window._triggerCatJumpDown = function (catKey) {
+    const c = catByKey[catKey] || cats[0];
+    if (!c) return false;
+    const p = perchedCats.get(c);
+    const sx = p ? p.x : c.root.position.x;
+    const sz = p ? p.z : c.root.position.z;
+    const land = findJumpDownLanding(sx, sz);
+    if (!land) return false;
+    return startCatJump(c, land.x, hpa.sampleHeight(land.x, land.z), land.z);
+  };
+  window._getCatV96State = function (catKey) {
+    const c = catByKey[catKey] || cats[0];
+    if (!c) return null;
+    const j = activeJumps.get(c);
+    const p = perchedCats.get(c);
+    return {
+      mode: c.state ? c.state.mode : '',
+      mood: c.state ? Math.round(c.state.mood) : 0,
+      x: +c.root.position.x.toFixed(3),
+      y: +c.root.position.y.toFixed(3),
+      z: +c.root.position.z.toFixed(3),
+      perched: !!p,
+      perchTimer: p ? +p.timer.toFixed(1) : 0,
+      jumping: !!j,
+      jumpPhase: j ? j.phase : ''
+    };
+  };
 
   // 启动默认进入 Top 1: Bruno 暖光工作室
   switchToRoom('bruno', true);

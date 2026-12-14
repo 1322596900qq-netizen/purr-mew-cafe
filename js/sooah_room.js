@@ -75,16 +75,18 @@ window.SooahRoom = (function () {
     const ROOM_SCALE = 1.0;
     const FLOOR_Y_OFFSET = -0.526 * ROOM_SCALE;
 
-    // 各家具簇按 1.5× 扩容后的疏朗间距位移（16.8 × 16.8 大空间）
-    const SHIFT_LEFT  = new THREE.Vector3(-4.85, 0,  0.40); // 书桌/电脑/键盘/椅子/左墙架/挂钟/抽屉柜
-    const SHIFT_FISH  = new THREE.Vector3(-2.40, 0,  4.45); // 鱼缸 + 圆木凳（独立移至前左透气位）
-    const SHIFT_PIANO = new THREE.Vector3( 3.25, 0, -4.25); // 后墙窗 + 电钢琴 + 麦克风 + 卡比 + 落地灯
-    const SHIFT_RUG   = new THREE.Vector3( 0.65, 0,  3.60); // Welcome 粉紫地毯（移至中央偏前开阔处）
-    const SHIFT_SIGN  = new THREE.Vector3(-4.85, 0,  2.80); // 外墙木牌（贴齐新左墙前缘）
+    // v9.5: 房间扩大 1.3 倍（约 14.6 × 14.6），家具间距同比例扩大并向下取整，家具保持原版 1:1 比例不畸变
+    const E13 = 1.3;
+    const flr = (v) => Math.sign(v) * Math.floor(Math.abs(v) * E13 * 10) / 10;
+    const SHIFT_LEFT  = new THREE.Vector3(-3.60, 0, flr(0.25)); // 贴齐新左墙内壁
+    const SHIFT_FISH  = new THREE.Vector3(flr(-0.90), 0, flr(2.35)); // 鱼缸 + 圆木凳
+    const SHIFT_PIANO = new THREE.Vector3(flr(1.65), 0, -3.10); // 贴齐新后墙内壁
+    const SHIFT_RUG   = new THREE.Vector3(flr(0.45), 0, flr(2.25)); // Welcome 地毯
+    const SHIFT_SIGN  = new THREE.Vector3(-3.60, 0, flr(1.25)); // 外墙木牌
 
     // 不可见射线检测地面（供 Cozy Room 拖拽家具用）
     const floorPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 36),
+      new THREE.PlaneGeometry(34, 34),
       new THREE.MeshBasicMaterial({ visible: false })
     );
     floorPlane.rotation.x = -Math.PI / 2;
@@ -102,41 +104,39 @@ window.SooahRoom = (function () {
     const pondMat   = new THREE.MeshStandardMaterial({ color: 0xa7c9ef, roughness: 0.50 });
     const winSkyMat = new THREE.MeshBasicMaterial({ color: 0xc2d8fa });
 
-    // 主地板（1.5× 扩容：16.8 × 16.8）：X ∈ [-8.30, 8.50], Z ∈ [-8.55, 8.25]
-    deckDayTex.repeat.set(6, 6);
-    deckNightTex.repeat.set(6, 6);
-    const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(17.00, 0.30, 17.00), deckMat);
+    // 主地板（v9.5 扩大 1.3 倍 -> 14.75 × 14.75）：X ∈ [-7.28, 7.48], Z ∈ [-7.53, 7.23]
+    const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(14.75, 0.30, 14.75), deckMat);
     mainFloor.position.set(0.10, -0.15, -0.15);
     mainFloor.receiveShadow = true;
 
     // 底部奶油白底座
-    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(18.10, 0.78, 18.10), plinthMat);
+    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(15.85, 0.78, 15.85), plinthMat);
     basePlinth.position.set(0.05, -0.68, -0.20);
 
-    // 左墙（内壁 X = -8.30）与后墙（内壁 Z = -8.55）
+    // 左墙（内壁 X = -7.05）与后墙（内壁 Z = -7.40）
     const WALL_H = 7.65, WALL_T = 0.56;
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H, 17.50), wallMat);
-    leftWall.position.set(-8.43, WALL_H * 0.5 - 0.16, -0.18);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H, 15.30), wallMat);
+    leftWall.position.set(-7.28, WALL_H * 0.5 - 0.16, -0.18);
     leftWall.receiveShadow = true;
-    const leftCornice = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 17.90), trimMat);
-    leftCornice.position.set(-8.43, WALL_H + 0.08, -0.18);
-    const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 17.00), plinthMat);
-    leftBaseboard.position.set(-8.11, 0.18, -0.15);
+    const leftCornice = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 15.70), trimMat);
+    leftCornice.position.set(-7.28, WALL_H + 0.08, -0.18);
+    const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 14.65), plinthMat);
+    leftBaseboard.position.set(-6.96, 0.18, -0.15);
 
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(17.50, WALL_H, WALL_T), wallMat);
-    backWall.position.set(0.12, WALL_H * 0.5 - 0.16, -8.73);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(15.30, WALL_H, WALL_T), wallMat);
+    backWall.position.set(0.12, WALL_H * 0.5 - 0.16, -7.58);
     backWall.receiveShadow = true;
-    const backCornice = new THREE.Mesh(new THREE.BoxGeometry(17.90, 0.72, 0.92), trimMat);
-    backCornice.position.set(0.12, WALL_H + 0.08, -8.73);
-    const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(17.00, 0.36, 0.10), plinthMat);
-    backBaseboard.position.set(0.10, 0.18, -8.41);
+    const backCornice = new THREE.Mesh(new THREE.BoxGeometry(15.70, 0.72, 0.92), trimMat);
+    backCornice.position.set(0.12, WALL_H + 0.08, -7.58);
+    const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(14.65, 0.36, 0.10), plinthMat);
+    backBaseboard.position.set(0.10, 0.18, -7.26);
 
-    // 移动后原版窗户背后的柔光天空/夜空衬板（对应新窗位 X≈4.22, Y≈4.35, Z=-8.42）
+    // 移动后原版窗户背后的柔光天空/夜空衬板
     const winBacking = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 3.05), winSkyMat);
-    winBacking.position.set(4.22, 4.35, -8.42);
+    winBacking.position.set(3.07, 4.35, -7.27);
 
-    // 外圈治愈系圆形水池岛屿（同步扩大 1.5×）
-    const pondDisc = new THREE.Mesh(new THREE.CylinderGeometry(15.6, 16.0, 0.52, 56), pondMat);
+    // 外圈治愈系圆形水池岛屿
+    const pondDisc = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 14.0, 0.52, 56), pondMat);
     pondDisc.position.set(0.10, -1.30, -0.15);
     pondDisc.receiveShadow = true;
 
@@ -149,18 +149,18 @@ window.SooahRoom = (function () {
 
     // 给拆散移位后的原版家具补柔和落地接触阴影，让家具贴地自然
     const shadowTex = createSoftShadowTexture();
-    const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
+    const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     function addGroundShadow(x, z, w, d) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shadowMat);
       m.rotation.x = -Math.PI / 2;
       m.position.set(x, 0.008, z);
       shellGroup.add(m);
     }
-    addGroundShadow(-7.15, -1.05, 2.8, 5.8); // 电脑桌 + 抽屉柜
-    addGroundShadow(-5.80, -1.40, 1.9, 1.9); // 电脑椅
-    addGroundShadow(-3.10,  5.60, 1.6, 1.6); // 鱼缸圆凳
-    addGroundShadow( 4.15, -7.55, 4.2, 2.2); // 电钢琴
-    addGroundShadow( 4.68, -6.40, 1.5, 1.5); // 卡比公仔
+    addGroundShadow(-5.90, -1.15, 2.8, 5.8); // 电脑桌 + 抽屉柜
+    addGroundShadow(-4.55, -1.50, 1.9, 1.9); // 电脑椅
+    addGroundShadow(-1.80,  4.15, 1.6, 1.6); // 鱼缸圆凳
+    addGroundShadow( 3.00, -6.40, 4.2, 2.2); // 电钢琴
+    addGroundShadow( 3.53, -5.25, 1.5, 1.5); // 卡比公仔
 
     scene.add(shellGroup);
 
@@ -301,11 +301,11 @@ window.SooahRoom = (function () {
 
     // === 3. 拆散拉大间距后的精确静态碰撞体 ===
     const staticObstacles = [
-      { type: 'box',    name: 'Sooah电脑书桌', minX: -8.35, maxX: -5.95, minZ: -3.80, maxZ: 2.40, x: -7.15, z: -0.70, r: 1.9 },
-      { type: 'circle', name: '粉紫电脑椅',    x: -5.80, z: -1.40, r: 0.85 },
-      { type: 'circle', name: '圆凳鱼缸',      x: -3.10, z:  5.60, r: 0.72 },
-      { type: 'box',    name: '粉紫电子琴',    minX:  2.30, maxX:  6.00, minZ: -8.35, maxZ: -6.65, x: 4.15, z: -7.50, r: 1.6 },
-      { type: 'circle', name: '卡比公仔',      x:  4.68, z: -6.40, r: 0.72 }
+      { type: 'box',    name: 'Sooah电脑书桌', minX: -7.10, maxX: -4.70, minZ: -3.90, maxZ: 2.30, x: -5.90, z: -0.80, r: 1.9 },
+      { type: 'circle', name: '粉紫电脑椅',    x: -4.55, z: -1.50, r: 0.85 },
+      { type: 'circle', name: '圆凳鱼缸',      x: -1.80, z:  4.15, r: 0.72 },
+      { type: 'box',    name: '粉紫电子琴',    minX:  1.15, maxX:  4.85, minZ: -7.20, maxZ: -5.50, x: 3.00, z: -6.35, r: 1.6 },
+      { type: 'circle', name: '卡比公仔',      x:  3.53, z: -5.25, r: 0.72 }
     ];
 
     // === 4. 原版 8 张昼夜烘焙贴图 + Shader ===
@@ -341,7 +341,7 @@ window.SooahRoom = (function () {
 
     let fishMesh = null, chairTop = null, hourHand = null, minuteHand = null;
     const xAxisFans = [], yAxisFans = [];
-    let targetMix = 0.0, currentMix = 0.0;
+    let targetMix = 0.0, currentMix = -1.0;
 
     const loader = new THREE.GLTFLoader();
 
@@ -468,8 +468,8 @@ window.SooahRoom = (function () {
     }
 
     function update(dt, elapsed, lights) {
-      if (Math.abs(currentMix - targetMix) > 0.002) {
-        currentMix += (targetMix - currentMix) * Math.min(1, dt * 4.5);
+      if (currentMix < 0 || Math.abs(currentMix - targetMix) > 0.002) {
+        currentMix = currentMix < 0 ? targetMix : currentMix + (targetMix - currentMix) * Math.min(1, dt * 5.0);
         sets.forEach((k) => { roomMaterials[k].uniforms.uMixRatio.value = currentMix; });
         const rootScene = scene.isScene ? scene : (scene.parent && scene.parent.isScene ? scene.parent : null);
         if (rootScene && rootScene.background && rootScene.background.lerpColors) {
@@ -503,7 +503,8 @@ window.SooahRoom = (function () {
     return {
       obstacles: staticObstacles.slice(),
       staticObstacles,
-      bounds: { minX: -7.7, maxX: 7.9, minZ: -7.9, maxZ: 7.5 },
+      bounds: { minX: -6.5, maxX: 6.7, minZ: -6.7, maxZ: 6.3 },
+      rugs: [{ minX: -0.70, maxX: 1.90, minZ: 1.40, maxZ: 3.60, topY: 0.058 }],
       floorPlane,
       setDayNight,
       update

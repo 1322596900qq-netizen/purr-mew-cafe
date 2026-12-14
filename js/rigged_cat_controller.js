@@ -948,6 +948,8 @@ window.RiggedCatController = (function () {
         playMeow();
       } else if (newMode === 'stretch') {
         playPurr();
+      } else if (newMode === 'held') {
+        playMeow();
       }
     }
 
@@ -989,7 +991,10 @@ window.RiggedCatController = (function () {
       let rootYOffset = 0;
       let rootZOffset = 0;
 
-      if (state.mode === 'walk' || state.mode === 'call' || ((state.mode === 'eat' || state.mode === 'scratch') && state.propSubState === 'approach')) {
+      if (state.externalWalk && state.mode === 'walk') {
+        isMoving = true;
+        state.walkPhase += safeDt * 1.18;
+      } else if (state.mode === 'walk' || state.mode === 'call' || ((state.mode === 'eat' || state.mode === 'scratch') && state.propSubState === 'approach')) {
         const dx = state.targetPos.x - catRoot.position.x;
         const dz = state.targetPos.z - catRoot.position.z;
         const dist = Math.hypot(dx, dz);
@@ -1351,6 +1356,162 @@ window.RiggedCatController = (function () {
         targetRot.tail_3[0] = 0.38 * hold;
         targetRot.tail_3[1] = Math.sin(t * 3.5) * 0.18 * hold;
         if (state.modeTimer > 3.2) state.mode = 'idle';
+      } else if (state.mode === 'held') {
+        // v9.5: 被主人长按提起时的悬空摇晃四爪下垂可爱姿态
+        const sway = Math.sin(t * 4.2) * 0.085;
+        const padL = Math.sin(t * 6.5) * 0.14;
+        const padR = Math.sin(t * 6.5 + Math.PI) * 0.14;
+        targetRot.root_pelvis[0] = 0.08;
+        targetRot.root_pelvis[2] = sway;
+        targetRot.spine_mid[0]   = 0.05;
+        targetRot.spine_mid[2]   = sway * 0.7;
+        targetRot.spine_chest[2] = -sway * 0.4;
+        targetRot.neck[0]        = -0.14;
+        targetRot.head[0]        = 0.12;
+        targetRot.head[1]        = Math.sin(t * 2.2) * 0.22;
+        targetRot.head[2]        = -sway * 0.5;
+        targetRot.ear_L[2]       = -0.10;
+        targetRot.ear_R[2]       =  0.10;
+        // 四肢自然下垂并微微蹬腿
+        targetRot.FL_upper[0]    = 0.42 + padL; targetRot.FL_lower[0] = 0.22;
+        targetRot.FR_upper[0]    = 0.42 + padR; targetRot.FR_lower[0] = 0.22;
+        targetRot.BL_upper[0]    = 0.48 + padR * 0.8; targetRot.BL_lower[0] = 0.16;
+        targetRot.BR_upper[0]    = 0.48 + padL * 0.8; targetRot.BR_lower[0] = 0.16;
+        targetRot.tail_1[0]      = -0.35; targetRot.tail_1[1] = sway * 2.4;
+        targetRot.tail_2[0]      = -0.25; targetRot.tail_2[1] = sway * 2.8;
+        targetRot.tail_3[0]      = -0.15; targetRot.tail_3[1] = sway * 3.0;
+      } else if (state.mode === 'jump') {
+        // v9.8 真实猫科三态生物力学跳跃骨骼动画：
+        // 1) jump_down: walk_edge(走至边缘) -> peer_down(头前倾朝下看地) -> push_off(后脚蹬发力) -> air_down(前倾俯冲+前脚张开迎地) -> land_front(前爪先着陆缓冲)
+        // 2) jump_level: walk_edge -> crouch_level -> air_level -> land_front
+        // 3) jump_up: crouch_up(仰头深蹲蓄力) -> air_up(高仰角爆发上跃) -> land_front
+        const jp = state.jumpPhase || 'air_level';
+        const pr = Math.max(0, Math.min(1, state.jumpProgress || 0));
+
+        if (jp === 'walk_edge') {
+          const w = Math.sin(t * 11.5);
+          targetRot.root_pelvis[0] =  0.08;
+          targetRot.neck[0]        =  0.18;
+          targetRot.head[0]        =  0.14;
+          targetRot.FL_upper[0]    =  w * 0.34; targetRot.FL_lower[0] = Math.max(0, -w) * 0.25;
+          targetRot.FR_upper[0]    = -w * 0.34; targetRot.FR_lower[0] = Math.max(0,  w) * 0.25;
+          targetRot.BL_upper[0]    = -w * 0.32; targetRot.BL_lower[0] = Math.max(0,  w) * 0.25;
+          targetRot.BR_upper[0]    =  w * 0.32; targetRot.BR_lower[0] = Math.max(0, -w) * 0.25;
+          targetRot.tail_1[0]      =  0.18;     targetRot.tail_2[1]   = Math.sin(t * 5.0) * 0.16;
+        } else if (jp === 'peer_down') {
+          // 走到台面边缘后：身体微前倾、头明显朝下看地面测距、后腿微蹲蓄力
+          const ease = Math.sin(pr * Math.PI * 0.5);
+          targetRot.root_pelvis[0] =  0.22 * ease;
+          targetRot.spine_mid[0]   =  0.12 * ease;
+          targetRot.spine_chest[0] =  0.14 * ease;
+          targetRot.neck[0]        =  0.46 * ease;
+          targetRot.head[0]        =  0.42 * ease;
+          targetRot.ear_L[0]       =  0.16 * ease;
+          targetRot.ear_R[0]       =  0.16 * ease;
+          targetRot.FL_upper[0]    = -0.18 * ease; targetRot.FL_lower[0] =  0.22 * ease;
+          targetRot.FR_upper[0]    = -0.18 * ease; targetRot.FR_lower[0] =  0.22 * ease;
+          targetRot.BL_upper[0]    = -0.42 * ease; targetRot.BL_lower[0] =  0.68 * ease;
+          targetRot.BR_upper[0]    = -0.42 * ease; targetRot.BR_lower[0] =  0.68 * ease;
+          targetRot.tail_1[0]      =  0.26 * ease;
+          targetRot.tail_2[0]      =  0.18 * ease;
+          targetRot.tail_3[1]      =  Math.sin(t * 10.0) * 0.22;
+        } else if (jp === 'push_off') {
+          // 后脚猛蹬台面发力，前躯顺势向下探出，前脚开始向前下方张开
+          const e = Math.sin(pr * Math.PI * 0.5);
+          targetRot.root_pelvis[0] =  0.34 + 0.18 * e;
+          targetRot.spine_mid[0]   =  0.12 * e;
+          targetRot.neck[0]        =  0.32;
+          targetRot.head[0]        =  0.24;
+          targetRot.FL_upper[0]    = -0.58 - 0.24 * e; targetRot.FL_lower[0] = 0.08;
+          targetRot.FR_upper[0]    = -0.58 - 0.24 * e; targetRot.FR_lower[0] = 0.08;
+          targetRot.FL_upper[2]    =  0.15 * e;
+          targetRot.FR_upper[2]    = -0.15 * e;
+          targetRot.BL_upper[0]    =  0.58 * e; targetRot.BL_lower[0] = -0.18 * e;
+          targetRot.BR_upper[0]    =  0.58 * e; targetRot.BR_lower[0] = -0.18 * e;
+          targetRot.tail_1[0]      = -0.22;     targetRot.tail_2[0]   = -0.12;
+        } else if (jp === 'air_down') {
+          // 俯冲下落：躯干前倾朝下，前脚笔直向前下方张开准备先着陆，后腿收在后上方
+          const pitchDown = 0.46 - pr * 0.16;
+          targetRot.root_pelvis[0] =  pitchDown;
+          targetRot.spine_mid[0]   =  0.08;
+          targetRot.spine_chest[0] =  0.06;
+          targetRot.neck[0]        =  0.18 - pr * 0.12;
+          targetRot.head[0]        =  0.18;
+          targetRot.FL_upper[0]    = -0.82 - pr * 0.08; targetRot.FL_lower[0] = 0.06;
+          targetRot.FR_upper[0]    = -0.82 - pr * 0.08; targetRot.FR_lower[0] = 0.06;
+          targetRot.FL_upper[2]    =  0.18;
+          targetRot.FR_upper[2]    = -0.18;
+          targetRot.BL_upper[0]    =  0.48 - pr * 0.65; targetRot.BL_lower[0] = 0.18 * pr;
+          targetRot.BR_upper[0]    =  0.48 - pr * 0.65; targetRot.BR_lower[0] = 0.18 * pr;
+          targetRot.tail_1[0]      = -0.32;
+          targetRot.tail_2[0]      = -0.22;
+          targetRot.tail_3[0]      = -0.12;
+        } else if (jp === 'crouch_up') {
+          // 向上高跳蓄力：明显抬头盯准上方台面，后臀压低、后腿深蹲折叠
+          const c = Math.sin(pr * Math.PI * 0.5);
+          targetRot.root_pelvis[0] = -0.18 * c;
+          targetRot.spine_mid[0]   = -0.22 * c;
+          targetRot.spine_chest[0] = -0.14 * c;
+          targetRot.neck[0]        = -0.38 * c;
+          targetRot.head[0]        = -0.28 * c;
+          targetRot.FL_upper[0]    = -0.32 * c; targetRot.FL_lower[0] = 0.58 * c;
+          targetRot.FR_upper[0]    = -0.32 * c; targetRot.FR_lower[0] = 0.58 * c;
+          targetRot.BL_upper[0]    = -0.62 * c; targetRot.BL_lower[0] = 0.92 * c;
+          targetRot.BR_upper[0]    = -0.62 * c; targetRot.BR_lower[0] = 0.92 * c;
+          targetRot.tail_1[0]      = -0.20;     targetRot.tail_3[1]   = Math.sin(t * 14.0) * 0.24;
+        } else if (jp === 'air_up') {
+          // 向上爆发跃起：前半程大仰角拉升、前爪高伸探台面、后腿全力蹬直，过顶点后放平落地
+          const pitchUp = (0.58 - pr * 0.72);
+          const stretch = Math.sin(pr * Math.PI);
+          targetRot.root_pelvis[0] = -pitchUp;
+          targetRot.spine_mid[0]   =  0.18 * stretch;
+          targetRot.neck[0]        = -0.24 * (1 - pr);
+          targetRot.head[0]        =  0.10;
+          targetRot.FL_upper[0]    = -0.84 + pr * 0.14; targetRot.FL_lower[0] = 0.14;
+          targetRot.FR_upper[0]    = -0.84 + pr * 0.14; targetRot.FR_lower[0] = 0.14;
+          targetRot.BL_upper[0]    =  0.72 * (1 - pr * 0.65); targetRot.BL_lower[0] = -0.24 * (1 - pr);
+          targetRot.BR_upper[0]    =  0.72 * (1 - pr * 0.65); targetRot.BR_lower[0] = -0.24 * (1 - pr);
+          targetRot.tail_1[0]      = -0.36;
+          targetRot.tail_2[0]      = -0.22;
+        } else if (jp === 'crouch_level') {
+          // 同高度水平跳蓄力：平视对面台面，低蹲后腿发力准备
+          const c = Math.sin(pr * Math.PI * 0.5);
+          targetRot.root_pelvis[0] =  0.12 * c;
+          targetRot.spine_mid[0]   = -0.18 * c;
+          targetRot.neck[0]        = -0.12 * c;
+          targetRot.head[0]        =  0.04;
+          targetRot.FL_upper[0]    = -0.34 * c; targetRot.FL_lower[0] = 0.60 * c;
+          targetRot.FR_upper[0]    = -0.34 * c; targetRot.FR_lower[0] = 0.60 * c;
+          targetRot.BL_upper[0]    = -0.54 * c; targetRot.BL_lower[0] = 0.84 * c;
+          targetRot.BR_upper[0]    = -0.54 * c; targetRot.BR_lower[0] = 0.84 * c;
+          targetRot.tail_1[0]      = -0.10;     targetRot.tail_3[1]   = Math.sin(t * 13.0) * 0.22;
+        } else if (jp === 'air_level') {
+          // 同高度水平跨越：流畅低平抛物线，前爪前伸、后腿后展
+          const pitch = (0.45 - pr) * 0.52;
+          const stretch = Math.sin(pr * Math.PI);
+          targetRot.root_pelvis[0] = -pitch;
+          targetRot.spine_mid[0]   =  0.14 * stretch;
+          targetRot.neck[0]        = -0.08;
+          targetRot.head[0]        =  0.10;
+          targetRot.FL_upper[0]    = -0.76; targetRot.FL_lower[0] = 0.12;
+          targetRot.FR_upper[0]    = -0.76; targetRot.FR_lower[0] = 0.12;
+          targetRot.BL_upper[0]    =  0.64 * stretch + 0.08; targetRot.BL_lower[0] = -0.20 * stretch;
+          targetRot.BR_upper[0]    =  0.64 * stretch + 0.08; targetRot.BR_lower[0] = -0.20 * stretch;
+          targetRot.tail_1[0]      = -0.22;
+          targetRot.tail_2[0]      = -0.14;
+        } else {
+          // land_front: 前脚先触地吸能缓冲 -> 后脚顺势落地站稳
+          const frontAbsorb = Math.sin(Math.min(1, pr / 0.6) * Math.PI);
+          const hindAbsorb  = pr > 0.35 ? Math.sin(Math.min(1, (pr - 0.35) / 0.65) * Math.PI) : 0;
+          targetRot.root_pelvis[0] =  0.22 * frontAbsorb - 0.08 * hindAbsorb;
+          targetRot.spine_mid[0]   = -0.16 * frontAbsorb;
+          targetRot.FL_upper[0]    = -0.34 * frontAbsorb; targetRot.FL_lower[0] = 0.68 * frontAbsorb;
+          targetRot.FR_upper[0]    = -0.34 * frontAbsorb; targetRot.FR_lower[0] = 0.68 * frontAbsorb;
+          targetRot.BL_upper[0]    = -0.24 * hindAbsorb;  targetRot.BL_lower[0] = 0.52 * hindAbsorb;
+          targetRot.BR_upper[0]    = -0.24 * hindAbsorb;  targetRot.BR_lower[0] = 0.52 * hindAbsorb;
+          targetRot.tail_1[0]      =  0.32 * frontAbsorb;
+          targetRot.tail_2[0]      =  0.20 * frontAbsorb;
+        }
       } else if (state.mode === 'idle') {
         const breath = Math.sin(t * 2.1);
         targetRot.spine_mid[0] = breath * 0.018;
@@ -1385,7 +1546,7 @@ window.RiggedCatController = (function () {
       else if (state.mode === 'pet') setEyeState('happy');
       else setEyeState('open');
 
-      const smoothRate = isMoving ? 14.0 : 7.5;
+      const smoothRate = (isMoving || state.mode === 'jump') ? 16.0 : 7.5;
       for (let i = 0; i < bones.length; i++) {
         const b = bones[i];
         const tr = targetRot[b.name];

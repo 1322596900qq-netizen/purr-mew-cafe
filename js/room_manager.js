@@ -200,19 +200,20 @@ window.RoomManager = (function () {
               rObj.rootGroup = group;
               rObj.id = 'sooah';
               rObj.name = 'Sooah 疏朗紫房 (v8.0)';
-              rObj.camPortrait = new THREE.Vector3(33.5, 24.5, 34.8);
-              rObj.camLandscape = new THREE.Vector3(24.5, 18.0, 25.5);
+              rObj.camPortrait = new THREE.Vector3(29.8, 21.8, 30.8);
+              rObj.camLandscape = new THREE.Vector3(22.2, 16.2, 23.0);
               rObj.target = new THREE.Vector3(0.0, 1.5, -0.3);
-              rObj.catScale = [2.05, 1.56];
+              rObj.catScale = [1.82, 1.38];
               rObj.spawns = [
-                { x: -1.4, z: -1.0 }, { x: 2.2, z: -2.2 },
-                { x:  2.4, z:  2.4 }, { x: -1.0, z:  3.0 }
+                { x: -1.1, z: -0.7 }, { x: 1.9, z: -1.9 },
+                { x:  2.0, z:  1.8 }, { x: -0.7, z:  2.7 }
               ];
               rObj.defaultDecor = [
-                { type: 'litter_box',   x:  6.2, z:  5.6, rotY: -0.45 },
-                { type: 'cat_tree',     x:  6.4, z: -0.8, rotY: -0.35 },
-                { type: 'cat_bed',      x: -0.8, z: -5.8, rotY:  0.15 },
-                { type: 'scratch_ball', x:  3.4, z:  3.4, rotY:  0.00 }
+                { type: 'food_bowl',    x:  1.0, z:  4.6, rotY:  0.00 },
+                { type: 'litter_box',   x:  5.2, z:  4.8, rotY: -0.45 },
+                { type: 'cat_tree',     x:  5.4, z: -1.0, rotY: -0.35 },
+                { type: 'cat_bed',      x: -0.7, z: -4.9, rotY:  0.15 },
+                { type: 'scratch_ball', x:  2.9, z:  2.8, rotY:  0.00 }
               ];
               rObj.bgDay = '#D9CAD1';
               rObj.bgNight = '#19112c';

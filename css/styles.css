@@ -207,3 +207,100 @@ html, body {
 .mood-hud {
   top: calc(max(8px, env(safe-area-inset-top)) + 118px);
 }
+
+/* v9.5 长按提猫圆形转圈进度条 */
+.hold-ring-overlay {
+  position: fixed; z-index: 50; width: 64px; height: 64px;
+  transform: translate(-50%, -50%); pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+}
+.hold-ring-overlay svg { transform: rotate(-90deg); }
+.hold-ring-bg {
+  fill: rgba(34, 20, 48, 0.52);
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-width: 5;
+}
+.hold-ring-fg {
+  fill: none;
+  stroke: #3bf08a;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 157.08;
+  stroke-dashoffset: 157.08;
+}
+.hold-ring-ico {
+  position: absolute; font-size: 20px; line-height: 1;
+}
+
+/* v9.5 手动铲屎交互提示条 */
+.scoop-banner {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 64px);
+  z-index: 30; display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(34, 24, 48, 0.90); backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(59, 240, 138, 0.65);
+  color: #fff; font-size: 12px; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  max-width: 94vw; pointer-events: auto;
+}
+.scoop-exit-btn {
+  border: none; background: rgba(255, 94, 126, 0.88); color: #fff;
+  font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  cursor: pointer; white-space: nowrap;
+}
+
+/* v9.6 房间切换实时进度条与抚摸漂浮爱心 */
+#loading-overlay {
+  transition: opacity 0.28s ease;
+}
+#loading-overlay.room-switching {
+  background: rgba(20, 14, 30, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.load-progress-wrap {
+  margin-top: 14px;
+  width: min(260px, 72vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.load-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.load-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9a5a 0%, #ff6b9d 55%, #38bdf8 100%);
+  transition: width 0.16s ease-out;
+}
+.load-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 245, 235, 0.92);
+  letter-spacing: 0.4px;
+}
+.pet-heart-float {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  font-size: 22px;
+  transform: translate(-50%, -50%);
+  animation: petHeartRise 0.95s ease-out forwards;
+  filter: drop-shadow(0 2px 6px rgba(255, 90, 140, 0.55));
+}
+@keyframes petHeartRise {
+  0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
+  20%  { opacity: 1; transform: translate(-50%, -65%) scale(1.15); }
+  100% { opacity: 0; transform: translate(-50%, -175%) scale(0.95); }
+}
