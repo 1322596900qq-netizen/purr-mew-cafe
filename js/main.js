@@ -42,9 +42,10 @@
     catBubbles.set(c, { type, emoji: meta.emoji, timer: durSec || 2.8, el });
   }
   const _bubbleProjV = new THREE.Vector3();
+  let _cachedViewW = window.innerWidth, _cachedViewH = window.innerHeight;
   function updateCatBubbles(dt) {
     if (!bubblesLayer || !catBubbles.size) return;
-    const rect = renderer.domElement.getBoundingClientRect();
+    const rect = { width: _cachedViewW, height: _cachedViewH };
     catBubbles.forEach((b, c) => {
       b.timer -= dt;
       if (b.timer <= 0) {
@@ -133,10 +134,10 @@
   function setStatus(msg) { if (statusEl) statusEl.textContent = msg; }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
@@ -167,8 +168,8 @@
   const sunLight = new THREE.DirectionalLight(0xfff2e4, 0.92);
   sunLight.position.set(8.0, 14.0, 9.5);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 1024;
-  sunLight.shadow.mapSize.height = 1024;
+  sunLight.shadow.mapSize.width = 512;
+  sunLight.shadow.mapSize.height = 512;
   sunLight.shadow.bias = -0.0008;
   sunLight.shadow.normalBias = 0.025;
   sunLight.shadow.camera.left = -12; sunLight.shadow.camera.right = 12;
@@ -364,7 +365,9 @@
   const perchedCats = new Map(); // cat -> { x, y, z, timer }
   const activeJumps = new Map(); // cat -> { sx, sy, sz, tx, ty, tz, apexY, phase, t, crouchDur, airDur, landDur }
 
+  let isRoomBusy = false;
   async function switchToRoom(roomId, instantCam) {
+    isRoomBusy = true;
     if (roomMgr.isSwitching()) return;
     if (isDecorMode) setDecorMode(false);
     exitScoopMode(false);
@@ -385,7 +388,8 @@
       updateLoadProgress(22, '正在离线解压并解析 3D 房间模型...');
       const built = await roomMgr.switchRoom(roomId, isNight);
       if (!built) {
-        hideLoadOverlay();
+        isRoomBusy = false;
+      hideLoadOverlay();
         return;
       }
       room = built;
@@ -429,6 +433,7 @@
       window.__V96_READY = true;
       window.__ACTIVE_ROOM = room.id;
     } catch (err) {
+      isRoomBusy = false;
       console.error('Switch room failed:', err);
       updateLoadProgress(100, '场景加载失败：' + (err && err.message ? err.message : err));
       setStatus('⚠️ 场景切换失败：' + (err && err.message ? err.message : err));
@@ -1107,6 +1112,18 @@
   // =========================================================================
   // HPA* 设施任务调度 + 槽位并发预约上限 + 不可达/卡死自动放弃
   // =========================================================================
+  window._hpaDiagnostics = [];
+  function logHpaDiag(type, cat, detail) {
+    const entry = Object.assign({
+      type,
+      roomId: room ? room.id : '',
+      cat: cat ? cat.name : '',
+      t: +(performance.now() / 1000).toFixed(2)
+    }, detail || {});
+    window._hpaDiagnostics.push(entry);
+    if (window._hpaDiagnostics.length > 200) window._hpaDiagnostics.shift();
+    console.warn('[HPA-DIAG]', JSON.stringify(entry));
+  }
   const catTasks = new Map();     // cat -> { kind, item, slotIdx, phase, timer, stallTimer, lastCheckX, lastCheckZ, path, wpIdx, tx, tz, ix, iz }
   const wanderPaths = new Map();  // cat -> { path, wpIdx, stallTimer, lx, lz }
 
@@ -1247,6 +1264,12 @@
     const path = hpa.findPath(cx, cz, slotPt.approachX, slotPt.approachZ, { goalSnapRings: 2 });
     if (!path || !path.length) {
       // HPA* 判定不可达：立刻放弃并头顶冒出晕表情气泡！
+      logHpaDiag('hpa_no_path', c, {
+        kind,
+        item: item && item.meta ? item.meta.name : kind,
+        from: [+cx.toFixed(2), +cz.toFixed(2)],
+        to: [+slotPt.approachX.toFixed(2), +slotPt.approachZ.toFixed(2)]
+      });
       showCatBubble(c, 'dizzy', 3.0);
       return false;
     }
@@ -1347,6 +1370,12 @@
             t.lastCheckX = c.root.position.x;
             t.lastCheckZ = c.root.position.z;
           } else if (t.stallTimer >= 4.2) {
+            const wpCur = t.path && t.path[t.wpIdx] ? t.path[t.wpIdx] : null;
+            logHpaDiag('task_stall', c, {
+              kind: t.kind,
+              pos: [+c.root.position.x.toFixed(2), +c.root.position.z.toFixed(2)],
+              wp: wpCur ? [+wpCur.x.toFixed(2), +wpCur.z.toFixed(2)] : null
+            });
             clearCatTask(c);
             c.setMode('idle');
             setStatus('🐾 ' + c.name + ' 发现前方被挡住，已自动放弃路线改去散步～');
@@ -1529,6 +1558,13 @@
         wp.stallTimer += dt;
         if (wp.stallTimer >= 0.8) {
           if (Math.hypot(c.root.position.x - wp.lx, c.root.position.z - wp.lz) < 0.06) {
+            if (!wp.holdAtGoal) {
+              const wpCur = wp.path && wp.path[wp.wpIdx] ? wp.path[wp.wpIdx] : null;
+              logHpaDiag('wander_stall', c, {
+                pos: [+c.root.position.x.toFixed(2), +c.root.position.z.toFixed(2)],
+                wp: wpCur ? [+wpCur.x.toFixed(2), +wpCur.z.toFixed(2)] : null
+              });
+            }
             wanderPaths.delete(c);
             continue;
           }
@@ -1750,9 +1786,13 @@
   const moodLabelEl = document.getElementById('mood-label');
   const moodValEl   = document.getElementById('mood-val');
   const moodFillEl  = document.getElementById('mood-fill');
+  let _lastHudKey = '';
   function updateMoodHUD() {
     if (!hudCat || !moodValEl) return;
     const m = Math.round(hudCat.state.mood);
+    const key = hudCat.name + ':' + m;
+    if (key === _lastHudKey) return;
+    _lastHudKey = key;
     moodValEl.textContent = String(m);
     if (moodFillEl) moodFillEl.style.width = m + '%';
     if (moodEmojiEl) moodEmojiEl.textContent = m >= 80 ? '😻' : m >= 55 ? '😊' : '😺';
@@ -1760,7 +1800,9 @@
   }
 
   window.addEventListener('resize', function () {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    _cachedViewW = window.innerWidth;
+    _cachedViewH = window.innerHeight;
+    camera.aspect = _cachedViewW / _cachedViewH;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     updateDefaultCameraForRoom(room);
@@ -1879,8 +1921,10 @@
   };
 
   const clock = new THREE.Clock();
+  const _movableCats = [];
   function animate() {
     requestAnimationFrame(animate);
+    if (isRoomBusy || roomMgr.isSwitching() || !room) { clock.getDelta(); return; }
     const stepDt = Math.min(clock.getDelta(), 0.05);
     const qaSteps = Math.max(1, Math.min(10, window._qaFastSteps || 1));
     for (let _qs = 0; _qs < qaSteps; _qs++) {
@@ -1911,13 +1955,15 @@
 
     // v9.5 猫 vs 猫 + 猫 vs 家具 PBD 刚体硬分离（排除空中被提起的猫与猫窝/砂盆内静卧的猫）
     if (window.CatCollision) {
-      const movableCats = cats.filter((c) => {
-        if ((holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) return false;
+      _movableCats.length = 0;
+      for (let i = 0; i < cats.length; i++) {
+        const c = cats[i];
+        if ((holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) continue;
         const t = catTasks.get(c);
-        if (t && (t.phase === 'sleeping' || t.phase === 'squat' || t.phase === 'bury')) return false;
-        return true;
-      });
-      window.CatCollision.resolveAllCollisions(movableCats, room.obstacles || [], room.bounds || null, 6);
+        if (t && (t.phase === 'sleeping' || t.phase === 'squat' || t.phase === 'bury')) continue;
+        _movableCats.push(c);
+      }
+      window.CatCollision.resolveAllCollisions(_movableCats, room.obstacles || [], room.bounds || null, 6);
     }
 
     for (let i = 0; i < cats.length; i++) {
@@ -2037,6 +2083,53 @@
       jumping: !!j,
       jumpPhase: j ? j.phase : ''
     };
+  };
+
+  window._clearHpaDiagnostics = function () {
+    window._hpaDiagnostics.length = 0;
+  };
+  window._auditHpaReachability = function () {
+    const issues = [];
+    const kindMap = [
+      { kind: 'eat', types: ['food_bowl'] },
+      { kind: 'litter', types: ['litter_box'] },
+      { kind: 'sleep', types: ['cat_bed'] },
+      { kind: 'play', types: ['scratch_ball', 'cat_tree'] }
+    ];
+    for (let ci = 0; ci < cats.length; ci++) {
+      const c = cats[ci];
+      const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+      const cx = c.root.position.x, cz = c.root.position.z;
+      for (let ki = 0; ki < kindMap.length; ki++) {
+        const km = kindMap[ki];
+        const items = findCandidateItems(km.types);
+        for (let ii = 0; ii < items.length; ii++) {
+          const item = items[ii];
+          const slotPt = computeSlotPoint(km.kind, item, 0, sr);
+          if (!slotPt) continue;
+          const path = hpa.findPath(cx, cz, slotPt.approachX, slotPt.approachZ, { goalSnapRings: 2 });
+          if (!path || !path.length) {
+            issues.push({
+              cat: c.name, kind: km.kind,
+              item: item.meta ? item.meta.name : km.kind,
+              from: [+cx.toFixed(2), +cz.toFixed(2)],
+              to: [+slotPt.approachX.toFixed(2), +slotPt.approachZ.toFixed(2)]
+            });
+          }
+        }
+      }
+      // Also audit 12 random walkable points from each cat
+      for (let ri = 0; ri < 12; ri++) {
+        const dst = hpa.getRandomWalkablePoint(cx, cz, 1.5);
+        if (dst) {
+          const p = hpa.findPath(cx, cz, dst.x, dst.z, { goalSnapRings: 1 });
+          if (!p || !p.length) {
+            issues.push({ cat: c.name, kind: 'wander', from: [+cx.toFixed(2), +cz.toFixed(2)], to: [+dst.x.toFixed(2), +dst.z.toFixed(2)] });
+          }
+        }
+      }
+    }
+    return { roomId: room ? room.id : '', issues, diagnosticsCount: window._hpaDiagnostics.length, diagnostics: window._hpaDiagnostics.slice() };
   };
 
   // 启动默认进入 Top 1: Bruno 暖光工作室

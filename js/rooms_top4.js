@@ -237,7 +237,7 @@ window.Top4Rooms = (function () {
     const chairBox = new THREE.Box3().setFromObject(chairG.scene);
 
     let targetNight = 0.0, curNight = -1.0;
-    const dayBg = new THREE.Color('#2b1e38'), nightBg = new THREE.Color('#100a1a');
+    const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
     const winDay = new THREE.Color(0xfff3cc), winNight = new THREE.Color(0x28365c);
 
     // v9.8.4: 全部碰撞体按 AT 真实 3D 家具网格精确贴合（含真实 minY/maxY 高度，不再写死在空地上）
@@ -359,7 +359,7 @@ window.Top4Rooms = (function () {
     group.add(extFloor, extBase);
 
     let targetNight = 0.0, curNight = -1.0;
-    const dayBg = new THREE.Color('#2d3345'), nightBg = new THREE.Color('#131624');
+    const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
     const dayFloor = new THREE.Color(0xe2c7a8), nightFloor = new THREE.Color(0x6e5c52);
 
     // v9.8.5: 按 GPT-6 真实 3D 网格精确标定，软陶转椅半径缩小 10%
@@ -392,8 +392,8 @@ window.Top4Rooms = (function () {
         { type: 'cat_bed',      x: -2.8, z:  2.8, rotY:  0.0 },
         { type: 'scratch_ball', x: -0.6, z:  3.2, rotY:  0.0 }
       ],
-      bgDay: '#2d3345',
-      bgNight: '#131624',
+      bgDay: '#201926',
+      bgNight: '#09070f',
       setDayNight(isNight) { targetNight = isNight ? 1.0 : 0.0; },
       update(dt, elapsed, lights) {
         if (curNight < 0 || Math.abs(curNight - targetNight) > 0.002) {
@@ -446,7 +446,7 @@ window.Top4Rooms = (function () {
     group.add(model);
 
     let targetNight = 0.0, curNight = -1.0;
-    const dayBg = new THREE.Color('#eef0f5'), nightBg = new THREE.Color('#191c2b');
+    const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
 
     // v9.8.5: 按公寓客厅/厨房真实 3D 家具网格精确标定（含真实高度）
     const staticObstacles = isKitchen
@@ -488,8 +488,8 @@ window.Top4Rooms = (function () {
       defaultDecor: isKitchen
         ? [
             { type: 'food_bowl',    x:  1.0, z:  1.8, rotY:  0.0 },
-            { type: 'litter_box',   x:  2.6, z:  1.6, rotY: 0.0 },
-            { type: 'cat_bed',      x: -2.0, z:  1.8, rotY:  0.0 },
+            { type: 'litter_box',   x:  1.7, z:  1.5, rotY: 0.0 },
+            { type: 'cat_bed',      x: -1.1, z:  1.6, rotY:  0.0 },
             { type: 'scratch_ball', x: -0.6, z:  1.8, rotY:  0.0 }
           ]
         : [
@@ -498,8 +498,8 @@ window.Top4Rooms = (function () {
             { type: 'cat_bed',      x:  3.8, z: -3.2, rotY:  0.0 },
             { type: 'scratch_ball', x: -3.0, z:  3.2, rotY:  0.0 }
           ],
-      bgDay: '#eef0f5',
-      bgNight: '#191c2b',
+      bgDay: '#201926',
+      bgNight: '#09070f',
       setDayNight(isNight) { targetNight = isNight ? 1.0 : 0.0; },
       update(dt, elapsed, lights) {
         if (curNight < 0 || Math.abs(curNight - targetNight) > 0.002) {
@@ -530,7 +530,7 @@ window.Top4Rooms = (function () {
     const F_EXTRA = 1.3;
     const F = F_BASE * F_EXTRA; // 1.95
     // v9.6: 第1卧室(bruno)与第2卧室(at)长宽(X/Z)额外再扩 1.3x，墙高保持自然比例，实际可用地板面积扩至 1.69 倍
-    const ROOM_XZ_BOOST = (rObj.id === 'bruno' || rObj.id === 'at') ? 1.6 : 1.0;
+    const ROOM_XZ_BOOST = (rObj.id === 'bruno' || rObj.id === 'at') ? 1.6 : (rObj.id === 'gpt6' ? 1.3 : 1.0);
     const F_XZ = F * ROOM_XZ_BOOST;
     const F_EXTRA_XZ = F_EXTRA * ROOM_XZ_BOOST;
     if (rObj.rootGroup) rObj.rootGroup.scale.set(

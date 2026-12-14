@@ -172,26 +172,23 @@ window.RoomManager = (function () {
     let activeRoom = null;
     let activeId = null;
     let switching = false;
+    const roomCache = new Map();
 
     async function switchRoom(roomId, isNight) {
       if (switching) return null;
       switching = true;
       try {
         if (activeRoom) {
-          if (activeRoom.rootGroup) {
-            scene.remove(activeRoom.rootGroup);
-            disposeObject3D(activeRoom.rootGroup);
-          }
-          if (activeRoom.floorPlane) {
-            scene.remove(activeRoom.floorPlane);
-            disposeObject3D(activeRoom.floorPlane);
-          }
-          if (typeof activeRoom.dispose === 'function') activeRoom.dispose();
+          if (activeRoom.rootGroup) activeRoom.rootGroup.visible = false;
+          if (activeRoom.floorPlane) activeRoom.floorPlane.visible = false;
           activeRoom = null;
         }
 
-        let built;
-        if (roomId === 'sooah') {
+        let built = roomCache.get(roomId);
+        if (built) {
+          if (built.rootGroup) built.rootGroup.visible = true;
+          if (built.floorPlane) built.floorPlane.visible = true;
+        } else if (roomId === 'sooah') {
           built = await new Promise((resolve, reject) => {
             const group = new THREE.Group();
             scene.add(group);
@@ -215,8 +212,8 @@ window.RoomManager = (function () {
                 { type: 'cat_bed',      x: -0.7, z: -4.9, rotY:  0.15 },
                 { type: 'scratch_ball', x:  2.9, z:  2.8, rotY:  0.00 }
               ];
-              rObj.bgDay = '#D9CAD1';
-              rObj.bgNight = '#19112c';
+              rObj.bgDay = '#201926';
+              rObj.bgNight = '#09070f';
               resolve(rObj);
             }, reject);
           });
@@ -224,6 +221,7 @@ window.RoomManager = (function () {
           built = await window.Top4Rooms.buildRoom(roomId, scene);
         }
 
+        roomCache.set(roomId, built);
         activeRoom = built;
         activeId = roomId;
         scene.background = new THREE.Color(isNight ? (built.bgNight || '#120d1d') : (built.bgDay || '#e8e2dc'));

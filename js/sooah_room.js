@@ -455,7 +455,7 @@ window.SooahRoom = (function () {
     }
     loadOfflineGlb();
 
-    const dayBg = new THREE.Color('#D9CAD1'), nightBg = new THREE.Color('#19112c');
+    const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
     const dayWall = new THREE.Color(0xefe3f5), nightWall = new THREE.Color(0x5c4a76);
     const dayTrim = new THREE.Color(0xdca98a), nightTrim = new THREE.Color(0x6e4e58);
     const dayPlinth = new THREE.Color(0xf4eaf2), nightPlinth = new THREE.Color(0x4a395e);

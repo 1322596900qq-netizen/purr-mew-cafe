@@ -7,7 +7,7 @@
 window.DecorSystem = (function () {
   'use strict';
 
-  const STORAGE_PREFIX = 'cat_house_v985_layout_';
+  const STORAGE_PREFIX = 'cat_house_v987_layout_';
 
   const CATALOG = [
     { id: 'food_bowl',    name: '双碗猫粮盆', icon: '🥣', cat: 'cat',   colType: 'box',    hx: 0.30, hz: 0.18 },

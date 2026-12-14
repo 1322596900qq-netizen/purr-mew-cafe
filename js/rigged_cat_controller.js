@@ -1591,16 +1591,16 @@ window.RiggedCatController = (function () {
       }
     }
 
+    const _focusPt = new THREE.Vector3();
+    const _headPt = new THREE.Vector3();
     function getFocusPoint() {
-      const p = new THREE.Vector3();
-      boneMap.spine_chest.getWorldPosition(p);
-      return p;
+      boneMap.spine_chest.getWorldPosition(_focusPt);
+      return _focusPt;
     }
 
     function getHeadPoint() {
-      const p = new THREE.Vector3();
-      boneMap.head.getWorldPosition(p);
-      return p;
+      boneMap.head.getWorldPosition(_headPt);
+      return _headPt;
     }
 
     function getActivePropCollider() {

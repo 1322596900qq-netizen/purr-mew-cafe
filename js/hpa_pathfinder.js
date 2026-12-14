@@ -256,69 +256,88 @@ window.HPAPathfinder = (function () {
       const overheadMinY = rugSurfaceMaxY + 0.04;
       const overheadMaxY = 2.6 * roomScaleHint;
 
-      const ray = new THREE.Raycaster();
-      const origin = new THREE.Vector3();
-      const down = new THREE.Vector3(0, -1, 0);
-      const candidates = [];
-
       const pad = Math.max(0.22, agentRadius || 0.28);
       const statics = (room && room.staticObstacles) || [];
       const rugs = (room && room.rugs) || [];
 
+      // v9.8.7 性能优化：构建 2D XZ 空间三角形哈希桶，将单格 O(N_tri) 射线降为 O(1) 局部三角形测试（AT/Bruno 烘焙提速 10x~30x）
+      const BUCKET_SIZE = 0.7;
+      const bCols = Math.max(1, Math.ceil((maxX - minX) / BUCKET_SIZE));
+      const bRows = Math.max(1, Math.ceil((maxZ - minZ) / BUCKET_SIZE));
+      const buckets = new Array(bCols * bRows);
+      const triCoords = []; // flat [ax,ay,az, bx,by,bz, cx,cy,cz, ...]
+      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+      const maxTriY = overheadMaxY + 0.5;
+      let sliceStart = performance.now();
+
+      for (let m = 0; m < meshes.length; m++) {
+        const mesh = meshes[m].mesh;
+        const geo = mesh.geometry;
+        if (!geo || !geo.attributes || !geo.attributes.position) continue;
+        const posAttr = geo.attributes.position;
+        const indexAttr = geo.index;
+        const matW = mesh.matrixWorld;
+        const triCount = indexAttr ? (indexAttr.count / 3) | 0 : (posAttr.count / 3) | 0;
+
+        for (let t = 0; t < triCount; t++) {
+          const i0 = indexAttr ? indexAttr.getX(t * 3)     : t * 3;
+          const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+          vA.fromBufferAttribute(posAttr, i0).applyMatrix4(matW);
+          vB.fromBufferAttribute(posAttr, i1).applyMatrix4(matW);
+          vC.fromBufferAttribute(posAttr, i2).applyMatrix4(matW);
+
+          const tMaxY = Math.max(vA.y, vB.y, vC.y);
+          const tMinY = Math.min(vA.y, vB.y, vC.y);
+          if (tMaxY < -0.35 || tMinY > maxTriY) continue;
+
+          const tMinX = Math.min(vA.x, vB.x, vC.x);
+          const tMaxX = Math.max(vA.x, vB.x, vC.x);
+          const tMinZ = Math.min(vA.z, vB.z, vC.z);
+          const tMaxZ = Math.max(vA.z, vB.z, vC.z);
+          if (tMaxX < minX || tMinX > maxX || tMaxZ < minZ || tMinZ > maxZ) continue;
+
+          // 剔除垂直于 XZ 平面的纯竖墙三角形（投影面积近 0，不影响竖直向下采样）
+          const denom = (vB.z - vC.z) * (vA.x - vC.x) + (vC.x - vB.x) * (vA.z - vC.z);
+          if (Math.abs(denom) < 1e-6) continue;
+
+          const baseIdx = triCoords.length;
+          triCoords.push(vA.x, vA.y, vA.z, vB.x, vB.y, vB.z, vC.x, vC.y, vC.z, 1.0 / denom);
+
+          const bx0 = Math.max(0, Math.min(bCols - 1, Math.floor((tMinX - minX) / BUCKET_SIZE)));
+          const bx1 = Math.max(0, Math.min(bCols - 1, Math.floor((tMaxX - minX) / BUCKET_SIZE)));
+          const bz0 = Math.max(0, Math.min(bRows - 1, Math.floor((tMinZ - minZ) / BUCKET_SIZE)));
+          const bz1 = Math.max(0, Math.min(bRows - 1, Math.floor((tMaxZ - minZ) / BUCKET_SIZE)));
+          for (let bz = bz0; bz <= bz1; bz++) {
+            const rowOff = bz * bCols;
+            for (let bx = bx0; bx <= bx1; bx++) {
+              const bk = rowOff + bx;
+              let arr = buckets[bk];
+              if (!arr) { arr = []; buckets[bk] = arr; }
+              arr.push(baseIdx);
+            }
+          }
+        }
+        if (performance.now() - sliceStart > 16) {
+          if (onProgress) onProgress((m + 1) / Math.max(1, meshes.length) * 0.45);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          sliceStart = performance.now();
+        }
+      }
+
       for (let gz = 0; gz < rows; gz++) {
         const wz = minZ + (gz + 0.5) * CELL_SIZE;
+        const bz = Math.max(0, Math.min(bRows - 1, Math.floor((wz - minZ) / BUCKET_SIZE)));
+        const rowOff = bz * bCols;
         for (let gx = 0; gx < cols; gx++) {
           const wx = minX + (gx + 0.5) * CELL_SIZE;
           const k = idx(gx, gz);
 
-          candidates.length = 0;
-          for (let m = 0; m < meshes.length; m++) {
-            const eb = meshes[m].box;
-            if (wx >= eb.min.x - 0.02 && wx <= eb.max.x + 0.02 &&
-                wz >= eb.min.z - 0.02 && wz <= eb.max.z + 0.02) {
-              candidates.push(meshes[m].mesh);
-            }
-          }
-
-          let bestFloorY = floorBaseY;
-          let hasFloorHit = false;
-          let hasOverhead = false;
-
-          if (candidates.length > 0) {
-            origin.set(wx, overheadMaxY + 0.5, wz);
-            ray.set(origin, down);
-            const hits = ray.intersectObjects(candidates, false);
-            for (let h = 0; h < hits.length; h++) {
-              const hy = hits[h].point.y;
-              if (hy >= -0.30 && hy <= rugSurfaceMaxY) {
-                if (!hasFloorHit || hy > bestFloorY) {
-                  bestFloorY = hy;
-                  hasFloorHit = true;
-                }
-              } else if (hy > overheadMinY && hy <= overheadMaxY) {
-                hasOverhead = true;
-              }
-            }
-          }
-
-          for (let ri = 0; ri < rugs.length; ri++) {
-            const rg = rugs[ri];
-            if (wx >= rg.minX && wx <= rg.maxX && wz >= rg.minZ && wz <= rg.maxZ) {
-              if ((rg.topY || 0.045) > bestFloorY) bestFloorY = rg.topY || 0.045;
-            }
-          }
-
-          heightGrid[k] = Math.max(floorBaseY, bestFloorY);
-          overheadGrid[k] = hasOverhead ? 1 : 0;
-
+          // 先判边界与静态障碍物，已阻挡格跳过三角形采样（再省 ~45% 计算）
           let blocked = false;
           if (wx < minX + pad || wx > maxX - pad || wz < minZ + pad || wz > maxZ - pad) {
             blocked = true;
-          }
-          if (!blocked && hasOverhead) {
-            blocked = true;
-          }
-          if (!blocked) {
+          } else {
             for (let oi = 0; oi < statics.length; oi++) {
               const o = statics[oi];
               if (o.type === 'box' && typeof o.minX === 'number') {
@@ -335,15 +354,94 @@ window.HPAPathfinder = (function () {
               }
             }
           }
+
+          let bestFloorY = floorBaseY;
+          let hasFloorHit = false;
+          let hasOverhead = false;
+
+          if (!blocked) {
+            const bx = Math.max(0, Math.min(bCols - 1, Math.floor((wx - minX) / BUCKET_SIZE)));
+            const list = buckets[rowOff + bx];
+            if (list) {
+              for (let li = 0; li < list.length; li++) {
+                const bi = list[li];
+                const ax = triCoords[bi],     ay = triCoords[bi + 1], az = triCoords[bi + 2];
+                const bxv = triCoords[bi + 3], by = triCoords[bi + 4], bzv = triCoords[bi + 5];
+                const cx = triCoords[bi + 6], cy = triCoords[bi + 7], cz = triCoords[bi + 8];
+                const invD = triCoords[bi + 9];
+                const w1 = ((bzv - cz) * (wx - cx) + (cx - bxv) * (wz - cz)) * invD;
+                if (w1 < -1e-4 || w1 > 1.0001) continue;
+                const w2 = ((cz - az) * (wx - cx) + (ax - cx) * (wz - cz)) * invD;
+                if (w2 < -1e-4 || w1 + w2 > 1.0001) continue;
+                const w3 = 1.0 - w1 - w2;
+                const hy = w1 * ay + w2 * by + w3 * cy;
+                if (hy >= -0.30 && hy <= rugSurfaceMaxY) {
+                  if (!hasFloorHit || hy > bestFloorY) {
+                    bestFloorY = hy;
+                    hasFloorHit = true;
+                  }
+                } else if (hy > overheadMinY && hy <= overheadMaxY) {
+                  hasOverhead = true;
+                }
+              }
+            }
+          }
+
+          for (let ri = 0; ri < rugs.length; ri++) {
+            const rg = rugs[ri];
+            if (wx >= rg.minX && wx <= rg.maxX && wz >= rg.minZ && wz <= rg.maxZ) {
+              if ((rg.topY || 0.045) > bestFloorY) bestFloorY = rg.topY || 0.045;
+            }
+          }
+
+          heightGrid[k] = Math.max(floorBaseY, bestFloorY);
+          overheadGrid[k] = hasOverhead ? 1 : 0;
+          if (!blocked && hasOverhead) blocked = true;
           staticBlocked[k] = blocked ? 1 : 0;
         }
 
-        // 每 2 行让出一次主线程，确保手机端切房零卡死且进度条平滑刷新
-        if (gz % 2 === 1 || gz === rows - 1) {
-          if (onProgress) onProgress((gz + 1) / rows * 0.9);
+        if (performance.now() - sliceStart > 14 || gz === rows - 1) {
+          if (onProgress) onProgress(0.45 + (gz + 1) / rows * 0.45);
           await new Promise((resolve) => setTimeout(resolve, 0));
+          sliceStart = performance.now();
         }
       }
+
+      // v9.8.6: 剔除墙角/家具背后的孤立不可达碎格岛，确保全部可走区域 100% 连通
+      (function pruneIsolatedWalkableIslands() {
+        const total = cols * rows;
+        const visited = new Uint8Array(total);
+        const dirs = [1, -1, cols, -cols];
+        let bestComp = null;
+        for (let i = 0; i < total; i++) {
+          if (visited[i] || staticBlocked[i] || heightGrid[i] > rugSurfaceMaxY) continue;
+          const comp = [i];
+          visited[i] = 1;
+          for (let head = 0; head < comp.length; head++) {
+            const cur = comp[head];
+            const cx = cur % cols, cz = (cur / cols) | 0;
+            for (let d = 0; d < 4; d++) {
+              const nx = cx + (d === 0 ? 1 : d === 1 ? -1 : 0);
+              const nz = cz + (d === 2 ? 1 : d === 3 ? -1 : 0);
+              if (nx < 0 || nx >= cols || nz < 0 || nz >= rows) continue;
+              const ni = nz * cols + nx;
+              if (visited[ni] || staticBlocked[ni] || heightGrid[ni] > rugSurfaceMaxY) continue;
+              visited[ni] = 1;
+              comp.push(ni);
+            }
+          }
+          if (!bestComp || comp.length > bestComp.length) bestComp = comp;
+        }
+        if (bestComp && bestComp.length > 0) {
+          const keep = new Uint8Array(total);
+          for (let i = 0; i < bestComp.length; i++) keep[bestComp[i]] = 1;
+          for (let i = 0; i < total; i++) {
+            if (!staticBlocked[i] && heightGrid[i] <= rugSurfaceMaxY && !keep[i]) {
+              staticBlocked[i] = 1;
+            }
+          }
+        }
+      })();
 
       if (rid) {
         bakeCache.set(rid, {

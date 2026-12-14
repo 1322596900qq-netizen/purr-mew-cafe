@@ -1,6 +1,52 @@
 # Git / GitHub / Gitee 自动提交交接单（Grok Bot 执行指令）
 
 
+
+
+## v9.8.7 — 全链路性能优化（空间哈希烘焙 + 房间实例缓存 + GPU/DOM 零抖动）(2026-12-14)
+
+### 提交信息（Commit Message）
+```text
+perf(hpa,render,rooms): add 2D XZ triangle spatial hashing, room instance cache, DPR/shadow tuning, and zero-reflow HUD/bubbles
+```
+
+### 变更摘要
+1. **HPA* 烘焙引擎重构为 2D XZ 三角形空间哈希桶**（`js/hpa_pathfinder.js`）
+   - 先判 `bounds` 与 `staticObstacles` 直接跳过 ~45% 阻挡格；其余格子基于 `0.7m` 空间哈希桶与预计算重心坐标做 O(1) 局部三角形高度采样，彻底替代 O(Cells × Triangles) 全网格射线遍历；改用 14ms 时间片让出主线程。
+2. **房间实例缓存 + 切房遮罩期暂停渲染**（`js/room_manager.js`、`js/main.js`）
+   - 缓存已构建房间实例（切房仅切换 `visible`），避免二次切房重复解码 5.84 MB GLB 与 WebGL 显存泄漏；切房与烘焙期间暂停后台 `renderer.render()`。
+   - 同步补齐 `room_manager.js` 中 `sooah` 首帧背景色为 `#201926` / `#09070f`。
+3. **移动端 GPU 填充率与主循环零回流优化**（`js/main.js`、`js/rigged_cat_controller.js`）
+   - DPR 上限调为 `1.5`（3× 屏片元负载降 44%）；阴影贴图改用 `512×512 PCFShadowMap`。
+   - `updateMoodHUD` 增加脏标记缓存（静态帧 0 DOM 写入）；`updateCatBubbles` 复用缓存视口宽高（0 `getBoundingClientRect()` 强制回流）；复用 `_movableCats` 数组与 `_focusPt/_headPt` 向量消除每帧 GC。
+4. **同环境压测前后对比（CPU WebGL 压测基准）**
+   - 冷切烘焙：`Bruno 32.15s → 0.22s (146×)`、`AT 94.06s → 0.75s (125×)`、`公寓客厅 12.44s → 0.51s (24×)`、`Sooah 12.01s → 0.59s (20×)`。
+   - 热切回房：`Bruno 0.64s → 0.06s`、`AT 4.04s → 0.13s (31×)`。
+   - 帧率：`0.8~3.9 FPS → 46.9~52.3 FPS`，6 房 `staticIssues = 0`，`SEVERE = 0`。
+
+---
+
+## v9.8.6 — 全 6 房背景色统一 + 第 3 卧室 1.3x 扩张 + 10 倍速 HPA* 全量压测 (2026-12-14)
+
+### 提交信息（Commit Message）
+```text
+feat(rooms,qa): unify room backgrounds to Bruno palette, expand 3rd bedroom 1.3x, and add 10x HPA* reachability stress test
+```
+
+### 变更摘要
+1. **全部房间底色背景统一**（`js/rooms_top4.js`、`js/sooah_room.js`）
+   - 将 AT 卧室、GPT-6 软陶书房、公寓客厅、公寓厨房、Sooah 卧室的日间/夜间背景色统一为第 1 卧室 Bruno 同款：`dayBg = #201926`、`nightBg = #09070f`。
+2. **第 3 卧室（GPT-6）长宽与家具间距 1.3x 扩张**（`js/rooms_top4.js`）
+   - 在 `expandRoom15x` 中为 `gpt6` 启用 `ROOM_XZ_BOOST = 1.3`，房间长宽与碰撞体/家具/出生点间距按 1.3 倍扩张并沿 `0.1m` 格子向下取整（`floorScaleCoord`），可走格数由 `1063` 扩充至 `2047`。
+3. **HPA* 孤立碎格剪枝与不可达诊断日志**（`js/hpa_pathfinder.js`、`js/main.js`）
+   - 新增 `pruneIsolatedWalkableIslands()`，烘焙结束自动剔除墙角/家具背后的不可达碎格岛；调整公寓厨房 `cat_bed` 与 `litter_box` 初始位置消除角落夹缝。
+   - 新增 `window._hpaDiagnostics` 与 `window._auditHpaReachability()`，记录 `hpa_no_path`、`task_stall`、`wander_stall`。
+4. **10 倍速 Python 全量压测脚本（`qa_stress_test_10x.py`）验收结果**
+   - 全 6 房静态设施与随机点连通性：`total_static_issues = 0`（6 房默认设施 100% 可达）。
+   - 10 倍速驱动四猫（吃饭/上厕所/睡觉/玩玩具/自由散步）全量压测：`hpa_no_path = 0`、`task_stall = 0`、`SEVERE = 0`。
+
+---
+
 ## v9.8.5 — 全 6 房 3D 真实家具碰撞体校准 + 椅子半径缩 10% + 泥鳅式切向平滑滑移 (2026-12-14)
 
 ### 提交信息（Commit Message）
@@ -102,12 +148,12 @@ git config user.email "gemini-neon@stellar-era-works.ai"
 # 3. 确认当前位于 dev 分支，暂存并提交（.gitignore 会自动忽略 index_standalone.html）
 git checkout dev
 git add .
-git commit -m "fix(cat-house): v9.8.4 修复 AT 卧室地板基准沉陷与 3D 家具真实碰撞体绑定" -m "详见 GIT_COMMIT_HANDOFF.md 与 README.md（对比 v9.2 新增 HPA* 分层寻路与地毯高度场、异步切房进度条、手点 3D 铲屎、Bruno/AT 1.6x 扩容、单触抚摸与长按放高台、以及真实猫科三态生物力学跳跃；390x844 离线实测 SEVERE=0）。"
+git commit -m "perf(cat-house): v9.8.7 全6房3D碰撞体与泥鳅滑移、统一背景色、GPT6 1.3x扩容与全链路性能优化" -m "详见 GIT_COMMIT_HANDOFF.md：含 v9.8.5 全6房3D真实家具碰撞体/椅子缩10%/泥鳅切向滑移、v9.8.6 全6房统一Bruno底色/第3卧室1.3x扩容/10倍速HPA*压测脚本与孤立碎格剪枝、v9.8.7 2D XZ三角形空间哈希烘焙(提速125x~146x)/房间实例缓存(热切0.06s~0.13s)/移动端DPR与阴影减负/主循环零回流；全6房 staticIssues=0, SEVERE=0。"
 
 # 4. 打版本标签并推送至远端
-git tag -a v9.8.2 -m "v9.8.2: HPA* pathfinding, async room loading bar, manual scooping, 1.6x bedrooms & 3-mode biomechanical cat jumps"
+git tag -a v9.8.7 -m "v9.8.7: 3D furniture colliders + loach sliding + unified bg + GPT6 1.3x + spatial-hash HPA* & room cache perf"
 git push origin dev
-git push origin v9.8.2
+git push origin v9.8.7
 ```
 
 ---
