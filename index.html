@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>四猫多场景互动小屋 v9.0 · Top 4 全量集成手机直开版</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="loading-overlay">
+    <div class="load-badge">🐾 四猫多场景互动小屋 v9.0</div>
+    <div id="load-sub" class="load-sub">正在离线解压 6 大 3D 治愈空间...</div>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <!-- 手机顶部栏：6场景切换条 + 切猫栏 + 核心工具 -->
+  <div class="top-bar">
+    <div class="room-switcher" id="room-switcher">
+      <button class="room-tab active" data-room="bruno">🔥 Bruno暖光</button>
+      <button class="room-tab" data-room="at">🛏️ AT卧室</button>
+      <button class="room-tab" data-room="gpt6">🧸 GPT6软陶</button>
+      <button class="room-tab" data-room="apt_living">🛋️ 公寓客厅</button>
+      <button class="room-tab" data-room="apt_kitchen">🍳 公寓厨房</button>
+      <button class="room-tab" data-room="sooah">💜 Sooah紫房</button>
+    </div>
+    <div class="cat-switcher" id="cat-switcher">
+      <button class="cat-tab" data-cat="qiqi">🟠 七七</button>
+      <button class="cat-tab" data-cat="naiyou">🤍 奶油</button>
+      <button class="cat-tab" data-cat="coco">🔵 coco</button>
+      <button class="cat-tab" data-cat="mashu">🤎 麻薯</button>
+      <button class="cat-tab active" data-cat="all">🐾 四猫</button>
+    </div>
+    <div class="top-tools">
+      <button id="btn-decor" class="icon-btn decor-toggle">🛋️ 装修</button>
+      <button id="btn-fur" class="icon-btn active" title="绒毛开关">✨</button>
+      <button id="btn-collider" class="icon-btn" title="碰撞体调试">🛡️</button>
+      <button id="btn-daynight" class="icon-btn" title="昼夜切换">☀️</button>
+    </div>
+  </div>
+
+  <!-- 心情值 HUD -->
+  <div class="mood-hud" id="mood-hud">
+    <span class="mood-emoji" id="mood-emoji">😊</span>
+    <div class="mood-meta">
+      <div class="mood-row">
+        <span class="mood-label" id="mood-label">麻薯 · 放松惬意</span>
+        <span class="mood-val" id="mood-val">58</span>
+      </div>
+      <div class="mood-track"><div class="mood-fill" id="mood-fill" style="width:58%"></div></div>
+    </div>
+  </div>
+
+  <!-- 装修模式：选中家具就地浮出 ✓ / ↻ / ✕ -->
+  <div id="item-float-bar" class="item-float-bar hidden">
+    <button id="float-ok" class="float-btn ok" title="确认">✓</button>
+    <button id="float-rot" class="float-btn rot" title="旋转">↻</button>
+    <button id="float-del" class="float-btn del" title="删除">✕</button>
+  </div>
+
+  <!-- 装修模式：右侧竖排工具条 -->
+  <div id="decor-side-rail" class="decor-side-rail hidden">
+    <button id="rail-rot" class="rail-btn"><span>↻</span><small>旋转</small></button>
+    <button id="rail-undo" class="rail-btn"><span>↩</span><small>撤销</small></button>
+    <button id="rail-night" class="rail-btn"><span>🌙</span><small>昼夜</small></button>
+    <button id="rail-save" class="rail-btn primary"><span>💾</span><small>保存</small></button>
+  </div>
+
+  <!-- 互动模式底栏 -->
+  <div class="bottom-dock" id="play-dock">
+    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v9.0...</div>
+    <div class="action-bar">
+      <button class="action-btn" data-action="eat">🐟 喂食</button>
+      <button class="action-btn" data-action="litter">🚽 上厕所</button>
+      <button class="action-btn" data-action="scoop">🧹 铲屎</button>
+      <button class="action-btn" data-action="sleep">😴 睡觉</button>
+      <button class="action-btn" data-action="scratch">🧶 抓球</button>
+      <button class="action-btn" data-action="groom">👅 洗脸</button>
+      <button class="action-btn" data-action="pet">🖐️ 摸头</button>
+      <button class="action-btn" data-action="walk">🐾 散步</button>
+      <button class="action-btn" data-action="closeup">🔍 特写</button>
+    </div>
+  </div>
+
+  <!-- 装修模式底部家具抽屉 -->
+  <div class="decor-drawer hidden" id="decor-drawer">
+    <div class="decor-cats" id="decor-cats">
+      <button class="decor-cat-tab active" data-dcat="all">全部</button>
+      <button class="decor-cat-tab" data-dcat="cat">🐾 猫咪</button>
+      <button class="decor-cat-tab" data-dcat="furn">🛋️ 家具</button>
+      <button class="decor-cat-tab" data-dcat="light">💡 灯光</button>
+      <button class="decor-done-btn" id="btn-decor-done">✓ 完成</button>
+    </div>
+    <div class="decor-cards" id="decor-cards"></div>
+  </div>
+
+  <!-- 全部本地依赖，零外链 CDN、零 Draco WASM、100% 离线 -->
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/vendor/OrbitControls.js"></script>
+  <script src="js/vendor/GLTFLoader.js"></script>
+
+  <!-- 5 套模块化离线资产包（Top 1~4 + 基线 Sooah） -->
+  <script src="js/assets/pack_bruno.js"></script>
+  <script src="js/assets/pack_at.js"></script>
+  <script src="js/assets/pack_gpt6.js"></script>
+  <script src="js/assets/pack_apt.js"></script>
+  <script src="js/assets/pack_sooah.js"></script>
+
+  <!-- 场景调度与各场景适配器 -->
+  <script src="js/room_manager.js"></script>
+  <script src="js/rooms_top4.js"></script>
+  <script src="js/sooah_room.js"></script>
+
+  <!-- 四猫骨骼/皮肤/装修/碰撞系统 -->
+  <script src="js/cat_textures.js"></script>
+  <script src="js/decor_system.js"></script>
+  <script src="js/cat_mesh_data.js"></script>
+  <script src="js/cat_fur_data.js"></script>
+  <script src="js/coco_skin_data.js"></script>
+  <script src="js/naiyou_skin_data.js"></script>
+  <script src="js/mashu_skin_data.js"></script>
+  <script src="js/collision_system.js"></script>
+  <script src="js/rigged_cat_controller.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
