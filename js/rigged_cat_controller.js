@@ -124,6 +124,26 @@ window.RiggedCatController = (function () {
     lfo.stop(now + 1.08);
   }
 
+  function playBurpSound() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(260, now + 0.02);
+    osc.frequency.exponentialRampToValueAtTime(490, now + 0.13);
+    osc.frequency.exponentialRampToValueAtTime(350, now + 0.22);
+    gain.gain.setValueAtTime(0.001, now + 0.02);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + 0.02);
+    osc.stop(now + 0.26);
+  }
+
+
 
   function playMunch() {
     const ctx = getAudioCtx();
@@ -707,10 +727,15 @@ window.RiggedCatController = (function () {
 
 
     const state = {
+      catKey: opts.key || '',
       mode: 'idle',
       modeTimer: 0,
       walkPhase: 0,
-      mood: 58,
+      mood: (typeof opts.initMood === 'number') ? opts.initMood : 58,
+      craving: (typeof opts.initCraving === 'number') ? opts.initCraving : 35,
+      cravingRate: (typeof opts.cravingRate === 'number') ? opts.cravingRate : 1.0,
+      toilet: (typeof opts.initToilet === 'number') ? opts.initToilet : 25,
+      toiletRate: (typeof opts.toiletRate === 'number') ? opts.toiletRate : 1.0,
       targetPos: new THREE.Vector3(
         (opts.startPos && typeof opts.startPos.x === 'number') ? opts.startPos.x : 0,
         0.008,
@@ -793,6 +818,21 @@ window.RiggedCatController = (function () {
 
     function addMood(delta) {
       state.mood = Math.max(15, Math.min(100, state.mood + delta));
+    }
+
+    function addCraving(delta) {
+      state.craving = Math.max(0, Math.min(100, state.craving + delta));
+    }
+
+    function addToilet(delta) {
+      state.toilet = Math.max(0, Math.min(100, state.toilet + delta));
+    }
+
+    function getCravingInfo() {
+      if (window.CatPersonality && window.CatPersonality.getCravingInfo) {
+        return window.CatPersonality.getCravingInfo(state.craving);
+      }
+      return { value: Math.round(state.craving), satiety: 100 - Math.round(state.craving), label: '肚子还行' };
     }
 
     function getMoodInfo() {
@@ -941,7 +981,7 @@ window.RiggedCatController = (function () {
             state.propSubState = 'scratching';
           }
         }
-      } else if (newMode === 'scratch_post' || newMode === 'scratch_flat') {
+      } else if (newMode === 'scratch_post' || newMode === 'scratch_low' || newMode === 'scratch_flat') {
         if (opts && opts.externalPropPos) state.propPos.copy(opts.externalPropPos);
         else state.propPos.set(catRoot.position.x + Math.sin(state.facingYaw) * 0.6, 0, catRoot.position.z + Math.cos(state.facingYaw) * 0.6);
         state.propSubState = 'scratching';
@@ -951,6 +991,18 @@ window.RiggedCatController = (function () {
         state.zzzCooldown = 0.2;
       } else if (newMode === 'groom') {
         playPurr();
+      } else if (newMode === 'loaf') {
+        playPurr();
+      } else if (newMode === 'burp') {
+        playBurpSound();
+      } else if (newMode === 'pet') {
+        state.rubHandMode = !!(opts && opts.rubHand);
+        if (opts && opts.cameraPos) {
+          const toCam = Math.atan2(opts.cameraPos.x - catRoot.position.x, opts.cameraPos.z - catRoot.position.z);
+          state.petTargetYaw = toCam + 0.35;
+        } else {
+          state.petTargetYaw = state.facingYaw;
+        }
       } else if (newMode === 'walk') {
         state.targetPos = pickWalkWaypoint((opts && opts.obstacles) || [], opts && opts.bounds);
       } else if (newMode === 'call') {
@@ -1007,6 +1059,15 @@ window.RiggedCatController = (function () {
       } else {
         addMood(-safeDt * 0.75);
       }
+      if (state.mode === 'eat' && state.propSubState === 'eating') {
+        addCraving(-safeDt * 12.5);
+      } else {
+        const actFactor = (state.mode === 'walk' || state.mode === 'scratch' || state.mode === 'scratch_post' || state.mode === 'scratch_low' || state.mode === 'scratch_flat') ? 1.15 : (state.mode === 'sleep' ? 0.55 : 0.80);
+        addCraving(safeDt * 0.72 * (state.cravingRate || 1.0) * actFactor);
+      }
+      // v10.6: 想上厕所度自然缓慢增长
+      const toiletAct = (state.mode === 'sleep' || state.mode === 'loaf') ? 0.65 : 1.0;
+      addToilet(safeDt * 0.36 * (state.toiletRate || 1.0) * toiletAct);
       resetTargets();
 
       state.earTwitchTimer -= safeDt;
@@ -1348,6 +1409,45 @@ window.RiggedCatController = (function () {
         if (state.modeDuration > 0 && state.propTimer >= state.modeDuration) {
           state.mode = 'idle';
         }
+      } else if (state.mode === 'scratch_low') {
+        // v10.5.2: 低矮薄垫子/软垫微起身轻抓 —— 前胸只微微抬起一点、前爪斜向前下方轻抓垫面，不会高高立起抓空气
+        state.propTimer += safeDt;
+        const lookYaw = Math.atan2(state.propPos.x - catRoot.position.x, state.propPos.z - catRoot.position.z);
+        state.facingYaw = dampAngle(state.facingYaw, lookYaw, 7.0, safeDt);
+        catRoot.rotation.y = state.facingYaw;
+
+        const swL = Math.sin(t * 8.8);
+        const swR = Math.sin(t * 8.8 + Math.PI);
+        const pullL = Math.max(0, swL);
+        const pullR = Math.max(0, swR);
+        rootYOffset = -0.012;
+        rootZOffset = 0.02;
+        targetRot.root_pelvis[0] = -0.20;
+        targetRot.spine_mid[0]   = -0.05;
+        targetRot.spine_chest[0] = -0.02;
+        targetRot.spine_chest[1] = swL * 0.05;
+        targetRot.neck[0]        =  0.26;
+        targetRot.head[0]        =  0.22 + Math.sin(t * 4.4) * 0.035;
+        targetRot.head[1]        = swL * 0.05;
+        // 前爪斜向前下方搭在薄垫子上交替抓挠
+        targetRot.FL_upper[0]    = -0.84 + swL * 0.24; targetRot.FL_upper[2] = -0.06;
+        targetRot.FL_lower[0]    =  0.26 + pullL * 0.34; targetRot.FL_paw[0] = 0.34 + pullL * 0.22;
+        targetRot.FR_upper[0]    = -0.84 + swR * 0.24; targetRot.FR_upper[2] =  0.06;
+        targetRot.FR_lower[0]    =  0.26 + pullR * 0.34; targetRot.FR_paw[0] = 0.34 + pullR * 0.22;
+        targetRot.BL_upper[0]    =  0.14; targetRot.BL_upper[2] =  0.05;
+        targetRot.BL_lower[0]    = -0.10; targetRot.BL_paw[0]   =  0.04;
+        targetRot.BR_upper[0]    =  0.14; targetRot.BR_upper[2] = -0.05;
+        targetRot.BR_lower[0]    = -0.10; targetRot.BR_paw[0]   =  0.04;
+        applyMoodTail(targetRot, t, t * 2.8, false);
+
+        state.scratchCooldown -= safeDt;
+        if (state.scratchCooldown <= 0) {
+          playScratchSound();
+          state.scratchCooldown = 0.29;
+        }
+        if (state.modeDuration > 0 && state.propTimer >= state.modeDuration) {
+          state.mode = 'idle';
+        }
       } else if (state.mode === 'scratch_flat') {
         // v10.2.1: 卧式抓猫抓板 / 抓床 / 抓键盘 —— 前胸压低、臀部微翘、双前爪向前伸展交替向后用力抓挠
         state.propTimer += safeDt;
@@ -1419,22 +1519,113 @@ window.RiggedCatController = (function () {
           state.mode = 'idle';
         }
       } else if (state.mode === 'pet') {
-        const w = Math.sin(t * 3.0);
-        targetRot.spine_chest[0] = -0.05 + Math.sin(t * 6.0) * 0.012;
-        targetRot.neck[0] = -0.14;
-        targetRot.neck[1] = w * 0.10;
-        targetRot.head[0] = -0.12 + Math.sin(t * 2.4) * 0.06;
-        targetRot.head[2] = w * 0.22;
-        targetRot.ear_L[2] = -0.22;
-        targetRot.ear_R[2] = 0.22;
+        // v10.5.1: 区分【主动蹭手手】(七七100% / 其他猫30%) 与【乖乖眯眼享受】(其他猫70%)
+        if (typeof state.petTargetYaw === 'number') {
+          state.facingYaw = dampAngle(state.facingYaw, state.petTargetYaw, 3.0, safeDt);
+          catRoot.rotation.y = state.facingYaw;
+        }
+        const stroke = Math.sin(state.modeTimer * 2.85);
+        const press  = 0.5 + 0.5 * Math.sin(state.modeTimer * 2.85 - 0.6);
+        if (state.rubHandMode) {
+          // 主动抬头蹭手手 + 微拱脊背
+          rootYOffset = 0.008 * press;
+          targetRot.root_pelvis[0] = -0.04 * press;
+          targetRot.spine_mid[0]   = -0.08 - 0.05 * press;
+          targetRot.spine_chest[0] = -0.11 - 0.06 * press;
+          targetRot.spine_chest[1] = stroke * 0.08;
+          targetRot.spine_chest[2] = stroke * 0.10;
+          targetRot.neck[0]        = -0.24 - 0.10 * press;
+          targetRot.neck[1]        = stroke * 0.20;
+          targetRot.neck[2]        = stroke * 0.12;
+          targetRot.head[0]        = -0.20 - 0.14 * press;
+          targetRot.head[1]        = stroke * 0.26;
+          targetRot.head[2]        = stroke * 0.34;
+          targetRot.ear_L[2]       = -0.28 - 0.06 * press;
+          targetRot.ear_R[2]       =  0.28 + 0.06 * press;
+        } else {
+          // 乖乖原地眯眼享受轻抚（不主动大幅蹭手）
+          const calm = Math.sin(state.modeTimer * 2.2);
+          targetRot.spine_chest[0] = -0.03 + calm * 0.012;
+          targetRot.neck[0]        = -0.06 + calm * 0.025;
+          targetRot.neck[1]        = calm * 0.04;
+          targetRot.head[0]        = -0.05 + calm * 0.035;
+          targetRot.head[2]        = calm * 0.07;
+          targetRot.ear_L[2]       = -0.16;
+          targetRot.ear_R[2]       =  0.16;
+        }
         applyMoodTail(targetRot, t, t * 2.4, false);
 
         state.heartCooldown -= safeDt;
         if (state.heartCooldown <= 0) {
           spawnHeart();
-          state.heartCooldown = 0.55;
+          state.heartCooldown = 0.65;
         }
-        if (state.modeTimer > 4.2) state.mode = 'idle';
+        const petDur = state.modeDuration > 0 ? state.modeDuration : 4.5;
+        if (state.modeTimer >= petDur) state.mode = 'idle';
+      } else if (state.mode === 'burp') {
+        // v10.5.1: 吃完饭轻轻打一个小饱嗝，与头顶「嗝」气泡同步弹出（幅度克制温柔）
+        const bt = state.modeTimer;
+        if (bt < 0.36) {
+          const p = bt / 0.36;
+          const pop = Math.sin(p * Math.PI);
+          const tinyTilt = Math.sin(p * Math.PI * 2.0) * (1.0 - p);
+          rootYOffset = 0.008 * pop;
+          targetRot.root_pelvis[0] = -0.015 * pop;
+          targetRot.spine_mid[0]   = -0.042 * pop;
+          targetRot.spine_chest[0] = -0.062 * pop;
+          targetRot.neck[0]        = -0.075 * pop;
+          targetRot.head[0]        = -0.055 * pop;
+          targetRot.head[2]        = tinyTilt * 0.035;
+          targetRot.ear_L[2]       = -0.06 * pop;
+          targetRot.ear_R[2]       =  0.06 * pop;
+        }
+        applyMoodTail(targetRot, t, t * 2.0, false);
+        const burpDur = state.modeDuration > 0 ? state.modeDuration : 1.0;
+        if (state.modeTimer >= burpDur) state.mode = 'idle';
+      } else if (state.mode === 'loaf') {
+        // v10.5: 揣手手姿态 (Cat Loaf) —— 双前爪工整对称内折收进胸口下方，后腿紧收，清醒睁眼（偶尔温柔慢眨眼），圆滚滚像小面包
+        const br = Math.sin(t * 1.9);
+        rootYOffset = -0.148;
+        targetRot.root_pelvis[0] = 0.03;
+        targetRot.spine_mid[0]   = 0.07 + br * 0.018;
+        targetRot.spine_chest[0] = 0.08 - br * 0.015;
+        // 脑袋端正微抬（区别于睡觉低头），偶尔好奇看镜头
+        let loafHeadYaw = Math.sin(t * 0.35) * 0.12;
+        if (cameraPos) {
+          const toCam = Math.atan2(cameraPos.x - catRoot.position.x, cameraPos.z - catRoot.position.z);
+          let rel = ((toCam - state.facingYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+          if (rel < -Math.PI) rel += Math.PI * 2;
+          if (Math.abs(rel) < 1.25) {
+            loafHeadYaw = THREE.MathUtils.clamp(rel * 0.42, -0.34, 0.34);
+          }
+        }
+        targetRot.neck[0]        = 0.04;
+        targetRot.neck[1]        = loafHeadYaw * 0.40;
+        targetRot.neck[2]        = 0.0;
+        targetRot.head[0]        = 0.02 + br * 0.012;
+        targetRot.head[1]        = loafHeadYaw * 0.60;
+        targetRot.head[2]        = Math.sin(t * 0.5) * 0.035;
+        targetRot.ear_L[2]       = -0.04;
+        targetRot.ear_R[2]       =  0.04;
+        // 双前爪深折并对称揣进胸毛正下方（经典揣手手）
+        targetRot.FL_upper[0]    =  0.68; targetRot.FL_upper[1] =  0.24; targetRot.FL_upper[2] = -0.26;
+        targetRot.FL_lower[0]    =  1.22; targetRot.FL_lower[1] =  0.26; targetRot.FL_lower[2] = -0.58;
+        targetRot.FL_paw[0]      =  0.54; targetRot.FL_paw[1]   =  0.12; targetRot.FL_paw[2]   = -0.28;
+        targetRot.FR_upper[0]    =  0.68; targetRot.FR_upper[1] = -0.24; targetRot.FR_upper[2] =  0.26;
+        targetRot.FR_lower[0]    =  1.22; targetRot.FR_lower[1] = -0.26; targetRot.FR_lower[2] =  0.58;
+        targetRot.FR_paw[0]      =  0.54; targetRot.FR_paw[1]   = -0.12; targetRot.FR_paw[2]   =  0.28;
+        // 后腿紧收贴合身体两侧
+        targetRot.BL_upper[0]    = -1.18; targetRot.BL_upper[2] = -0.04;
+        targetRot.BL_lower[0]    =  1.68; targetRot.BL_paw[0]   = -0.40;
+        targetRot.BR_upper[0]    = -1.18; targetRot.BR_upper[2] =  0.04;
+        targetRot.BR_lower[0]    =  1.68; targetRot.BR_paw[0]   = -0.40;
+        // 尾巴乖巧盘在身侧，尖端偶尔轻晃
+        targetRot.tail_1[0]      = -0.52; targetRot.tail_1[1] = 0.58;
+        targetRot.tail_2[0]      = -0.14; targetRot.tail_2[1] = 0.72;
+        targetRot.tail_3[0]      = -0.04; targetRot.tail_3[1] = 0.58 + br * 0.035;
+        if (state.modeDuration > 0 && state.modeTimer >= state.modeDuration) {
+          state.mode = 'idle';
+        }
       } else if (state.mode === 'tease') {
         const side = Math.sin(state.modeTimer * 1.4) >= 0 ? 1 : -1;
         const whip = Math.sin(t * 8.2);
@@ -1665,9 +1856,10 @@ window.RiggedCatController = (function () {
 
       if (state.mode === 'sleep') setEyeState('sleep');
       else if (state.mode === 'pet') setEyeState('happy');
+      else if (state.mode === 'loaf') setEyeState(((t % 4.6) > 4.18) ? 'happy' : 'open');
       else setEyeState('open');
 
-      const smoothRate = (isMoving || state.mode === 'jump') ? 16.0 : 7.5;
+      const smoothRate = (isMoving || state.mode === 'jump' || state.mode === 'burp') ? 15.0 : 7.5;
       for (let i = 0; i < bones.length; i++) {
         const b = bones[i];
         const tr = targetRot[b.name];
@@ -1681,9 +1873,9 @@ window.RiggedCatController = (function () {
 
       // 实时驱动 4 组原生 PSD 姿态修正形态键 (0=sleep, 1=groom, 2=scratch, 3=eat)
       if (mesh.morphTargetInfluences && mesh.morphTargetInfluences.length >= 4) {
-        const tM0 = (state.mode === 'sleep') ? 1.0 : 0.0;
+        const tM0 = (state.mode === 'sleep') ? 1.0 : (state.mode === 'loaf' ? 0.85 : 0.0);
         const tM1 = (state.mode === 'groom') ? 1.0 : 0.0;
-        const tM2 = ((state.mode === 'scratch' || state.mode === 'scratch_flat') && state.propSubState === 'scratching') ? 1.0 : (state.mode === 'scratch_post' ? 0.45 : 0.0);
+        const tM2 = ((state.mode === 'scratch' || state.mode === 'scratch_flat') && state.propSubState === 'scratching') ? 1.0 : (state.mode === 'scratch_post' ? 0.45 : (state.mode === 'scratch_low' ? 0.55 : 0.0));
         const tM3 = (state.mode === 'eat' && state.propSubState === 'eating') ? 1.0 : 0.0;
         const targets = [tM0, tM1, tM2, tM3];
         for (let m = 0; m < 4; m++) {
@@ -1741,7 +1933,7 @@ window.RiggedCatController = (function () {
     return {
       name: catName, scale: catScale, scaleRatio: scaleRatio, root: catRoot, catRoot, mesh, bones, boneMap, skeleton, state,
       setMode, setFurEnabled, setSkeletonVisible, update, getFocusPoint, getHeadPoint,
-      playMeow, playPurr, addMood, getMoodInfo, getActivePropCollider, isMovingNow
+      playMeow, playPurr, addMood, getMoodInfo, addCraving, getCravingInfo, getActivePropCollider, isMovingNow
     };
   }
 

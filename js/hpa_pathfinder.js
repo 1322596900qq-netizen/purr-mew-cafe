@@ -507,7 +507,7 @@ window.HPAPathfinder = (function () {
       const wNormal = new THREE.Vector3();
       for (let i = 0; i < hits.length; i++) {
         const h = hits[i];
-        if (h.point.y < rugSurfaceMaxY + 0.08 || h.point.y > 4.8) continue;
+        if (h.point.y < rugSurfaceMaxY + 0.08 || h.point.y > 6.0) continue;
         if (!h.face) continue;
         normalMat.getNormalMatrix(h.object.matrixWorld);
         wNormal.copy(h.face.normal).applyMatrix3(normalMat).normalize();

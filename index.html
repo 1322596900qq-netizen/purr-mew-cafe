@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>四猫多场景互动小屋 v9.8.7 · Top 4 全量集成手机直开版</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <title>四猫多场景互动小屋 v10.6.0 · 8场景性格养成版</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div id="loading-overlay">
-    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v9.8.7</div>
-    <div id="load-sub" class="load-sub">正在离线解压 6 大 3D 治愈空间...</div>
+    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v10.6.0</div>
+    <div id="load-sub" class="load-sub">正在离线解压 8 大 3D 治愈空间...</div>
     <div class="load-progress-wrap">
       <div class="load-progress-track">
         <div id="load-progress-fill" class="load-progress-fill"></div>
@@ -48,16 +48,44 @@
     </div>
   </div>
 
-  <!-- 心情值 HUD -->
-  <div class="mood-hud" id="mood-hud">
-    <span class="mood-emoji" id="mood-emoji">😊</span>
+  <!-- 猫猫性格 & 心情 / 馋度 HUD（点击展开四猫性格面板） -->
+  <div class="mood-hud" id="mood-hud" title="点击展开/收起四猫性格档案面板">
+    <img class="hud-avatar" id="mood-avatar" alt="猫猫头像" />
     <div class="mood-meta">
-      <div class="mood-row">
-        <span class="mood-label" id="mood-label">麻薯 · 放松惬意</span>
+      <div class="mood-row mood-title-row">
+        <span class="mood-label" id="mood-label">麻薯</span>
+        <span class="mbti-badge" id="mood-mbti">ENTP</span>
+        <span class="trait-tag" id="mood-trait">活泼好动</span>
+        <span class="hud-chevron" id="mood-chevron">▾</span>
+      </div>
+      <div class="stat-mini-row">
+        <span class="stat-ico" id="mood-emoji">😊</span>
+        <span class="stat-k">心情</span>
+        <div class="mood-track"><div class="mood-fill" id="mood-fill" style="width:58%"></div></div>
         <span class="mood-val" id="mood-val">58</span>
       </div>
-      <div class="mood-track"><div class="mood-fill" id="mood-fill" style="width:58%"></div></div>
+      <div class="stat-mini-row">
+        <span class="stat-ico" id="craving-emoji">😋</span>
+        <span class="stat-k">馋度</span>
+        <div class="mood-track"><div class="craving-fill" id="craving-fill" style="width:52%"></div></div>
+        <span class="mood-val" id="craving-val">52</span>
+      </div>
+      <div class="stat-mini-row">
+        <span class="stat-ico" id="toilet-emoji">🚽</span>
+        <span class="stat-k">如厕</span>
+        <div class="mood-track"><div class="toilet-fill" id="toilet-fill" style="width:38%"></div></div>
+        <span class="mood-val" id="toilet-val">38</span>
+      </div>
     </div>
+  </div>
+
+  <!-- 四猫性格档案面板 -->
+  <div class="personality-panel hidden" id="personality-panel">
+    <div class="pp-header">
+      <span class="pp-title">🐾 四猫性格档案</span>
+      <button class="pp-close" id="btn-pp-close" title="收起">✕</button>
+    </div>
+    <div class="pp-list" id="personality-list"></div>
   </div>
 
   <!-- 装修模式：选中家具就地浮出 ✓ / ↻ / ✕ -->
@@ -88,6 +116,48 @@
   <div id="scoop-banner" class="scoop-banner hidden">
     <span id="scoop-banner-text">🧹 手动铲屎模式：点击盆里的猫砂结块（剩余 3/3）</span>
     <button id="btn-scoop-exit" class="scoop-exit-btn">✕ 退出</button>
+  </div>
+
+  <!-- v10.5 两步式单猫手部抚摸模式提示条 & 柔和撸猫手部浮层 -->
+  <div id="pet-banner" class="pet-banner hidden">
+    <span id="pet-banner-text">🖐️ 抚摸模式：轻点一只猫猫，伸手慢慢撸它（会蹭手手哦～）</span>
+    <button id="btn-pet-exit" class="scoop-exit-btn">✕ 退出</button>
+  </div>
+  <!-- v10.5.2 点击猫猫标签持续镜头跟随提示条 -->
+  <div id="follow-banner" class="follow-banner hidden">
+    <span id="follow-banner-text">🎯 镜头跟随中：coco</span>
+    <button id="btn-follow-exit" class="follow-exit-btn">❌ 取消跟随 coco</button>
+  </div>
+  <div id="pet-hand-overlay" class="pet-hand-overlay hidden" aria-hidden="true">
+    <svg class="pet-hand-svg" viewBox="0 0 112 112" width="76" height="76" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- 正常五指暖粉卡通抚摸小手（大拇指 + 食指 + 中指 + 无名指 + 小拇指） -->
+      <g filter="url(#petHandShadow)">
+        <!-- 手掌主体 + 五根清晰分明的手指（掌心朝下轻抚猫头） -->
+        <path d="M22 46
+                 C18 42, 18 35, 24 32
+                 C33 26, 48 24, 62 28
+                 C69 30, 76 34, 82 40
+                 L93 52 C96 55, 95 60, 91 62 C87 64, 83 62, 80 58 L74 51
+                 L86 66 C89 70, 88 75, 83 77 C79 79, 75 76, 72 72 L64 60
+                 L73 75 C76 79, 74 84, 69 86 C65 87, 61 84, 58 79 L51 65
+                 L56 79 C58 84, 55 88, 50 89 C46 89, 43 86, 41 80 L36 62
+                 C32 65, 25 66, 20 63 C16 60, 16 54, 20 51 L26 48 L22 46 Z"
+              fill="#FFD5C5" stroke="#5A3931" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+        <!-- 大拇指内侧弧线（第1指） -->
+        <path d="M26 48 C30 50, 34 54, 36 62" stroke="#5A3931" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- 指缝根部温柔细节（清晰区分第2/3/4/5指） -->
+        <path d="M51 65 L47 55" stroke="#5A3931" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M64 60 L58 50" stroke="#5A3931" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M74 51 L68 44" stroke="#5A3931" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- 暖粉手背柔光 -->
+        <ellipse cx="47" cy="41" rx="12" ry="6.5" transform="rotate(10 47 41)" fill="#FFAE9E" fill-opacity="0.40"/>
+      </g>
+      <defs>
+        <filter id="petHandShadow" x="6" y="10" width="100" height="94" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#3a1c28" flood-opacity="0.28"/>
+        </filter>
+      </defs>
+    </svg>
   </div>
 
     <!-- v9.9.1 墙壁 47 图相册集视角 HUD -->
@@ -139,13 +209,14 @@
 
   <!-- 互动模式底栏 -->
   <div class="bottom-dock" id="play-dock">
-    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v9.8.7...</div>
+    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.6.0...</div>
     <div class="action-bar">
       <button class="action-btn" data-action="pour_food">🥣 倒猫粮</button>
       <button class="action-btn" data-action="eat">🐟 吃饭</button>
       <button class="action-btn" data-action="litter">🚽 上厕所</button>
       <button class="action-btn" data-action="scoop">🧹 铲屎</button>
       <button class="action-btn" data-action="sleep">😴 睡觉</button>
+      <button class="action-btn" data-action="loaf">🍞 揣手手</button>
       <button class="action-btn" data-action="scratch">🧶 玩玩具</button>
       <button class="action-btn" data-action="groom">👅 洗脸</button>
       <button class="action-btn" data-action="pet">🖐️ 摸头</button>
@@ -231,6 +302,8 @@
   <script src="js/naiyou_skin_data.js"></script>
   <script src="js/mashu_skin_data.js"></script>
   <script src="js/collision_system.js"></script>
+  <script src="js/assets/cat_avatars.js"></script>
+  <script src="js/cat_personality.js"></script>
   <script src="js/rigged_cat_controller.js"></script>
   <script src="js/main.js"></script>
 </body>

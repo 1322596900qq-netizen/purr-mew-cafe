@@ -318,10 +318,10 @@ window.ExtraRooms = (function () {
     }
 
     const staticObstacles = [
-      { id: '紫夜电脑书桌', minX: -6.25, maxX:  2.35, minZ: -6.95, maxZ: -5.05, topY: 2.38 },
-      { id: '紫夜电竞椅',   minX: -0.50, maxX:  1.72, minZ: -5.55, maxZ: -3.30, topY: 1.65 },
-      { id: '紫夜单人床',   minX: -0.25, maxX:  6.72, minZ:  2.55, maxZ:  6.88, topY: 1.98 },
-      { id: '双肩背包',     minX: -1.05, maxX:  0.28, minZ:  5.00, maxZ:  6.32, topY: 1.75 }
+      { type: 'box', id: '紫夜电脑书桌', name: '紫夜电脑书桌', minX: -6.25, maxX:  2.35, minY: 0, maxY: 2.38, minZ: -6.95, maxZ: -5.05, x: -1.95, z: -6.00, topY: 2.38, scratchX: -0.13, scratchZ: -5.70, scratchY: 2.42 },
+      { type: 'box', id: '紫夜电竞椅',   name: '紫夜电竞椅',   minX: -0.50, maxX:  1.72, minY: 0, maxY: 1.65, minZ: -5.55, maxZ: -3.30, x:  0.61, z: -4.42, topY: 1.65 },
+      { type: 'box', id: '紫夜单人床',   name: '紫夜单人床',   minX: -0.25, maxX:  6.72, minY: 0, maxY: 1.98, minZ:  2.55, maxZ:  6.88, x:  3.24, z:  4.72, topY: 1.98 },
+      { type: 'box', id: '双肩背包',     name: '双肩背包',     minX: -1.05, maxX:  0.28, minY: 0, maxY: 1.75, minZ:  5.00, maxZ:  6.32, x: -0.38, z:  5.66, topY: 1.75 }
     ];
 
     let nightTarget = 0;
@@ -497,11 +497,11 @@ window.ExtraRooms = (function () {
 
     // 暖橘小屋核心家具碰撞盒（1:1 世界坐标）
     const staticObstacles = [
-      { id: '暖橘电脑书桌', minX: -5.60, maxX: -2.65, minZ: -5.40, maxZ:  3.25, topY: 2.65 },
-      { id: '暖橘电竞椅',   minX: -3.45, maxX: -1.55, minZ: -1.65, maxZ:  0.65, topY: 2.15 },
-      { id: '展示玻璃柜',   minX: -5.55, maxX: -3.45, minZ:  3.80, maxZ:  6.05, topY: 5.55 },
-      { id: '暖橘电视矮柜', minX: -2.40, maxX:  1.85, minZ: -5.65, maxZ: -3.65, topY: 2.10 },
-      { id: '暖橘单人床',   minX:  2.25, maxX:  6.05, minZ: -5.55, maxZ:  0.20, topY: 1.85 }
+      { type: 'box', id: '暖橘电脑书桌', name: '暖橘电脑书桌', minX: -5.60, maxX: -2.65, minY: 0, maxY: 2.65, minZ: -5.40, maxZ:  3.25, x: -4.12, z: -1.08, topY: 2.65, scratchSpots: [{ name: '暖橘电脑键盘', x: -3.95, z: 0.15, y: 2.65 }, { name: '暖橘桌面鼠标垫', x: -4.12, z: -1.08, y: 2.65 }] },
+      { type: 'box', id: '暖橘电竞椅',   name: '暖橘电竞椅',   minX: -3.45, maxX: -1.55, minY: 0, maxY: 2.15, minZ: -1.65, maxZ:  0.65, x: -2.50, z: -0.50, topY: 2.15 },
+      { type: 'box', id: '展示玻璃柜',   name: '展示玻璃柜',   minX: -5.55, maxX: -3.45, minY: 0, maxY: 5.55, minZ:  3.80, maxZ:  6.05, x: -4.50, z:  4.92, topY: 5.55 },
+      { type: 'box', id: '暖橘电视矮柜', name: '暖橘电视矮柜', minX: -2.40, maxX:  1.85, minY: 0, maxY: 2.10, minZ: -5.65, maxZ: -3.65, x: -0.28, z: -4.65, topY: 2.10 },
+      { type: 'box', id: '暖橘单人床',   name: '暖橘单人床',   minX:  2.25, maxX:  6.05, minY: 0, maxY: 1.85, minZ: -5.55, maxZ:  0.20, x:  4.15, z: -2.68, topY: 1.85 }
     ];
 
     let nightTarget = 0;

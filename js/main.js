@@ -28,7 +28,9 @@
     scratch:  { emoji: '🐾',   cls: 'bubble-happy' },
     curious:  { emoji: '👀',   cls: 'bubble-happy' },
     sleepy:   { emoji: '😴',   cls: 'bubble-happy' },
-    lifted:   { emoji: '😳',   cls: 'bubble-dizzy' }
+    lifted:   { emoji: '😳',   cls: 'bubble-dizzy' },
+    burp:     { emoji: '嗝',   cls: 'bubble-burp', isCuteText: true },
+    peek:     { emoji: '👀',   cls: 'bubble-peek' }
   };
   function clearAllBubbles() {
     catBubbles.forEach((b) => { if (b.el && b.el.parentNode) b.el.parentNode.removeChild(b.el); });
@@ -42,7 +44,7 @@
     const el = document.createElement('div');
     el.className = 'cat-bubble ' + meta.cls;
     const em = document.createElement('span');
-    em.className = 'cat-bubble-emoji';
+    em.className = meta.isCuteText ? 'cat-bubble-text-burp' : 'cat-bubble-emoji';
     em.textContent = meta.emoji;
     el.appendChild(em);
     bubblesLayer.appendChild(el);
@@ -131,9 +133,16 @@
   const decorCards    = document.getElementById('decor-cards');
   const holdOverlay   = document.getElementById('hold-ring-overlay');
   const holdRingFg    = document.getElementById('hold-ring-fg');
-  const scoopBanner   = document.getElementById('scoop-banner');
-  const scoopText     = document.getElementById('scoop-banner-text');
-  const scoopExitBtn  = document.getElementById('btn-scoop-exit');
+  const scoopBanner    = document.getElementById('scoop-banner');
+  const scoopText      = document.getElementById('scoop-banner-text');
+  const scoopExitBtn   = document.getElementById('btn-scoop-exit');
+  const petBanner      = document.getElementById('pet-banner');
+  const petExitBtn     = document.getElementById('btn-pet-exit');
+  const petHandOverlay = document.getElementById('pet-hand-overlay');
+  const petHandSvg     = petHandOverlay ? petHandOverlay.querySelector('.pet-hand-svg') : null;
+  const followBanner     = document.getElementById('follow-banner');
+  const followBannerText = document.getElementById('follow-banner-text');
+  const followExitBtn    = document.getElementById('btn-follow-exit');
   const actionButtons = document.querySelectorAll('[data-action]');
   const catTabs       = document.querySelectorAll('.cat-tab');
   const roomTabs      = document.querySelectorAll('.room-tab');
@@ -206,23 +215,31 @@
 
   const decor = window.DecorSystem.createDecorSystem(scene, null);
 
+  function getCatProf(k) {
+    return (window.CatPersonality && window.CatPersonality.getProfile) ? window.CatPersonality.getProfile(k) : {};
+  }
+
   // 四只独立小猫（保持原有 22 骨骼解剖拓扑与 21006 顶点零改动）
   const qiqi = window.RiggedCatController.createRiggedCat(scene, {
-    name: '七七', bowlLabel: '七七', scale: 1.25,
+    key: 'qiqi', name: '七七', bowlLabel: '七七', scale: 1.25,
+    initCraving: getCatProf('qiqi').initCraving, cravingRate: getCatProf('qiqi').cravingRate,
     startPos: { x: -0.6, z: -0.5 }, startYaw: 0.52
   });
   const naiyou = window.RiggedCatController.createRiggedCat(scene, {
-    name: '奶油', bowlLabel: '奶油', scale: 1.25,
+    key: 'naiyou', name: '奶油', bowlLabel: '奶油', scale: 1.25,
+    initCraving: getCatProf('naiyou').initCraving, cravingRate: getCatProf('naiyou').cravingRate,
     skin: window.NAIYOU_SKIN_DATA || null,
     startPos: { x:  1.1, z: -1.1 }, startYaw: 0.36
   });
   const coco = window.RiggedCatController.createRiggedCat(scene, {
-    name: 'coco', bowlLabel: 'coco', scale: 1.25,
+    key: 'coco', name: 'coco', bowlLabel: 'coco', scale: 1.25,
+    initCraving: getCatProf('coco').initCraving, cravingRate: getCatProf('coco').cravingRate,
     skin: window.COCO_SKIN_DATA || null,
     startPos: { x:  1.2, z:  1.2 }, startYaw: 0.25
   });
   const mashu = window.RiggedCatController.createRiggedCat(scene, {
-    name: '麻薯', bowlLabel: '麻薯', scale: 0.95,
+    key: 'mashu', name: '麻薯', bowlLabel: '麻薯', scale: 0.95,
+    initCraving: getCatProf('mashu').initCraving, cravingRate: getCatProf('mashu').cravingRate,
     skin: window.MASHU_SKIN_DATA || null,
     startPos: { x: -0.5, z:  1.4 }, startYaw: 0.45
   });
@@ -369,6 +386,116 @@
     setStatus('已退出手动铲屎模式');
   });
 
+  // v10.5 两步式单猫手部抚摸模式 & 缓慢贴手撸猫浮层控制
+  let isPetMode = false;
+  let activePetHand = null; // { cat, timer, dur, heartCd }
+  const _petHandProjV = new THREE.Vector3();
+
+  function stopPetHand() {
+    activePetHand = null;
+    if (petHandOverlay) {
+      petHandOverlay.classList.remove('active');
+      petHandOverlay.classList.add('hidden');
+    }
+  }
+
+  function enterPetMode() {
+    if (isDecorMode) setDecorMode(false);
+    exitScoopMode(false);
+    exitPetMode(false);
+    stopFollowCat(false);
+    isPetMode = true;
+    if (petBanner) petBanner.classList.remove('hidden');
+    setActiveBtn('pet');
+    setStatus('🖐️ 已进入抚摸模式！轻点任意一只猫猫，伸手慢慢撸它（会蹭手手哦～）');
+  }
+
+  function exitPetMode(clearBtn) {
+    isPetMode = false;
+    stopPetHand();
+    if (petBanner) petBanner.classList.add('hidden');
+    if (clearBtn) setActiveBtn('');
+  }
+
+  if (petExitBtn) petExitBtn.addEventListener('click', () => {
+    exitPetMode(true);
+    setStatus('已退出抚摸模式');
+  });
+
+  function startSingleCatHandPet(c) {
+    if (!c || activeJumps.has(c) || (holdState.lifted && holdState.cat === c)) return false;
+    clearCatTask(c);
+    wanderPaths.delete(c);
+    hudCat = c;
+    const dur = 4.6;
+    const isQiqiCat = (c === qiqi) || (c.state && c.state.catKey === 'qiqi');
+    // v10.5.1: 蹭手手概率 —— 七七(INFJ 黏人争宠) 100% 蹭手手，其余普通猫猫 30% 概率蹭手手
+    const willRubHand = isQiqiCat ? true : (Math.random() < 0.30);
+    c.setMode('pet', { duration: dur, rubHand: willRubHand, cameraPos: camera.position });
+    if (c.playPurr) c.playPurr();
+    if (c.addMood) c.addMood(10);
+    else if (c.state) c.state.mood = Math.min(100, (c.state.mood || 60) + 10);
+    activePetHand = { cat: c, timer: 0, dur, heartCd: 0.55, rubHand: willRubHand };
+    if (petHandOverlay) {
+      petHandOverlay.classList.remove('hidden');
+      petHandOverlay.classList.add('active');
+    }
+    showCatBubble(c, (c.state && c.state.mood >= 82) ? 'melt' : 'happy', 3.0);
+    setStatus(willRubHand
+      ? ('🖐️ 正伸手慢慢抚摸「' + c.name + '」，它主动凑上来蹭着你的手手呼噜呼噜～ (+10)')
+      : ('🖐️ 正伸手慢慢抚摸「' + c.name + '」，它眯着眼睛乖乖享受你的轻抚～ (+10)'));
+    // 七七（INFJ · 黏人争宠）：看到你摸别的猫时，78% 概率吃醋跑过来贴贴求关注（但手只撸当前这一只猫！）
+    if (c !== qiqi && qiqi && !activeJumps.has(qiqi) && !(holdState.lifted && holdState.cat === qiqi)) {
+      const qt = catTasks.get(qiqi);
+      if ((!qt || qt.kind === 'play' || qt.kind === 'scratch_furniture') && !perchedCats.has(qiqi) && Math.random() < 0.78) {
+        clearCatTask(qiqi);
+        wanderPaths.delete(qiqi);
+        qiqi.setMode('call', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+        showCatBubble(qiqi, 'curious', 2.8);
+        setStatus('🖐️ 正在慢慢撸「' + c.name + '」～ 黏人的七七吃醋争宠，小跑过来求贴贴啦！');
+      }
+    }
+    return true;
+  }
+
+  function updatePetHand(dt) {
+    if (!activePetHand || !petHandOverlay) return;
+    const c = activePetHand.cat;
+    activePetHand.timer += dt;
+    if (!c || !c.state || c.state.mode !== 'pet' || activePetHand.timer >= activePetHand.dur || (holdState.lifted && holdState.cat === c)) {
+      stopPetHand();
+      return;
+    }
+    const sr = c.scaleRatio || 1.0;
+    const fp = c.getFocusPoint ? c.getFocusPoint() : c.root.position;
+    _petHandProjV.set(fp.x, fp.y + 0.16 * sr, fp.z);
+    _petHandProjV.project(camera);
+    if (_petHandProjV.z > 1) {
+      petHandOverlay.style.display = 'none';
+      return;
+    }
+    petHandOverlay.style.display = 'block';
+    const baseX = (_petHandProjV.x * 0.5 + 0.5) * _cachedViewW;
+    const baseY = (-_petHandProjV.y * 0.5 + 0.5) * _cachedViewH;
+    // 缓慢、温柔的抚摸轨迹（与猫猫 2.85 rad/s 蹭手手节奏同频）
+    const ph = activePetHand.timer * 2.85;
+    const strokeX = Math.sin(ph) * 18;
+    const strokeY = -22 + Math.cos(ph) * 6;
+    const tiltDeg = -8 + Math.sin(ph) * 12;
+    const sx = baseX + strokeX - 24;
+    const sy = Math.max(62, baseY + strokeY - 10);
+    petHandOverlay.style.left = sx.toFixed(1) + 'px';
+    petHandOverlay.style.top = sy.toFixed(1) + 'px';
+    if (petHandSvg) {
+      petHandSvg.style.transform = 'rotate(' + tiltDeg.toFixed(1) + 'deg) scale(' + (0.96 + 0.06 * Math.sin(ph - 0.6)).toFixed(3) + ')';
+    }
+    activePetHand.heartCd -= dt;
+    if (activePetHand.heartCd <= 0) {
+      activePetHand.heartCd = 1.05;
+      spawnPetHearts(baseX, Math.max(70, baseY - 18));
+    }
+  }
+
   const perchedCats = new Map(); // cat -> { x, y, z, timer }
   const activeJumps = new Map(); // cat -> { sx, sy, sz, tx, ty, tz, apexY, phase, t, crouchDur, airDur, landDur }
 
@@ -456,7 +583,7 @@
 
       isRoomBusy = false;
       hideLoadOverlay();
-      setStatus('🐾 已进入「' + (room.name || roomId) + '」· 单触抚摸 / 长按提猫放高处已就绪！');
+      setStatus('🐾 已进入「' + (room.name || roomId) + '」· 轻点猫猫看面板 / 摸头伸手撸猫 / 长按提猫放高处！');
       window.__V90_READY = true;
       window.__V95_READY = true;
       window.__V96_READY = true;
@@ -477,6 +604,72 @@
     });
   });
 
+  // v10.5.2 点击猫猫标签持续镜头跟随（保留自由旋转缩放，底部展示 ❌ 取消跟随 xxx）
+  let followCat = null;
+  const _followLastFp = new THREE.Vector3();
+  const _followCurFp  = new THREE.Vector3();
+  const _followDelta  = new THREE.Vector3();
+  let _followHasLast  = false;
+
+  function startFollowCat(c) {
+    if (!c) return;
+    followCat = c;
+    _followHasLast = false;
+    if (followBannerText) followBannerText.textContent = '🎯 镜头跟随中：' + c.name;
+    if (followExitBtn) followExitBtn.textContent = '❌ 取消跟随 ' + c.name;
+    if (followBanner) followBanner.classList.remove('hidden');
+  }
+
+  function stopFollowCat(resetTab) {
+    const prevName = followCat ? followCat.name : '';
+    followCat = null;
+    _followHasLast = false;
+    if (followBanner) followBanner.classList.add('hidden');
+    if (resetTab) {
+      selectedTarget = 'all';
+      catTabs.forEach((t) => t.classList.toggle('active', t.getAttribute('data-cat') === 'all'));
+      if (prevName) setStatus('已取消镜头跟随「' + prevName + '」，可自由查看房间～');
+    }
+  }
+
+  function updateFollowCamera(dt) {
+    if (!followCat || isDecorMode || isPhotoWallMode) return;
+    const fp = followCat.getFocusPoint ? followCat.getFocusPoint() : followCat.root.position;
+    _followCurFp.copy(fp);
+    if (camGlide) {
+      camGlide.et.copy(_followCurFp);
+      _followLastFp.copy(_followCurFp);
+      _followHasLast = true;
+      return;
+    }
+    if (!_followHasLast) {
+      _followLastFp.copy(_followCurFp);
+      _followHasLast = true;
+      return;
+    }
+    _followDelta.subVectors(_followCurFp, _followLastFp);
+    const alpha = Math.min(1, dt * 8.5);
+    const stepX = _followDelta.x * alpha;
+    const stepY = _followDelta.y * alpha;
+    const stepZ = _followDelta.z * alpha;
+    controls.target.x += stepX;
+    controls.target.y += stepY;
+    controls.target.z += stepZ;
+    camera.position.x += stepX;
+    camera.position.y += stepY;
+    camera.position.z += stepZ;
+    _followLastFp.x += stepX;
+    _followLastFp.y += stepY;
+    _followLastFp.z += stepZ;
+  }
+
+  if (followExitBtn) {
+    followExitBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      stopFollowCat(true);
+    });
+  }
+
   function selectCatTarget(targetKey) {
     selectedTarget = targetKey;
     isCloseup = false;
@@ -490,13 +683,15 @@
       const sr = c.scaleRatio || 1.0;
       const yaw = (c.root && typeof c.root.rotation.y === 'number') ? c.root.rotation.y : c.state.facingYaw;
       const dist = 1.95 * sr;
+      startFollowCat(c);
       glideCameraTo(clampCamPos(new THREE.Vector3(
         fp.x + Math.sin(yaw + 0.25) * dist,
         Math.max(0.62, fp.y + 0.45 * sr),
         fp.z + Math.cos(yaw + 0.25) * dist
       )), fp, 0.6);
-      setStatus('已选中「' + c.name + '」，下方动作将单独控制它～');
+      setStatus('🎯 已锁定镜头持续跟随「' + c.name + '」，点下方「❌ 取消跟随」可随时解除～');
     } else {
+      stopFollowCat(false);
       glideCameraTo(DEFAULT_CAM, DEFAULT_TGT, 0.65);
       setStatus('🐾 已切回「' + (room.name || '全景视角') + '」');
     }
@@ -755,6 +950,7 @@
     controls.minDistance = 0.45;
     if (topBarEl) topBarEl.classList.add('hidden');
     if (moodHudEl) moodHudEl.classList.add('hidden');
+    if (typeof setPersonalityPanelOpen === 'function') setPersonalityPanelOpen(false);
     if (playDockEl) playDockEl.classList.add('hidden');
     if (pwHud) pwHud.classList.remove('hidden');
     syncPhotoWallHud();
@@ -1084,17 +1280,15 @@
       const moveDist = Math.hypot(holdState.lastX - holdState.startX, holdState.lastY - holdState.startY);
       if (!holdState.lifted && holdState.cat && elapsedTap < HOLD_DURATION_MS && moveDist <= 12) {
         const c = holdState.cat;
-        if (!activeJumps.has(c)) {
-          clearCatTask(c);
-          wanderPaths.delete(c);
+        if (isPetMode) {
+          // v10.5: 只有在抚摸模式下轻点单个猫猫，才出现小手慢慢撸它并蹭手手！
+          startSingleCatHandPet(c);
+        } else {
+          // v10.5: 取消直接点击抚摸 —— 轻点猫猫只弹出性格面板，并冒出 👀 好奇表情
           hudCat = c;
-          c.setMode('pet');
-          if (c.playPurr) c.playPurr();
-          if (c.addMood) c.addMood(8);
-          else if (c.state) c.state.mood = Math.min(100, (c.state.mood || 60) + 8);
-          spawnPetHearts(holdState.startX, holdState.startY);
-          showCatBubble(c, (c.state && c.state.mood >= 82) ? 'melt' : 'happy', 2.4);
-          setStatus('💗 你轻轻摸了摸「' + c.name + '」，它舒服得呼噜呼噜～ (+8)');
+          setPersonalityPanelOpen(true);
+          showCatBubble(c, 'peek', 2.6);
+          setStatus('👀 你点了一下「' + c.name + '」，它好奇地看了你一眼～（已弹出性格面板，点底栏「🖐️ 摸头」可伸手撸猫）');
         }
       } else if (holdState.lifted && holdState.cat) {
         const c = holdState.cat;
@@ -1274,6 +1468,7 @@
       if ((holdState.lifted && holdState.cat === c) || activeJumps.has(c)) return;
       c.root.position.set(entry.x, entry.y + 0.008, entry.z);
       if (c.state && c.state.pos) c.state.pos.set(entry.x, entry.y + 0.008, entry.z);
+      if (catTasks.has(c)) return;
       entry.timer -= dt;
       if (entry.timer <= 0) {
         const roll = Math.random();
@@ -1296,9 +1491,15 @@
             entry.timer = 10 + Math.random() * 20;
           }
         } else {
-          entry.timer = 10 + Math.random() * 20;
-          if (c.state && c.state.mode === 'idle') {
-            c.setMode(Math.random() < 0.5 ? 'groom' : 'stretch');
+          const isCocoPerch = (c.state && c.state.catKey === 'coco') || c.name === 'coco';
+          entry.timer = isCocoPerch ? (18 + Math.random() * 18) : (10 + Math.random() * 20);
+          if (c.state && (c.state.mode === 'idle' || c.state.mode === 'loaf')) {
+            if (isCocoPerch) {
+              c.setMode(Math.random() < 0.72 ? 'loaf' : 'groom');
+            } else {
+              const rAct = Math.random();
+              c.setMode(rAct < 0.35 ? 'loaf' : (rAct < 0.7 ? 'groom' : 'stretch'));
+            }
           }
         }
       }
@@ -1373,9 +1574,15 @@
         if (p >= 1) {
           c.root.position.set(j.tx, j.ty, j.tz);
           activeJumps.delete(c);
-          c.setMode('idle');
-          if (j.landOnPerch) {
-            perchedCats.set(c, { x: j.tx, y: j.ty - 0.008, z: j.tz, timer: 10 + Math.random() * 20 });
+          const isCocoLand = (c.state && c.state.catKey === 'coco') || c.name === 'coco';
+          if (j.landOnPerch && !j.onLand && isCocoLand) {
+            c.setMode('loaf');
+            perchedCats.set(c, { x: j.tx, y: j.ty - 0.008, z: j.tz, timer: 20 + Math.random() * 18 });
+          } else {
+            c.setMode('idle');
+            if (j.landOnPerch) {
+              perchedCats.set(c, { x: j.tx, y: j.ty - 0.008, z: j.tz, timer: 10 + Math.random() * 20 });
+            }
           }
           if (j.onLand) j.onLand();
         }
@@ -1577,7 +1784,7 @@
     const targets = getActiveCats();
     let firstBox = null, assigned = 0;
     targets.forEach((c) => {
-      const res = assignBestFacilityTask(c, 'litter', ['litter_box'], null, true);
+      const res = assignBestFacilityTask(c, 'litter', ['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3, true);
       if (res.ok) { assigned++; if (!firstBox) firstBox = res.item; }
     });
     if (!assigned || !firstBox) {
@@ -1682,10 +1889,17 @@
               showCatBubble(c, 'yummy', 3.0);
               setStatus('😋 ' + c.name + ' 跑到猫粮盆前，趴低小脑袋吧唧吧唧干饭中～');
             } else if (t.kind === 'sleep') {
-              t.duration = 10 + Math.random() * 20;
-              if (t.item && t.item.isBuiltInBed) {
+              const isCoco = (c.state && c.state.catKey === 'coco') || c.name === 'coco';
+              const doCozyLoaf = isCoco ? (Math.random() < 0.62) : (Math.random() < 0.18);
+              const doCozyGroom = !doCozyLoaf && isCoco && Math.random() < 0.68;
+              t.cozyLoaf = doCozyLoaf;
+              t.cozyGroom = doCozyGroom;
+              t.duration = (doCozyLoaf ? (22 + Math.random() * 16) : (10 + Math.random() * 20)) * (isCoco ? 1.2 : 1.0);
+              const cozyMode = doCozyLoaf ? 'loaf' : (doCozyGroom ? 'groom' : 'sleep');
+              if (t.item && (t.item.isBuiltInBed || t.item.type === 'sofa_walnut' || t.item.type === 'sofa_cream')) {
                 t.phase = 'jumping_to_bed';
-                const seatY = t.item.group.position.y;
+                const seatY = t.item.isBuiltInBed ? t.item.group.position.y : (t.item.type === 'sofa_walnut' ? 0.50 : 0.45);
+                const spotName = t.item.name || (t.item.meta && t.item.meta.name) || '沙发';
                 const jumped = startCatJump(c, t.ix, seatY, t.iz, 'up', {
                   bypassHeightCheck: true,
                   keepTask: true,
@@ -1694,21 +1908,21 @@
                       t.phase = 'sleeping';
                       t.timer = 0;
                       perchedCats.delete(c);
-                      c.setMode('sleep', { duration: t.duration });
-                      showCatBubble(c, 'sleepy', 3.2);
-                      setStatus('😴 ' + c.name + ' 跳进「' + t.item.name + '」里，蜷成一团香香睡着啦～');
+                      c.setMode(cozyMode, { duration: t.duration });
+                      showCatBubble(c, doCozyGroom ? 'happy' : 'sleepy', 3.2);
+                      setStatus((doCozyGroom ? '✨ ' : '😴 ') + c.name + ' 跳上「' + spotName + '」，' + (doCozyGroom ? '乖乖窝着安静舔毛中～' : '蜷成一团香香睡着啦～'));
                     }
                   }
                 });
                 if (!jumped) {
                   t.phase = 'sleeping';
-                  c.setMode('sleep', { duration: t.duration });
+                  c.setMode(cozyMode, { duration: t.duration });
                 }
               } else {
                 t.phase = 'sleeping';
-                c.setMode('sleep', { duration: t.duration });
-                showCatBubble(c, 'sleepy', 3.2);
-                setStatus('😴 ' + c.name + ' 钻进奶油软猫窝，蜷成一团香香睡着啦～');
+                c.setMode(cozyMode, { duration: t.duration });
+                showCatBubble(c, doCozyGroom ? 'happy' : 'sleepy', 3.2);
+                setStatus((doCozyGroom ? '✨ ' : '😴 ') + c.name + ' 钻进奶油软猫窝，' + (doCozyGroom ? '乖乖窝在里面安静舔毛～' : '蜷成一团香香睡着啦～'));
               }
             } else if (t.kind === 'play') {
               t.phase = 'playing';
@@ -1764,41 +1978,109 @@
                 setStatus('🧶 ' + c.name + ' 贴近剑麻猫抓球，双爪交替拍打滚球玩耍中～');
               }
             } else if (t.kind === 'scratch_furniture') {
-              t.phase = 'scratching_furniture';
               t.duration = 10 + Math.random() * 14;
-              const targetVec = new THREE.Vector3(t.ix, 0, t.iz);
-              const isDesk = t.item && /键盘|书桌|电脑桌|工作台/.test(t.item.name || '');
+              const isDesk = t.item && (t.item.isDeskSpot || (/键盘|鼠标垫|书桌|电脑桌|工作台/.test(t.item.name || '') && !/柜/.test(t.item.name || '')));
               const fname = (t.item && t.item.name) ? t.item.name : '家具';
-              if (isDesk && hpa && hpa.samplePerchAt) {
-                const perch = hpa.samplePerchAt(t.ix, t.iz);
-                if (perch && perch.ok) {
-                  c.root.position.set(t.ix, perch.y + 0.008, t.iz);
-                  if (c.state && c.state.pos) c.state.pos.set(t.ix, perch.y + 0.008, t.iz);
-                  perchedCats.set(c, { x: t.ix, y: perch.y, z: t.iz, timer: t.duration + 1.0 });
+              if (isDesk) {
+                let deskX = t.ix, deskZ = t.iz;
+                let deskY = (t.item && typeof t.item.surfaceY === 'number') ? t.item.surfaceY : 1.85;
+                if (hpa && hpa.samplePerchAt) {
+                  const dxC = c.root.position.x - t.ix, dzC = c.root.position.z - t.iz;
+                  const dLen = Math.hypot(dxC, dzC) || 1;
+                  const probes = (t.item && t.item.exactSpot) ? [[t.ix, t.iz]] : [
+                    [t.ix + (dxC / dLen) * 0.25, t.iz + (dzC / dLen) * 0.25],
+                    [t.ix, t.iz],
+                    [t.ix + 0.35, t.iz],
+                    [t.ix - 0.35, t.iz],
+                    [t.ix, t.iz + 0.35],
+                    [t.ix, t.iz - 0.35]
+                  ];
+                  for (let pi = 0; pi < probes.length; pi++) {
+                    const p = hpa.samplePerchAt(probes[pi][0], probes[pi][1]);
+                    if (p && typeof p.y === 'number' && p.y >= 0.55 && p.y <= 6.0) {
+                      deskX = p.x; deskY = p.y; deskZ = p.z;
+                      break;
+                    }
+                  }
                 }
+                t.phase = 'jumping_to_desk';
+                t.onDeskSurface = true;
+                const jumped = startCatJump(c, deskX, deskY, deskZ, 'up', {
+                  bypassHeightCheck: true,
+                  keepTask: true,
+                  onLand: () => {
+                    if (catTasks.get(c) === t) {
+                      t.phase = 'scratching_furniture';
+                      t.timer = 0;
+                      perchedCats.set(c, { x: deskX, y: deskY, z: deskZ, timer: t.duration + 3.0 });
+                      c.root.position.set(deskX, deskY + 0.008, deskZ);
+                      if (c.state && c.state.pos) c.state.pos.set(deskX, deskY + 0.008, deskZ);
+                      const aimVec = new THREE.Vector3(deskX + Math.sin(c.root.rotation.y) * 0.5, deskY, deskZ + Math.cos(c.root.rotation.y) * 0.5);
+                      c.setMode('scratch_flat', { externalPropPos: aimVec, duration: t.duration, mischief: true });
+                      showCatBubble(c, 'mischief', 4.5);
+                      setStatus('😏 ' + c.name + ' 纵身跳上桌面正在狂踩狂抓「' + fname + '」！长按拎起可打断～');
+                    }
+                  }
+                });
+                if (!jumped) {
+                  t.phase = 'scratching_furniture';
+                  perchedCats.set(c, { x: deskX, y: deskY, z: deskZ, timer: t.duration + 3.0 });
+                  c.root.position.set(deskX, deskY + 0.008, deskZ);
+                  c.setMode('scratch_flat', { externalPropPos: new THREE.Vector3(deskX, deskY, deskZ), duration: t.duration, mischief: true });
+                  showCatBubble(c, 'mischief', 4.5);
+                }
+              } else {
+                t.phase = 'scratching_furniture';
+                const usePost = !(t.item && t.item.scratchStyle === 'flat');
+                // 计算家具表面最近边缘点，贴紧扶着家具侧面立起前爪抓，不抓空气或地板！
+                const cx = t.ix, cz = t.iz;
+                const hx = (t.item && typeof t.item.hx === 'number') ? t.item.hx : 0.6;
+                const hz = (t.item && typeof t.item.hz === 'number') ? t.item.hz : 0.6;
+                const edgeX = THREE.MathUtils.clamp(c.root.position.x, cx - hx, cx + hx);
+                const edgeZ = THREE.MathUtils.clamp(c.root.position.z, cz - hz, cz + hz);
+                const dxE = c.root.position.x - edgeX, dzE = c.root.position.z - edgeZ;
+                const dE = Math.hypot(dxE, dzE);
+                const srF = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+                const surfH = (t.item && typeof t.item.surfaceY === 'number') ? t.item.surfaceY : 1.0;
+                const isLowCushion = usePost && (surfH / srF) < 0.55;
+                const leanDist = (isLowCushion ? 0.36 : 0.48) * srF;
+                if (usePost && dE > 0.02) {
+                  c.root.position.x = edgeX + (dxE / dE) * leanDist;
+                  c.root.position.z = edgeZ + (dzE / dE) * leanDist;
+                  const faceYaw = Math.atan2(edgeX - c.root.position.x, edgeZ - c.root.position.z);
+                  c.root.rotation.y = faceYaw;
+                  if (c.state) c.state.facingYaw = faceYaw;
+                }
+                const targetVec = new THREE.Vector3(edgeX, 0, edgeZ);
+                const scratchMode = usePost ? (isLowCushion ? 'scratch_low' : 'scratch_post') : 'scratch_flat';
+                c.setMode(scratchMode, { externalPropPos: targetVec, duration: t.duration, mischief: true });
+                showCatBubble(c, 'mischief', 4.5);
+                setStatus('😏 ' + c.name + ' 前爪扶着「' + fname + '」正在疯狂磨爪！长按拎起可打断，或在装修里摆个「📦 瓦楞猫抓板」吧～');
               }
-              const usePost = t.item && t.item.scratchStyle === 'post';
-              c.setMode(usePost ? 'scratch_post' : 'scratch_flat', { externalPropPos: targetVec, duration: t.duration, mischief: true });
-              showCatBubble(c, 'mischief', 4.5);
-              setStatus('😏 ' + c.name + ' 露着嘿嘿小坏笑正在偷偷抓「' + fname + '」！长按拎起可打断，或在装修里摆个「📦 瓦楞猫抓板」吧～');
             }
           }
         }
       } else if (t.phase === 'eating') {
         t.timer += dt;
-        if (c.state) c.state.mood = Math.min(100, c.state.mood + dt * 4.5);
-        if (t.timer >= (t.duration || 4.6)) {
+        if (c.state) {
+          c.state.mood = Math.min(100, c.state.mood + dt * 4.5);
+          c.state.craving = Math.max(0, (c.state.craving || 0) - dt * 14.0);
+        }
+        if (t.timer >= (t.duration || 4.6) || (c.state && c.state.craving <= 1.0 && t.timer >= 2.2)) {
           const ctrl = t.item.foodCtrl;
-          const left = ctrl ? ctrl.consume(0.38) : 0;
+          const left = ctrl ? ctrl.consume(0.32) : 0;
+          if (c.state) { c.state.craving = Math.max(0, (c.state.craving || 0) - 25); c.state.toilet = Math.min(100, (c.state.toilet || 0) + 26); }
           clearCatTask(c);
           scheduleNextAutoIdle(c);
-          c.setMode('idle');
+          // v10.5: 吃完饭可爱小抖一下打饱嗝，冒出圆润可爱「嗝」气泡！
+          c.setMode('burp', { duration: 1.0 });
+          showCatBubble(c, 'burp', 2.5);
+          foodServeTimer = Math.min(foodServeTimer, 0.9);
           if (left <= 0.05) {
-            showCatBubble(c, 'hungry', 2.6);
-            setStatus('🥣 ' + c.name + ' 把猫粮盆舔干啦！快点「🥣 倒猫粮」续粮吧～');
+            foodWaveActive = false;
+            setStatus('🫧 ' + c.name + ' 舔干猫粮盆打了个小饱嗝「嗝～」！快点「🥣 倒猫粮」续粮吧～');
           } else {
-            showCatBubble(c, 'happy', 2.6);
-            setStatus('😻 ' + c.name + ' 吃饱喝足超开心！（猫粮剩余约 ' + Math.round(left * 100) + '%）');
+            setStatus('🫧 ' + c.name + ' 吃饱喝足小抖一下打了个饱嗝「嗝～」（猫粮剩余约 ' + Math.round(left * 100) + '%）');
           }
         }
       } else if (t.phase === 'sleeping') {
@@ -1832,38 +2114,59 @@
         if (c.state) c.state.mood = Math.min(100, c.state.mood + dt * 1.8);
         if (t.timer >= (t.duration || 14.0)) {
           const fname = (t.item && t.item.name) ? t.item.name : '家具';
+          const wasOnDesk = !!t.onDeskSurface;
           clearCatTask(c);
           scheduleNextAutoIdle(c);
-          c.setMode('idle');
-          setStatus('😏 ' + c.name + ' 抓完「' + fname + '」心满意足地停下来发呆啦～');
+          if (wasOnDesk) {
+            perchedCats.delete(c);
+            const land = findJumpDownLanding(c.root.position.x, c.root.position.z);
+            if (land) startCatJump(c, land.x, hpa.sampleHeight(land.x, land.z), land.z, 'down');
+            else c.setMode('idle');
+          } else {
+            c.setMode('idle');
+          }
+          setStatus('😏 ' + c.name + ' 抓完「' + fname + '」心满意足地跳下来啦～');
         }
       } else if (t.phase === 'squat') {
         t.timer += dt;
         const ctrl = t.item.litterCtrl;
-        if (ctrl && t.timer > 1.2 && ctrl.state === 'clean') {
+        if (ctrl && t.timer > 1.2 && !t.clumpSpawned) {
+          t.clumpSpawned = true;
           ctrl.state = 'pooped';
-          ctrl.activateAllClumps(false);
+          // v10.6: 一次上厕所只产生 1 坨猫砂坨坨！
+          t.clumpIdx = ctrl.activateOneClump ? ctrl.activateOneClump(false) : -1;
         }
         if (t.timer >= 2.2) {
           t.phase = 'bury'; t.timer = 0; c.setMode('groom');
-          setStatus('🐾 ' + c.name + ' 拉完啦！正在前爪疯狂刨猫砂埋臭臭～');
+          setStatus('🐾 ' + c.name + ' 拉完 1 坨啦！正在前爪认真刨猫砂埋起来～');
         }
       } else if (t.phase === 'bury') {
         t.timer += dt;
         const ctrl = t.item.litterCtrl;
         if (ctrl) {
           if (Math.random() < dt * 7.5) ctrl.emitSandBurst();
-          if (t.timer > 1.0 && ctrl.state === 'pooped') {
+          if (t.timer > 1.0 && !t.clumpBuried) {
+            t.clumpBuried = true;
             ctrl.state = 'buried';
-            ctrl.activateAllClumps(true);
+            if (ctrl.buryClump && typeof t.clumpIdx === 'number' && t.clumpIdx >= 0) {
+              ctrl.buryClump(t.clumpIdx);
+            }
           }
         }
         if (t.timer >= 2.3) {
           if (ctrl) {
             ctrl.state = 'buried';
-            ctrl.activateAllClumps(true);
-            ctrl.dirtyBadge.visible = true;
+            if (!t.clumpBuried && ctrl.buryClump && typeof t.clumpIdx === 'number' && t.clumpIdx >= 0) {
+              t.clumpBuried = true;
+              ctrl.buryClump(t.clumpIdx);
+            }
+            ctrl.dirtyBadge.visible = ctrl.getRemainingCount() > 0;
           }
+          if (c.state) {
+            c.state.toilet = Math.max(0, (c.state.toilet || 0) - 85);
+          }
+          const totalClumps = ctrl ? ctrl.getRemainingCount() : 1;
+          setStatus('💩 ' + c.name + ' 上完厕所埋好 1 坨猫砂啦（盆内现有 ' + totalClumps + '/3 坨），可随时点「🧹 铲屎」清理～');
           const near = hpa.findNearestWalkable(t.ix, t.iz, 6);
           t.exitX = near ? near.x : t.ix - 0.8;
           t.exitZ = near ? near.z : t.iz + 0.8;
@@ -1944,17 +2247,27 @@
     }
   }
 
-  // v10.2.1: 自主游离生活 AI（每只猫独立状态机：散步/跳跃/睡觉/舔毛/拉屎/玩耍/抓柱/抓板/调皮抓床沙发键盘 + 10~30s 随机时长与发呆间隔）
+  // v10.4: 性格驱动自主生活 AI + 馋度/时间驱动自动干饭引擎
   const catAutoState = new Map(); // cat -> { cooldown, activeKind, activeTimer, activeDur }
+  const wantEatAfterJump = new Set();
   let moodBubbleTimer = 7.5;
+  let foodWaveActive = false;
+  let foodServeTimer = 2.5;
+  let hungerInterruptCheckTimer = 0.8;
 
   function rand10to30() {
     return 10 + Math.random() * 20;
   }
 
+  function randIdleForCat(c) {
+    const prof = getCatProf(c);
+    const scale = (prof && typeof prof.idleScale === 'number') ? prof.idleScale : 1.0;
+    return rand10to30() * scale; // 麻薯 idleScale=0.5 => 静止不动少一半 (5~15s)
+  }
+
   function scheduleNextAutoIdle(c) {
     catAutoState.set(c, {
-      cooldown: rand10to30(),
+      cooldown: randIdleForCat(c),
       activeKind: 'idle',
       activeTimer: 0,
       activeDur: 0
@@ -1966,21 +2279,43 @@
     const statics = (room && room.staticObstacles) || [];
     for (let i = 0; i < statics.length; i++) {
       const o = statics[i];
-      const nm = (o && o.name) ? String(o.name) : '';
+      const nm = (o && (o.name || o.id)) ? String(o.name || o.id) : '';
       if (/床|沙发|书桌|电脑桌|工作台|小窝|猫窝|软垫|脚凳|懒人/.test(nm)) {
         const isSofa = /沙发/.test(nm);
-        const isDesk = /书桌|电脑桌|工作台/.test(nm);
+        const isDesk = /书桌|电脑桌|工作台/.test(nm) && !/柜/.test(nm);
         const label = isDesk ? (nm + '键盘') : nm;
         const cx = (typeof o.x === 'number') ? o.x : ((o.minX + o.maxX) * 0.5);
         const cz = (typeof o.z === 'number') ? o.z : ((o.minZ + o.maxZ) * 0.5);
         const hx = (typeof o.minX === 'number' && typeof o.maxX === 'number') ? (o.maxX - o.minX) * 0.5 : (o.r || 0.9);
         const hz = (typeof o.minZ === 'number' && typeof o.maxZ === 'number') ? (o.maxZ - o.minZ) * 0.5 : (o.r || 0.9);
-        out.push({
-          name: label,
-          cx, cz, hx, hz,
-          scratchStyle: isSofa ? 'post' : 'flat',
-          isFurnitureTarget: true
-        });
+        const surfaceY = (typeof o.maxY === 'number' && o.maxY > 0.2) ? o.maxY : ((typeof o.topY === 'number' && o.topY > 0.2) ? o.topY : (isDesk ? 1.85 : 0.95));
+        if (Array.isArray(o.scratchSpots) && o.scratchSpots.length) {
+          for (let si = 0; si < o.scratchSpots.length; si++) {
+            const sp = o.scratchSpots[si];
+            out.push({
+              name: sp.name || label,
+              cx: sp.x, cz: sp.z, hx: 0.45, hz: 0.45,
+              surfaceY: (typeof sp.y === 'number') ? sp.y : surfaceY,
+              exactSpot: true,
+              isDeskSpot: true,
+              scratchStyle: 'flat',
+              isFurnitureTarget: true
+            });
+          }
+        } else {
+          const sx = (typeof o.scratchX === 'number') ? o.scratchX : cx;
+          const sz = (typeof o.scratchZ === 'number') ? o.scratchZ : cz;
+          const sy = (typeof o.scratchY === 'number') ? o.scratchY : surfaceY;
+          const isLowFlat = isDesk || sy < 0.25;
+          out.push({
+            name: label,
+            cx: sx, cz: sz, hx, hz, surfaceY: sy,
+            exactSpot: (typeof o.scratchX === 'number'),
+            isDeskSpot: isDesk,
+            scratchStyle: isLowFlat ? 'flat' : 'post',
+            isFurnitureTarget: true
+          });
+        }
       }
     }
     if (decor && decor.items) {
@@ -2010,7 +2345,7 @@
     if (!targets.length) return false;
     const furn = forcedTarget || targets[Math.floor(Math.random() * targets.length)];
     const sr = Math.max(0.9, (c.root.scale.x || 1.25) / 1.25);
-    const pad = 0.42 * sr;
+    const pad = 0.28 * sr;
     const candidates = [
       { x: furn.cx, z: furn.cz + furn.hz + pad },
       { x: furn.cx, z: furn.cz - furn.hz - pad },
@@ -2056,12 +2391,162 @@
   function tryAutonomousJump(c) {
     const targets = findScratchableFurnitureTargets();
     if (!targets.length || !hpa || !hpa.samplePerchAt) return false;
+    const prof = getCatProf(c);
+    const maxDist = (prof && prof.key === 'mashu') ? 6.2 : 4.4;
     const t = targets[Math.floor(Math.random() * targets.length)];
     const perch = hpa.samplePerchAt(t.cx, t.cz);
-    if (!perch || !perch.ok) return false;
+    if (!perch || typeof perch.y !== 'number') return false;
     const d = Math.hypot(t.cx - c.root.position.x, t.cz - c.root.position.z);
-    if (d > 4.2) return false;
-    return startCatJump(c, t.cx, perch.y, t.cz, 'up');
+    if (d > maxDist) return false;
+    const ok = startCatJump(c, t.cx, perch.y, t.cz, 'up');
+    if (ok && prof && prof.key === 'mashu') {
+      // 麻薯在高台停留时间也减半，更爱跳上跳下
+      const pInfo = perchedCats.get(c);
+      if (pInfo) pInfo.timer *= 0.5;
+    }
+    return ok;
+  }
+
+  function hasFreeFullFoodBowl() {
+    const bowls = findCandidateItems(['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05);
+    for (let i = 0; i < bowls.length; i++) {
+      if (getUsedSlotsForItem(bowls[i], null).size < getSlotCapacity()) return true;
+    }
+    return false;
+  }
+
+  function isCatRoaming(c) {
+    if (catTasks.has(c) || (holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) return false;
+    const m = c.state ? c.state.mode : 'idle';
+    return m === 'idle' || m === 'walk';
+  }
+
+  // v10.4: 馋度驱动 & 倒粮时间驱动自动干饭引擎
+  function updateCravingAndAutoEat(dt) {
+    if (isDecorMode || isScoopMode || window._qaPauseAutoLife) return;
+
+    // 1) 刚从高台跳下且准备干饭的猫立刻去吃
+    if (wantEatAfterJump.size) {
+      wantEatAfterJump.forEach((c) => {
+        if (!activeJumps.has(c) && !perchedCats.has(c) && !(holdState.lifted && holdState.cat === c)) {
+          wantEatAfterJump.delete(c);
+          if (hasFreeFullFoodBowl()) {
+            const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
+            if (res.ok) showCatBubble(c, 'hungry', 2.4);
+          }
+        }
+      });
+    }
+
+    // 2) 很饿（馋度 >= 50，即饱腹度低于一半）时，主动打断当前睡觉/抓家具/玩耍/舔毛去干饭！
+    hungerInterruptCheckTimer -= dt;
+    if (hungerInterruptCheckTimer <= 0) {
+      hungerInterruptCheckTimer = 1.0;
+      if (hasFreeFullFoodBowl()) {
+        const hungryCats = cats
+          .filter((c) => {
+            if (!c.state || (c.state.craving || 0) < 50) return false;
+            if (holdState.lifted && holdState.cat === c) return false;
+            if (activeJumps.has(c)) return false;
+            const t = catTasks.get(c);
+            if (t && (t.kind === 'eat' || t.kind === 'litter')) return false;
+            return true;
+          })
+          .sort((a, b) => (b.state.craving || 0) - (a.state.craving || 0));
+
+        for (let i = 0; i < hungryCats.length; i++) {
+          if (!hasFreeFullFoodBowl()) break;
+          const c = hungryCats[i];
+          const wasBusy = catTasks.has(c) || perchedCats.has(c) || (c.state && c.state.mode !== 'idle' && c.state.mode !== 'walk');
+          if (perchedCats.has(c)) {
+            const land = findJumpDownLanding(c.root.position.x, c.root.position.z);
+            clearCatTask(c);
+            if (land && startCatJump(c, land.x, hpa.sampleHeight(land.x, land.z), land.z, 'down')) {
+              wantEatAfterJump.add(c);
+              showCatBubble(c, 'hungry', 2.6);
+              setStatus('🐟 ' + c.name + ' 馋度达到 ' + Math.round(c.state.craving) + '%，从高处跳下来奔向猫粮盆啦～');
+              break;
+            }
+          }
+          clearCatTask(c);
+          wanderPaths.delete(c);
+          const st = catAutoState.get(c);
+          if (st) { st.activeKind = 'idle'; st.activeTimer = 0; }
+          const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
+          if (res.ok) {
+            showCatBubble(c, 'hungry', 2.6);
+            if (wasBusy) {
+              setStatus('🐟 ' + c.name + ' 太饿啦（馋度 ' + Math.round(c.state.craving) + '%），停下手头的事跑去干饭！');
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    // 3) 时间驱动：只要盆里有粮有空位，且四只猫不是都饱着，就抽取最饿的游离猫猫（发呆/散步）过来吃！
+    foodServeTimer -= dt;
+    if (foodServeTimer <= 0) {
+      foodServeTimer = foodWaveActive ? 2.6 : 4.2;
+      if (!hasFreeFullFoodBowl()) {
+        const anyFullBowl = findCandidateItems(['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05);
+        if (!anyFullBowl.length) foodWaveActive = false;
+        return;
+      }
+      const anyNotFull = cats.some((c) => c.state && (c.state.craving || 0) >= 12);
+      if (!anyNotFull) {
+        foodWaveActive = false;
+        return;
+      }
+      const roamers = cats
+        .filter((c) => isCatRoaming(c) && c.state && (c.state.craving || 0) >= (foodWaveActive ? 12 : 40))
+        .sort((a, b) => (b.state.craving || 0) - (a.state.craving || 0));
+
+      if (roamers.length > 0) {
+        const pick = roamers[0];
+        clearCatTask(pick);
+        wanderPaths.delete(pick);
+        const st = catAutoState.get(pick);
+        if (st) { st.activeKind = 'idle'; st.activeTimer = 0; }
+        const res = assignBestFacilityTask(pick, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
+        if (res.ok) {
+          showCatBubble(pick, 'yummy', 2.4);
+          setStatus('🍚 闻到粮香啦！最馋的游离小猫「' + pick.name + '」（馋度 ' + Math.round(pick.state.craving) + '%）主动走去干饭～');
+        }
+      }
+    }
+
+    // 4) v10.6 想上厕所度驱动：游离猫 >= 65 主动去猫砂盆；>= 82 急着打断当前行为去上厕所（每次只产 1 坨）
+    const usableBox = findCandidateItems(['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3);
+    if (usableBox.length) {
+      const needToiletCats = cats
+        .filter((c) => {
+          if (!c.state) return false;
+          const tv = c.state.toilet || 0;
+          if (tv < 65) return false;
+          if (holdState.lifted && holdState.cat === c) return false;
+          if (activeJumps.has(c)) return false;
+          const t = catTasks.get(c);
+          if (t && (t.kind === 'litter' || t.kind === 'eat')) return false;
+          // 65~81 仅游离猫主动去；>= 82 憋不住直接打断当前活动去如厕
+          if (tv < 82 && !isCatRoaming(c)) return false;
+          return true;
+        })
+        .sort((a, b) => (b.state.toilet || 0) - (a.state.toilet || 0));
+
+      if (needToiletCats.length) {
+        const tc = needToiletCats[0];
+        if (!perchedCats.has(tc)) {
+          clearCatTask(tc);
+          wanderPaths.delete(tc);
+          const resT = assignBestFacilityTask(tc, 'litter', ['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3, false);
+          if (resT.ok) {
+            showCatBubble(tc, 'curious', 2.4);
+            setStatus('🚽 ' + tc.name + ' 想上厕所度达到 ' + Math.round(tc.state.toilet) + '%，小跑去猫砂盆解决一下～');
+          }
+        }
+      }
+    }
   }
 
   function updateAutoCatLife(dt) {
@@ -2073,12 +2558,13 @@
       const idlePick = cats[Math.floor(Math.random() * cats.length)];
       if (idlePick && !catBubbles.has(idlePick) && !(holdState.lifted && holdState.cat === idlePick)) {
         const m = idlePick.state ? idlePick.state.mood : 65;
+        const cr = idlePick.state ? (idlePick.state.craving || 0) : 30;
         const fullBowl = decor.findFoodBowl(true);
         const bowlEmpty = !fullBowl || !fullBowl.foodCtrl || fullBowl.foodCtrl.foodLevel <= 0.05;
-        if (m < 40 || (decor.hasDirtyLitter && decor.hasDirtyLitter())) {
-          showCatBubble(idlePick, 'sad', 2.8);
-        } else if (m < 60 || bowlEmpty) {
+        if (cr >= 50 || (bowlEmpty && cr >= 38)) {
           showCatBubble(idlePick, 'hungry', 2.8);
+        } else if (m < 40 || (decor.hasDirtyLitter && decor.hasDirtyLitter())) {
+          showCatBubble(idlePick, 'sad', 2.8);
         } else if (m >= 80) {
           showCatBubble(idlePick, Math.random() < 0.45 ? 'melt' : 'happy', 2.5);
         } else {
@@ -2093,9 +2579,10 @@
       const c = cats[i];
       if (catTasks.has(c) || (holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) continue;
 
+      const prof = getCatProf(c);
       let st = catAutoState.get(c);
       if (!st) {
-        st = { cooldown: 4.0 + i * 3.2 + Math.random() * 6.0, activeKind: 'idle', activeTimer: 0, activeDur: 0 };
+        st = { cooldown: (prof.key === 'mashu' ? (1.0 + Math.random() * 1.5) : (3.5 + i * 2.8 + Math.random() * 5.0) * (prof.idleScale || 1.0)), activeKind: 'idle', activeTimer: 0, activeDur: 0 };
         catAutoState.set(c, st);
       }
 
@@ -2105,7 +2592,7 @@
         if (st.activeTimer >= st.activeDur) {
           st.activeKind = 'idle';
           st.activeTimer = 0;
-          st.cooldown = rand10to30();
+          st.cooldown = randIdleForCat(c);
           wanderPaths.delete(c);
           if (c.state) c.state.externalWalk = false;
           c.setMode('idle');
@@ -2113,61 +2600,170 @@
         continue;
       }
 
-      // 发呆间隔（10~30s 随机，期间轻轻摇尾巴或开心问号尾）
+      // 发呆间隔（按性格缩放：麻薯减半为 5~15s）
       st.cooldown -= dt;
       if (st.cooldown > 0) continue;
 
-      const r = Math.random();
-      // 没有猫抓板时，非常爱抓床/沙发/键盘；摆了猫抓板后抓家具概率大幅下降（约从 25% 降至 4%）
-      const furnProb = hasScratchBoard ? 0.04 : 0.25;
-      const playProb = hasScratchBoard ? 0.26 : 0.16;
-
-      if (r < furnProb) {
-        if (!assignFurnitureScratchTask(c)) {
-          st.cooldown = rand10to30();
+      // coco (ISFP · 乖乖安静)：一半时间都在沙发、床、猫窝或桌上乖乖揣手手！
+      if (prof.key === 'coco' && Math.random() < 0.50) {
+        let okLoaf = false;
+        // 优先收集房间内所有沙发、床、书桌/茶几/桌面、猫窝
+        const loafSpots = [];
+        const statics = (room && room.staticObstacles) || [];
+        for (let si = 0; si < statics.length; si++) {
+          const o = statics[si];
+          const nm = (o && (o.name || o.id)) ? String(o.name || o.id) : '';
+          if (/床|沙发|书桌|电脑桌|工作台|茶几|小桌|餐桌|小窝|猫窝|软垫/.test(nm)) {
+            const cx = (typeof o.x === 'number') ? o.x : ((o.minX + o.maxX) * 0.5);
+            const cz = (typeof o.z === 'number') ? o.z : ((o.minZ + o.maxZ) * 0.5);
+            const perch = (hpa && hpa.samplePerchAt) ? hpa.samplePerchAt(cx, cz) : null;
+            if (perch && typeof perch.y === 'number') {
+              loafSpots.push({ kind: 'perch', name: nm, x: cx, y: perch.y, z: cz });
+            }
+          }
         }
-      } else if (r < furnProb + playProb) {
+        // 其次也把装修摆放的猫窝、沙发、书桌加入候选
+        if (decor && decor.items) {
+          for (let di = 0; di < decor.items.length; di++) {
+            const it = decor.items[di];
+            if (!it || !it.meta) continue;
+            if (it.type === 'cat_bed' || it.type === 'sofa_walnut' || it.type === 'sofa_cream' || it.type === 'pastel_desk') {
+              loafSpots.push({ kind: 'decor', item: it, name: it.meta.name || '软窝' });
+            }
+          }
+        }
+        if (loafSpots.length) {
+          const pick = loafSpots[Math.floor(Math.random() * loafSpots.length)];
+          if (pick.kind === 'decor') {
+            if (pick.item.type === 'pastel_desk') {
+              const pDesk = (hpa && hpa.samplePerchAt) ? hpa.samplePerchAt(pick.item.group.position.x, pick.item.group.position.z) : null;
+              const ty = (pDesk && typeof pDesk.y === 'number') ? pDesk.y : 0.76;
+              okLoaf = startCatJump(c, pick.item.group.position.x, ty, pick.item.group.position.z, 'up', {
+                bypassHeightCheck: true,
+                onLand: () => {
+                  c.setMode('loaf');
+                  perchedCats.set(c, { x: pick.item.group.position.x, y: ty - 0.008, z: pick.item.group.position.z, timer: 22 + Math.random() * 18 });
+                  setStatus('🍞 coco 跳上「' + pick.name + '」，乖乖揣手手打盹中～');
+                }
+              });
+            } else {
+              const res = assignBestFacilityTask(c, 'sleep', [pick.item.type], null, false);
+              okLoaf = !!(res && res.ok);
+            }
+          } else {
+            const dSpot = Math.hypot(pick.x - c.root.position.x, pick.z - c.root.position.z);
+            if (dSpot <= 6.8) {
+              okLoaf = startCatJump(c, pick.x, pick.y, pick.z, 'up', {
+                bypassHeightCheck: true,
+                onLand: () => {
+                  c.setMode('loaf');
+                  perchedCats.set(c, { x: pick.x, y: pick.y - 0.008, z: pick.z, timer: 22 + Math.random() * 18 });
+                  setStatus('🍞 coco 跳上「' + pick.name + '」，乖乖揣手手发呆中～');
+                }
+              });
+            }
+          }
+        }
+        if (!okLoaf) {
+          // 兜底：若目标过远或被占，直接尝试猫窝/沙发或原地乖乖揣手手
+          const res = assignBestFacilityTask(c, 'sleep', ['cat_bed', 'sofa_walnut', 'sofa_cream'], null, false);
+          if (!res || !res.ok) {
+            st.activeKind = 'loaf';
+            st.activeTimer = 0;
+            st.activeDur = 20 + Math.random() * 16;
+            c.setMode('loaf', { duration: st.activeDur });
+          }
+        }
+        continue;
+      }
+
+      // 奶油 (ISTP · 到处抓抓)：保证 50% 的所有自主行为都是抓东西（优先抓沙发/床/键盘与抓板/猫爬架，互为兜底）
+      if (prof.key === 'naiyou' && Math.random() < 0.50) {
+        const toyTypes = hasScratchBoard ? ['scratch_board', 'cat_tree', 'scratch_ball'] : ['cat_tree', 'scratch_ball'];
+        const pickFurnFirst = Math.random() < (hasScratchBoard ? 0.55 : 0.72);
+        let ok = false;
+        if (pickFurnFirst) {
+          ok = assignFurnitureScratchTask(c);
+          if (!ok) ok = assignBestFacilityTask(c, 'play', toyTypes, null, false).ok;
+        } else {
+          ok = assignBestFacilityTask(c, 'play', toyTypes, null, false).ok;
+          if (!ok) ok = assignFurnitureScratchTask(c);
+        }
+        if (!ok) st.cooldown = randIdleForCat(c);
+        continue;
+      }
+
+      // 按四只猫各自性格动态加权：
+      // - 奶油 (ISTP): 上方已保底 50% 抓东西
+      // - 麻薯 (ENTP): 跳上跳下概率翻倍 (jumpMult = 2.0)，发呆缩短至 0.25×
+      // - coco (ISFP): 窝在猫窝/沙发/床上舔毛休息权重 2.35×
+      // - 七七 (INFJ): 黏人主动跑向镜头蹭蹭权重 2.2×
+      const wFurnScratch = (hasScratchBoard ? 0.04 : 0.24) * (prof.scratchMult || 1.0);
+      const wPlayToy     = (hasScratchBoard ? 0.24 : 0.14) * (prof.scratchMult || 1.0);
+      const wWalk        = 0.15 * (prof.key === 'mashu' ? 1.25 : 1.0);
+      const wCozySpot    = 0.13 * (prof.cozyGroomMult || 1.0);
+      const wGroom       = 0.11 * (prof.cozyGroomMult || 1.0);
+      const wEat         = (c.state && (c.state.craving || 0) >= 35) ? 0.16 : 0.04;
+      const wLitter      = 0.07;
+      const wJump        = 0.11 * (prof.jumpMult || 1.0);
+      const wLoaf        = 0.10; // 所有猫猫都有的普通揣手手事件（coco 上方另有 50% 专属高频优先）
+      const wClingy      = (prof.key === 'qiqi') ? 0.14 : 0.02;
+
+      const totalW = wFurnScratch + wPlayToy + wWalk + wCozySpot + wGroom + wLoaf + wEat + wLitter + wJump + wClingy;
+      let r = Math.random() * totalW;
+
+      if ((r -= wFurnScratch) < 0) {
+        if (!assignFurnitureScratchTask(c)) st.cooldown = randIdleForCat(c);
+      } else if ((r -= wPlayToy) < 0) {
         const toyTypes = hasScratchBoard ? ['scratch_board', 'cat_tree', 'scratch_ball'] : ['cat_tree', 'scratch_ball'];
         const res = assignBestFacilityTask(c, 'play', toyTypes, null, false);
-        if (!res.ok) st.cooldown = rand10to30();
-      } else if (r < furnProb + playProb + 0.15) {
-        // 散步 10~26s
+        if (!res.ok) st.cooldown = randIdleForCat(c);
+      } else if ((r -= wWalk) < 0) {
         st.activeKind = 'walk';
         st.activeTimer = 0;
-        st.activeDur = 10 + Math.random() * 16;
+        st.activeDur = 10 + Math.random() * 14;
         c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
-      } else if (r < furnProb + playProb + 0.28) {
-        // 睡觉 10~30s
-        const res = assignBestFacilityTask(c, 'sleep', ['cat_bed'], null, false);
+      } else if ((r -= wCozySpot) < 0) {
+        // coco 偏爱窝在猫窝、沙发或床上舔毛/打盹
+        const cozyTypes = (prof.key === 'coco') ? ['cat_bed', 'sofa_walnut', 'sofa_cream'] : ['cat_bed'];
+        const res = assignBestFacilityTask(c, 'sleep', cozyTypes, null, false);
         if (!res.ok) {
-          st.activeKind = 'sleep';
+          st.activeKind = (prof.key === 'coco') ? 'groom' : 'sleep';
           st.activeTimer = 0;
           st.activeDur = rand10to30();
-          c.setMode('sleep', { duration: st.activeDur });
+          c.setMode(st.activeKind, { duration: st.activeDur });
         }
-      } else if (r < furnProb + playProb + 0.40) {
-        // 舔毛 10~30s
+      } else if ((r -= wGroom) < 0) {
         st.activeKind = 'groom';
         st.activeTimer = 0;
         st.activeDur = rand10to30();
         c.setMode('groom', { duration: st.activeDur });
-      } else if (r < furnProb + playProb + 0.50) {
-        // 干饭
+      } else if ((r -= wLoaf) < 0) {
+        // 普通揣手手事件：所有猫猫偶尔也会在原地或跳上软窝/沙发乖乖揣手手
+        st.activeKind = 'loaf';
+        st.activeTimer = 0;
+        st.activeDur = 14 + Math.random() * 14;
+        c.setMode('loaf', { duration: st.activeDur });
+      } else if ((r -= wEat) < 0) {
         const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
-        if (!res.ok) st.cooldown = rand10to30();
-      } else if (r < furnProb + playProb + 0.57) {
-        // 拉屎
-        const res = assignBestFacilityTask(c, 'litter', ['litter_box'], (b) => b.litterCtrl && b.litterCtrl.state === 'clean', false);
-        if (!res.ok) st.cooldown = rand10to30();
+        if (!res.ok) st.cooldown = randIdleForCat(c);
+      } else if ((r -= wLitter) < 0) {
+        const res = assignBestFacilityTask(c, 'litter', ['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3, false);
+        if (!res.ok) st.cooldown = randIdleForCat(c);
+      } else if ((r -= wClingy) < 0) {
+        st.activeKind = 'walk';
+        st.activeTimer = 0;
+        st.activeDur = 8;
+        c.setMode('call', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+        showCatBubble(c, 'happy', 2.4);
       } else {
-        // 跳跃上台面
         if (!tryAutonomousJump(c)) {
           st.activeKind = 'walk';
           st.activeTimer = 0;
-          st.activeDur = 10 + Math.random() * 12;
+          st.activeDur = 9 + Math.random() * 10;
           c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
         } else {
-          st.cooldown = rand10to30();
+          st.cooldown = randIdleForCat(c);
         }
       }
     }
@@ -2180,6 +2776,17 @@
   function triggerAction(action) {
     if (isDecorMode) setDecorMode(false);
     if (action !== 'scoop') exitScoopMode(false);
+    if (action !== 'pet') exitPetMode(false);
+
+    if (action === 'pet') {
+      if (isPetMode) {
+        exitPetMode(true);
+        setStatus('已退出抚摸模式');
+      } else {
+        enterPetMode();
+      }
+      return;
+    }
 
     if (action === 'pour_food') {
       setActiveBtn('pour_food');
@@ -2193,13 +2800,27 @@
         const bx = bowl.group.position.x, bz = bowl.group.position.z;
         const sr = Math.max(1.0, (qiqi.root.scale.x || 1.25) / 1.25);
         const vd = getOpenCornerDir(); glideCameraTo(clampCamPos(new THREE.Vector3(bx + vd.x * 2.9 * sr, 1.9 * sr, bz + vd.z * 2.9 * sr)), new THREE.Vector3(bx, 0.25, bz), 0.65);
-        const targets = getActiveCats();
-        let assigned = 0;
-        targets.forEach((c) => {
-          const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, true);
-          if (res.ok) assigned++;
-        });
-        setStatus('🥣 倒满猫粮啦（' + cnt + ' 个粮盆）！' + assigned + ' 只小猫正独享干饭，没抢到盆或到不了的冒晕表情啦～');
+        foodWaveActive = true;
+        foodServeTimer = 2.6;
+        // 时间驱动按最饿优先抽取：优先让最饿的游离猫（或馋度>=50被打断的猫）先来吃，吃完由计时器顺次叫下一只！
+        const sorted = getActiveCats()
+          .filter((c) => c.state && (c.state.craving || 0) >= 10 && !(holdState.lifted && holdState.cat === c) && !activeJumps.has(c))
+          .sort((a, b) => (b.state.craving || 0) - (a.state.craving || 0));
+        const picked = [];
+        for (let i = 0; i < sorted.length && picked.length < cnt; i++) {
+          const c = sorted[i];
+          if (!isCatRoaming(c) && (c.state.craving || 0) < 50) continue;
+          clearCatTask(c);
+          wanderPaths.delete(c);
+          const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
+          if (res.ok) {
+            picked.push(c.name);
+            showCatBubble(c, 'yummy', 2.5);
+          }
+        }
+        setStatus(picked.length
+          ? '🥣 倒满猫粮啦！最饿的「' + picked.join('、') + '」率先跑来干饭，其余游离小猫将按馋度排队来吃～'
+          : '🥣 已倒满 ' + cnt + ' 个猫粮盆，等小猫肚子馋了就会自己来吃啦～');
       }
       return;
     }
@@ -2319,7 +2940,7 @@
     const who = getTargetLabel();
     const map = {
       groom: '👅 ' + who + ' 正在认真舔爪洗脸',
-      pet: '🖐️ 摸摸 ' + who + ' 的小脑袋，发出咕噜咕噜声～',
+      loaf: '🍞 ' + who + ' 把两只小前爪收进胸口，乖乖揣手手啦～',
       walk: '🐾 ' + who + ' 正在「' + (room.name || '小屋') + '」自由散步～'
     };
     if (map[action]) setStatus(map[action]);
@@ -2331,21 +2952,131 @@
     });
   });
 
-  const moodEmojiEl = document.getElementById('mood-emoji');
-  const moodLabelEl = document.getElementById('mood-label');
-  const moodValEl   = document.getElementById('mood-val');
-  const moodFillEl  = document.getElementById('mood-fill');
+  const moodAvatarEl    = document.getElementById('mood-avatar');
+  const moodMbtiEl      = document.getElementById('mood-mbti');
+  const moodTraitEl     = document.getElementById('mood-trait');
+  const moodEmojiEl     = document.getElementById('mood-emoji');
+  const moodLabelEl     = document.getElementById('mood-label');
+  const moodValEl       = document.getElementById('mood-val');
+  const moodFillEl      = document.getElementById('mood-fill');
+  const cravingEmojiEl  = document.getElementById('craving-emoji');
+  const cravingValEl    = document.getElementById('craving-val');
+  const cravingFillEl   = document.getElementById('craving-fill');
+  const toiletEmojiEl   = document.getElementById('toilet-emoji');
+  const toiletValEl     = document.getElementById('toilet-val');
+  const toiletFillEl    = document.getElementById('toilet-fill');
+  const personalityPanel= document.getElementById('personality-panel');
+  const personalityList = document.getElementById('personality-list');
+  const btnPpClose      = document.getElementById('btn-pp-close');
+  let isPersonalityOpen = false;
   let _lastHudKey = '';
+  let _lastPanelKey = '';
+
+  function setPersonalityPanelOpen(open) {
+    isPersonalityOpen = !!open;
+    if (personalityPanel) personalityPanel.classList.toggle('hidden', !isPersonalityOpen);
+    if (moodHudEl) moodHudEl.classList.toggle('expanded', isPersonalityOpen);
+    if (isPersonalityOpen) { _lastPanelKey = ''; updatePersonalityPanel(); }
+  }
+
+  if (moodHudEl) {
+    moodHudEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setPersonalityPanelOpen(!isPersonalityOpen);
+    });
+  }
+  if (btnPpClose) {
+    btnPpClose.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setPersonalityPanelOpen(false);
+    });
+  }
+
+  function updatePersonalityPanel() {
+    if (!isPersonalityOpen || !personalityList || !window.CatPersonality) return;
+    const parts = [];
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      const m = Math.round(c.state.mood);
+      const cr = Math.round(c.state.craving || 0);
+      const tl = Math.round(c.state.toilet || 0);
+      const act = window.CatPersonality.getActivityLabel(c, catTasks.get(c), perchedCats.has(c), activeJumps.has(c), holdState.lifted && holdState.cat === c);
+      parts.push(c.name + ':' + m + ':' + cr + ':' + tl + ':' + act + ':' + (hudCat === c ? 1 : 0));
+    }
+    const pKey = parts.join('|');
+    if (pKey === _lastPanelKey) return;
+    _lastPanelKey = pKey;
+
+    personalityList.innerHTML = cats.map((c) => {
+      const prof = window.CatPersonality.getProfile(c);
+      const m = Math.round(c.state.mood);
+      const crInfo = window.CatPersonality.getCravingInfo(c.state.craving);
+      const tlInfo = window.CatPersonality.getToiletInfo ? window.CatPersonality.getToiletInfo(c.state.toilet) : { value: Math.round(c.state.toilet || 0), emoji: '🚽' };
+      const act = window.CatPersonality.getActivityLabel(c, catTasks.get(c), perchedCats.has(c), activeJumps.has(c), holdState.lifted && holdState.cat === c);
+      const selCls = (hudCat === c) ? ' selected' : '';
+      return '<div class="pp-card' + selCls + '" data-cat-key="' + prof.key + '">' +
+        '<img class="pp-avatar" src="' + prof.avatar + '" alt="' + prof.name + '" style="border-color:' + prof.accent + '" />' +
+        '<div class="pp-body">' +
+          '<div class="pp-top">' +
+            '<span class="pp-name">' + prof.name + '</span>' +
+            '<span class="mbti-badge">' + prof.mbti + '</span>' +
+            '<span class="trait-tag">' + prof.trait + '</span>' +
+            '<span class="pp-act">' + act + '</span>' +
+          '</div>' +
+          '<div class="pp-desc">' + prof.desc + '</div>' +
+          '<div class="pp-bars">' +
+            '<div class="stat-mini-row"><span class="stat-ico">' + (m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥹') + '</span><span class="stat-k">心情</span><div class="mood-track"><div class="mood-fill" style="width:' + m + '%"></div></div><span class="mood-val">' + m + '</span></div>' +
+            '<div class="stat-mini-row"><span class="stat-ico">' + crInfo.emoji + '</span><span class="stat-k">馋度</span><div class="mood-track"><div class="craving-fill" style="width:' + crInfo.value + '%"></div></div><span class="mood-val">' + crInfo.value + '</span></div>' +
+            '<div class="stat-mini-row"><span class="stat-ico">' + tlInfo.emoji + '</span><span class="stat-k">如厕</span><div class="mood-track"><div class="toilet-fill" style="width:' + tlInfo.value + '%"></div></div><span class="mood-val">' + tlInfo.value + '</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    personalityList.querySelectorAll('.pp-card').forEach((card) => {
+      card.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const k = card.getAttribute('data-cat-key');
+        if (k && catByKey[k]) {
+          selectCatTarget(k);
+          _lastHudKey = '';
+          _lastPanelKey = '';
+          updateMoodHUD();
+          updatePersonalityPanel();
+        }
+      });
+    });
+  }
+
   function updateMoodHUD() {
     if (!hudCat || !moodValEl) return;
+    const prof = getCatProf(hudCat);
     const m = Math.round(hudCat.state.mood);
-    const key = hudCat.name + ':' + m;
-    if (key === _lastHudKey) return;
-    _lastHudKey = key;
-    moodValEl.textContent = String(m);
-    if (moodFillEl) moodFillEl.style.width = m + '%';
-    if (moodEmojiEl) moodEmojiEl.textContent = m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥹';
-    if (moodLabelEl) moodLabelEl.textContent = hudCat.name + ' · ' + (m >= 80 ? '超级开心' : m >= 55 ? '放松惬意' : '有点嘴馋');
+    const crInfo = (window.CatPersonality && window.CatPersonality.getCravingInfo)
+      ? window.CatPersonality.getCravingInfo(hudCat.state.craving)
+      : { value: Math.round(hudCat.state.craving || 35), emoji: '😋' };
+    const tlInfo = (window.CatPersonality && window.CatPersonality.getToiletInfo) ? window.CatPersonality.getToiletInfo(hudCat.state.toilet) : { value: Math.round(hudCat.state.toilet || 0), emoji: '🚽' };
+    const key = hudCat.name + ':' + m + ':' + crInfo.value + ':' + tlInfo.value;
+    if (key !== _lastHudKey) {
+      _lastHudKey = key;
+      if (moodAvatarEl && prof.avatar && moodAvatarEl.src !== prof.avatar) {
+        moodAvatarEl.src = prof.avatar;
+        moodAvatarEl.style.borderColor = prof.accent || '#ffd694';
+      }
+      if (moodLabelEl) moodLabelEl.textContent = hudCat.name;
+      if (moodMbtiEl) moodMbtiEl.textContent = prof.mbti || 'CAT';
+      if (moodTraitEl) moodTraitEl.textContent = prof.trait || '';
+      moodValEl.textContent = String(m);
+      if (moodFillEl) moodFillEl.style.width = m + '%';
+      if (moodEmojiEl) moodEmojiEl.textContent = m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥹';
+      if (cravingValEl) cravingValEl.textContent = String(crInfo.value);
+      if (cravingFillEl) cravingFillEl.style.width = crInfo.value + '%';
+      if (cravingEmojiEl) cravingEmojiEl.textContent = crInfo.emoji || '😋';
+      if (toiletValEl) toiletValEl.textContent = String(tlInfo.value);
+      if (toiletFillEl) toiletFillEl.style.width = tlInfo.value + '%';
+      if (toiletEmojiEl) toiletEmojiEl.textContent = tlInfo.emoji || '🚽';
+    }
+    if (isPersonalityOpen) updatePersonalityPanel();
   }
 
   window.addEventListener('resize', function () {
@@ -2495,6 +3226,7 @@
     updatePerchedAndJumps(dt);
     updateCatTasks(dt);
     updateHPAWander(dt);
+    updateCravingAndAutoEat(dt);
     updateAutoCatLife(dt);
     decor.update(dt, elapsed);
 
@@ -2522,6 +3254,8 @@
     if (colliderOn && colliderDebug && colliderDebug.sync) colliderDebug.sync();
     if (isDecorMode && decor.getSelected()) updateFloatBar();
     updateCatBubbles(dt);
+    updatePetHand(dt);
+    updateFollowCamera(dt);
     updateMoodHUD();
     }
     controls.update();
@@ -2530,6 +3264,12 @@
 
   // v9.6 QA 辅助接口
   window._getLoadProgress = function () { return curLoadProgress; };
+  window._testDeskScratch = function (catKey) {
+    const c = catByKey[catKey || 'naiyou'] || naiyou;
+    const desks = findScratchableFurnitureTargets().filter((t) => /键盘|书桌|电脑桌|工作台/.test(t.name));
+    if (!desks.length) return 'no-desk';
+    return assignFurnitureScratchTask(c, desks[0]) ? ('assigned:' + desks[0].name + '@' + desks[0].surfaceY) : 'path-fail';
+  };
   window._showCatBubble = function (catKey, type, dur) {
     const c = catByKey[catKey] || cats[0];
     showCatBubble(c, type, dur || 5.0);
@@ -2863,6 +3603,31 @@
     scratchFurniture: function (catIdx) {
       const c = cats[catIdx || 0];
       return c ? assignFurnitureScratchTask(c) : false;
+    },
+    triggerBurp: function (catIdx) {
+      const c = cats[catIdx || 0];
+      if (!c) return false;
+      window._qaPauseAutoLife = true;
+      clearCatTask(c);
+      c.setMode('burp', { duration: 1.0 });
+      showCatBubble(c, 'burp', 8.0);
+      return true;
+    },
+    startHandPet: function (catIdx) {
+      const c = cats[catIdx || 0];
+      if (!c) return false;
+      window._qaPauseAutoLife = true;
+      enterPetMode();
+      return startSingleCatHandPet(c);
+    },
+    tapCatNormal: function (catIdx) {
+      const c = cats[catIdx || 0];
+      if (!c) return false;
+      exitPetMode(false);
+      hudCat = c;
+      setPersonalityPanelOpen(true);
+      showCatBubble(c, 'peek', 6.0);
+      return true;
     }
   };
 

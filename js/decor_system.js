@@ -491,6 +491,34 @@ window.DecorSystem = (function () {
           mound.visible = false;
           poopGroup.visible = false;
         },
+        // v10.6: 一次上厕所只产生 1 坨猫砂坨坨（最多累积 3 坨）
+        activateOneClump: function (buried) {
+          mound.visible = false;
+          poopGroup.visible = false;
+          for (let i = 0; i < clumps.length; i++) {
+            const c = clumps[i];
+            if (!c.active) {
+              c.active = true;
+              c.group.visible = true;
+              c.group.position.copy(c.basePos);
+              c.group.scale.set(1, 1, 1);
+              c.poop.visible = !buried;
+              c.mound.scale.set(buried ? 1.25 : 0.7, buried ? 0.65 : 0.3, buried ? 1.15 : 0.7);
+              c.ring.visible = scoopHighlight;
+              return i;
+            }
+          }
+          return -1;
+        },
+        buryClump: function (idx) {
+          const c = clumps[idx];
+          if (!c || !c.active) return;
+          c.poop.visible = false;
+          c.mound.scale.set(1.25, 0.65, 1.15);
+        },
+        hasRoomForClump: function () {
+          return this.getRemainingCount() < clumps.length;
+        },
         getRemainingCount: function () {
           let cnt = 0;
           for (let i = 0; i < clumps.length; i++) if (clumps[i].active) cnt++;
