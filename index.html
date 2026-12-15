@@ -88,6 +88,53 @@
     <button id="btn-scoop-exit" class="scoop-exit-btn">✕ 退出</button>
   </div>
 
+    <!-- v9.9.1 墙壁 47 图相册集视角 HUD -->
+  <div id="photo-wall-hud" class="photo-wall-hud hidden">
+    <div class="pw-top-bar">
+      <div class="pw-title-wrap">
+        <span class="pw-title" id="pw-title">🖼️ 墙壁相册集（47张）</span>
+        <span class="pw-sub" id="pw-sub">轻点任意照片放大并翻转看背面字</span>
+      </div>
+      <button id="btn-pw-exit" class="pw-exit-btn">✕ 返回房间</button>
+    </div>
+    <div class="pw-bottom-bar" id="pw-bar-wall">
+      <button id="btn-pw-import-all" class="pw-btn primary">📤 导入照片(最多47张)</button>
+      <button id="btn-pw-focus-first" class="pw-btn">🔍 逐张浏览</button>
+      <button id="btn-pw-reset-flips" class="pw-btn">🔄 全部翻正面</button>
+    </div>
+    <div class="pw-bottom-bar hidden" id="pw-bar-card">
+      <button id="btn-pw-prev" class="pw-btn">‹ 上张</button>
+      <button id="btn-pw-flip" class="pw-btn primary">🔄 翻转看背面</button>
+      <button id="btn-pw-edit-note" class="pw-btn">✏️ 写背面字</button>
+      <button id="btn-pw-replace-one" class="pw-btn">🖼️ 换图</button>
+      <button id="btn-pw-overview" class="pw-btn">⊞ 全墙</button>
+      <button id="btn-pw-next" class="pw-btn">下张 ›</button>
+    </div>
+  </div>
+
+  <!-- v9.9.1 照片背面文字编辑弹窗 -->
+  <div id="photo-note-modal" class="pw-modal hidden">
+    <div class="pw-modal-card">
+      <div class="pw-modal-head">
+        <span id="pw-modal-title">✏️ 编辑照片 #01 背面文字</span>
+        <button id="btn-pw-modal-close" class="pw-modal-x">✕</button>
+      </div>
+      <label class="pw-field-label">标题（显示在正面底边与背面顶部）</label>
+      <input id="pw-input-title" class="pw-input" type="text" maxlength="20" placeholder="例如：那年秋天的海边" />
+      <label class="pw-field-label">日期</label>
+      <input id="pw-input-date" class="pw-input" type="text" maxlength="16" placeholder="例如：2026.12.14" />
+      <label class="pw-field-label">背面手写寄语（翻转照片即可看到）</label>
+      <textarea id="pw-input-note" class="pw-textarea" rows="4" maxlength="180" placeholder="写下这张照片背后的故事..."></textarea>
+      <div class="pw-modal-actions">
+        <button id="btn-pw-modal-cancel" class="pw-btn">取消</button>
+        <button id="btn-pw-modal-save" class="pw-btn primary">💾 保存到背面</button>
+      </div>
+    </div>
+  </div>
+
+  <input id="photo-wall-file-input" type="file" accept="image/*" multiple style="display:none" />
+
+
   <!-- 互动模式底栏 -->
   <div class="bottom-dock" id="play-dock">
     <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v9.8.7...</div>
@@ -169,6 +216,8 @@
   <script src="js/original_glb_splitter.js"></script>
   <script src="js/furniture_decoupler.js"></script>
   <script src="js/room_renovation.js"></script>
+  <script src="js/photo_album_data.js"></script>
+  <script src="js/photo_wall_system.js"></script>
   <script src="js/decor_system.js"></script>
   <script src="js/catalog_ui.js"></script>
   <script src="js/cat_mesh_data.js"></script>

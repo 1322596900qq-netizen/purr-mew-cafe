@@ -7,7 +7,7 @@
 window.DecorSystem = (function () {
   'use strict';
 
-  const STORAGE_PREFIX = 'cat_house_v987_layout_';
+  const STORAGE_PREFIX = 'cat_house_v1020_layout_';
 
   const CATALOG = [
     { id: 'food_bowl',    name: '双碗猫粮盆', icon: '🥣', cat: 'cat',   colType: 'box',    hx: 0.30, hz: 0.18 },
@@ -22,7 +22,8 @@ window.DecorSystem = (function () {
     { id: 'floor_lamp',   name: '暖光落地灯', icon: '💡', cat: 'light', colType: 'circle', r: 0.26 },
     { id: 'plant_fiddle', name: '复古盆绿植', icon: '🪴', cat: 'light', colType: 'circle', r: 0.32 },
     { id: 'pastel_desk',  name: '紫粉电脑桌', icon: '💻', cat: 'furn',  colType: 'box',    hx: 0.66, hz: 0.36 },
-    { id: 'neon_cat_lamp',name: '猫耳紫氛灯', icon: '💜', cat: 'light', colType: 'circle', r: 0.26 }
+    { id: 'neon_cat_lamp',name: '猫耳紫氛灯', icon: '💜', cat: 'light', colType: 'circle', r: 0.26 },
+    { id: 'photo_wall',   name: '47图相册墙', icon: '🖼️', cat: 'furn',  colType: 'box',    hx: 1.15, hz: 0.08, wallMounted: true }
   ];
 
   const DEFAULT_LAYOUT = [
@@ -709,7 +710,15 @@ window.DecorSystem = (function () {
       g.add(decMesh);
     }
 
-    return { group: g, extraLight, litterCtrl, foodCtrl, toyCtrl };
+    let photoWallCtrl = null;
+    if (type === 'photo_wall' && window.PhotoWallSystem) {
+      const pwBuilt = window.PhotoWallSystem.createPhotoWallMesh(1.0);
+      g.add(pwBuilt.group);
+      photoWallCtrl = pwBuilt.photoWallCtrl;
+      if (pwBuilt.extraLight) extraLight = pwBuilt.extraLight;
+    }
+
+    return { group: g, extraLight, litterCtrl, foodCtrl, toyCtrl, photoWallCtrl };
   }
 
   function createSelectionRing() {
@@ -870,6 +879,90 @@ window.DecorSystem = (function () {
       return Math.round(v / GRID_STEP) * GRID_STEP;
     }
 
+
+    // v10.2.0: 六大房间真实 3D 墙面毫米级贴墙标定（紧贴墙体 0.01m 间隙，零悬空）
+    const ROOM_WALL_SPECS = {
+      bruno: {
+        wallX: { axis: 'x', fixed: 14.64, rotY: -Math.PI * 0.5, min: -9.5, max: 9.8 },
+        wallZ: { axis: 'z', fixed: -14.03, rotY: 0, min: -9.5, max: 9.5 },
+        wallY: 10.10,
+        wallScale: 2.12,
+        defaultPos: { x: 14.64, y: 10.10, z: 5.20, rotY: -Math.PI * 0.5 }
+      },
+      at: {
+        wallZ: { axis: 'z', fixed: -16.46, rotY: 0, min: -8.5, max: 10.2 },
+        wallX: { axis: 'x', fixed: -13.38, rotY: Math.PI * 0.5, min: -11.0, max: 11.0 },
+        wallY: 5.25,
+        wallScale: 2.65,
+        defaultPos: { x: 6.02, y: 5.25, z: -16.46, rotY: 0 }
+      },
+      gpt6: {
+        wallX: { axis: 'x', fixed: -10.29, rotY: Math.PI * 0.5, min: -7.0, max: 10.2 },
+        wallZ: { axis: 'z', fixed: -9.54, rotY: 0, min: -7.5, max: 10.2 },
+        wallY: 6.65,
+        wallScale: 2.15,
+        defaultPos: { x: -10.29, y: 6.65, z: 6.45, rotY: Math.PI * 0.5 }
+      },
+      apt_living: {
+        wallX: { axis: 'x', fixed: -9.70, rotY: Math.PI * 0.5, min: -5.8, max: 5.2 },
+        wallZ: { axis: 'z', fixed: -7.50, rotY: 0, min: -7.0, max: 7.0 },
+        wallY: 5.28,
+        wallScale: 1.42,
+        defaultPos: { x: -9.70, y: 5.28, z: 2.65, rotY: Math.PI * 0.5 }
+      },
+      apt_kitchen: {
+        wallZ: { axis: 'z', fixed: -4.18, rotY: 0, min: -3.5, max: 4.5 },
+        wallX: { axis: 'x', fixed: -6.25, rotY: Math.PI * 0.5, min: -3.2, max: 3.2 },
+        wallY: 5.65,
+        wallScale: 1.32,
+        defaultPos: { x: 1.85, y: 5.65, z: -4.18, rotY: 0 }
+      },
+      sooah: {
+        wallZ: { axis: 'z', fixed: -7.29, rotY: 0, min: -5.2, max: 5.2 },
+        wallX: { axis: 'x', fixed: -6.99, rotY: Math.PI * 0.5, min: -5.2, max: 5.2 },
+        wallY: 4.65,
+        wallScale: 1.66,
+        defaultPos: { x: -2.15, y: 4.65, z: -7.29, rotY: 0 }
+      }
+    };
+
+    function getBackWalls(meta) {
+      const spec = ROOM_WALL_SPECS[currentRoomId];
+      if (spec) return spec;
+      const b = (room && room.bounds) || { minX: -4, maxX: 4, minZ: -4, maxZ: 4 };
+      const cam = (room && room.camPortrait) || { x: 20, y: 15, z: 20 };
+      const halfSpan = Math.min(((meta && meta.hx) || 1.15) * currentDecorScale * 0.85, Math.max(0.8, (b.maxX - b.minX) * 0.32));
+      const inset = 0.02;
+      const wallY = Math.max(3.6, 2.4 * currentDecorScale);
+      const wallZ = cam.z >= 0
+        ? { axis: 'z', fixed: b.minZ + inset, rotY: 0, min: b.minX + halfSpan, max: b.maxX - halfSpan }
+        : { axis: 'z', fixed: b.maxZ - inset, rotY: Math.PI, min: b.minX + halfSpan, max: b.maxX - halfSpan };
+      const wallX = cam.x >= 0
+        ? { axis: 'x', fixed: b.minX + inset, rotY: Math.PI * 0.5, min: b.minZ + halfSpan, max: b.maxZ - halfSpan }
+        : { axis: 'x', fixed: b.maxX - inset, rotY: -Math.PI * 0.5, min: b.minZ + halfSpan, max: b.maxZ - halfSpan };
+      return { wallZ, wallX, wallY, wallScale: currentDecorScale * 0.86 };
+    }
+
+    function snapToWall(wx, wz, meta, preferRotY) {
+      const { wallZ, wallX, wallY } = getBackWalls(meta);
+      let useXWall = false;
+      if (typeof preferRotY === 'number' && !isNaN(preferRotY)) {
+        const dZ = Math.abs(Math.atan2(Math.sin(preferRotY - wallZ.rotY), Math.cos(preferRotY - wallZ.rotY)));
+        const dX = Math.abs(Math.atan2(Math.sin(preferRotY - wallX.rotY), Math.cos(preferRotY - wallX.rotY)));
+        useXWall = dX < dZ;
+      } else {
+        const distZ = Math.abs(wz - wallZ.fixed);
+        const distX = Math.abs(wx - wallX.fixed);
+        useXWall = distX < distZ;
+      }
+      if (useXWall) {
+        const cz = THREE.MathUtils.clamp(snapGrid(wz), Math.min(wallX.min, wallX.max), Math.max(wallX.min, wallX.max));
+        return { x: wallX.fixed, y: wallY, z: cz, rotY: wallX.rotY };
+      }
+      const cx = THREE.MathUtils.clamp(snapGrid(wx), Math.min(wallZ.min, wallZ.max), Math.max(wallZ.min, wallZ.max));
+      return { x: cx, y: wallY, z: wallZ.fixed, rotY: wallZ.rotY };
+    }
+
     function isPlacementValid(wx, wz, meta, rotY, ignoreUid) {
       const b = room && room.bounds;
       const pad = 0.25;
@@ -957,6 +1050,7 @@ window.DecorSystem = (function () {
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         const m = it.meta;
+        if (m && m.wallMounted) continue;
         const x = it.group.position.x;
         const z = it.group.position.z;
         if (m.colType === 'box') {
@@ -978,7 +1072,7 @@ window.DecorSystem = (function () {
       if (hpa) {
         const decorOnly = room.obstacles.slice((room.staticObstacles || []).length);
         hpa.updateDynamicObstacles(decorOnly, 0.24 * (currentDecorScale / 1.25));
-        if (hpa.setDynamicPerchMeshes) hpa.setDynamicPerchMeshes(getPickableMeshes());
+        if (hpa.setDynamicPerchMeshes) hpa.setDynamicPerchMeshes(getPickableMeshes().filter((m) => !m.userData.photoWallCtrl));
       }
     }
 
@@ -991,16 +1085,34 @@ window.DecorSystem = (function () {
     function addItem(type, x, z, rotY, skipUndo, exactPos) {
       if (!skipUndo) pushUndo();
       const meta = getMeta(type);
-      const built = createItemMesh(type, currentDecorScale);
-      let gx = x, gz = z;
-      if (!exactPos) {
-        const free = findNearestFreeCell(x, z, meta, rotY || 0);
-        gx = free.x;
-        gz = free.z;
+      const wallSpec = meta.wallMounted ? getBackWalls(meta) : null;
+      const effScale = (meta.wallMounted && wallSpec && wallSpec.wallScale) ? wallSpec.wallScale : currentDecorScale;
+      const built = createItemMesh(type, effScale);
+      let gx = x, gz = z, gy = 0, finalRotY = rotY || 0;
+      if (meta.wallMounted) {
+        if (exactPos && wallSpec && wallSpec.defaultPos && Math.abs(x - wallSpec.defaultPos.x) < 0.05 && Math.abs(z - wallSpec.defaultPos.z) < 0.05) {
+          gx = wallSpec.defaultPos.x;
+          gy = wallSpec.defaultPos.y;
+          gz = wallSpec.defaultPos.z;
+          finalRotY = wallSpec.defaultPos.rotY;
+        } else {
+          const wpos = snapToWall(x, z, meta, typeof rotY === 'number' ? rotY : undefined);
+          gx = wpos.x;
+          gy = wpos.y;
+          gz = wpos.z;
+          finalRotY = wpos.rotY;
+        }
+      } else {
+        if (!exactPos) {
+          const free = findNearestFreeCell(x, z, meta, rotY || 0);
+          gx = free.x;
+          gz = free.z;
+        }
+        gy = hpa ? Math.max(0, hpa.sampleHeight(gx, gz) - 0.004) : 0;
       }
-      const gy = hpa ? Math.max(0, hpa.sampleHeight(gx, gz) - 0.004) : 0;
       built.group.position.set(gx, gy, gz);
-      built.group.rotation.y = rotY || 0;
+      built.group.rotation.y = finalRotY;
+      built.group.updateMatrixWorld(true);
       const uid = nextUid++;
       built.group.userData.decorUid = uid;
       built.group.traverse((ch) => { ch.userData.decorUid = uid; });
@@ -1014,7 +1126,8 @@ window.DecorSystem = (function () {
         extraLight: built.extraLight,
         litterCtrl: built.litterCtrl,
         foodCtrl: built.foodCtrl,
-        toyCtrl: built.toyCtrl
+        toyCtrl: built.toyCtrl,
+        photoWallCtrl: built.photoWallCtrl || null
       };
       items.push(rec);
       syncObstacles();
@@ -1039,6 +1152,16 @@ window.DecorSystem = (function () {
 
     function moveSelectedTo(wx, wz) {
       if (!selectedItem) return false;
+      if (selectedItem.meta.wallMounted) {
+        const wpos = snapToWall(wx, wz, selectedItem.meta);
+        selectionRing.setValid(true);
+        selectedItem.group.position.set(wpos.x, wpos.y, wpos.z);
+        selectedItem.group.rotation.y = wpos.rotY;
+        selectedItem.group.updateMatrixWorld(true);
+        selectionRing.group.position.set(wpos.x, 0.02, wpos.z);
+        selectionRing.group.rotation.y = wpos.rotY;
+        return true;
+      }
       const pad = 0.35;
       const sx = THREE.MathUtils.clamp(snapGrid(wx), room.bounds.minX + pad, room.bounds.maxX - pad);
       const sz = THREE.MathUtils.clamp(snapGrid(wz), room.bounds.minZ + pad, room.bounds.maxZ - pad);
@@ -1068,6 +1191,24 @@ window.DecorSystem = (function () {
     function rotateSelected(deltaRad) {
       if (!selectedItem) return;
       pushUndo();
+      if (selectedItem.meta.wallMounted) {
+        const { wallZ, wallX, wallY } = getBackWalls(selectedItem.meta);
+        const onZ = Math.abs(Math.atan2(Math.sin(selectedItem.group.rotation.y - wallZ.rotY), Math.cos(selectedItem.group.rotation.y - wallZ.rotY))) < 0.35;
+        if (onZ) {
+          const cz = THREE.MathUtils.clamp(selectedItem.group.position.z, Math.min(wallX.min, wallX.max), Math.max(wallX.min, wallX.max));
+          selectedItem.group.position.set(wallX.fixed, wallY, cz);
+          selectedItem.group.rotation.y = wallX.rotY;
+        } else {
+          const cx = THREE.MathUtils.clamp(selectedItem.group.position.x, Math.min(wallZ.min, wallZ.max), Math.max(wallZ.min, wallZ.max));
+          selectedItem.group.position.set(cx, wallY, wallZ.fixed);
+          selectedItem.group.rotation.y = wallZ.rotY;
+        }
+        selectedItem.group.updateMatrixWorld(true);
+        selectionRing.group.position.set(selectedItem.group.position.x, 0.02, selectedItem.group.position.z);
+        selectionRing.group.rotation.y = selectedItem.group.rotation.y;
+        saveToStorage();
+        return;
+      }
       selectedItem.group.rotation.y += (deltaRad || Math.PI / 4);
       selectedItem.group.updateMatrixWorld(true);
       selectionRing.group.rotation.y = selectedItem.group.rotation.y;
@@ -1080,6 +1221,7 @@ window.DecorSystem = (function () {
       pushUndo();
       const idx = items.indexOf(selectedItem);
       if (idx >= 0) items.splice(idx, 1);
+      if (selectedItem.photoWallCtrl && selectedItem.photoWallCtrl.dispose) selectedItem.photoWallCtrl.dispose();
       itemsGroup.remove(selectedItem.group);
       selectItem(null);
       syncObstacles();
@@ -1089,7 +1231,7 @@ window.DecorSystem = (function () {
     function clearAllItems(skipUndo) {
       if (!skipUndo) pushUndo();
       selectItem(null);
-      while (items.length) { const it = items.pop(); itemsGroup.remove(it.group); }
+      while (items.length) { const it = items.pop(); if (it.photoWallCtrl && it.photoWallCtrl.dispose) it.photoWallCtrl.dispose(); itemsGroup.remove(it.group); }
       syncObstacles();
       saveToStorage();
     }
@@ -1108,6 +1250,7 @@ window.DecorSystem = (function () {
     function loadLayout(list) {
       while (items.length) {
         const it = items.pop();
+        if (it.photoWallCtrl && it.photoWallCtrl.dispose) it.photoWallCtrl.dispose();
         itemsGroup.remove(it.group);
       }
       selectItem(null);
@@ -1223,11 +1366,28 @@ window.DecorSystem = (function () {
       };
     }
 
+
+    function findPhotoWall() {
+      return items.find((it) => it.type === 'photo_wall' && it.photoWallCtrl) || null;
+    }
+
+    function getPhotoWallHitMeshes() {
+      const out = [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].photoWallCtrl && items[i].photoWallCtrl.hitMeshes) {
+          const hm = items[i].photoWallCtrl.hitMeshes;
+          for (let j = 0; j < hm.length; j++) out.push(hm[j]);
+        }
+      }
+      return out;
+    }
+
     function update(dt, elapsed) {
       for (let i = 0; i < items.length; i++) {
         if (items[i].litterCtrl) items[i].litterCtrl.update(dt, elapsed);
         if (items[i].foodCtrl)   items[i].foodCtrl.update(dt, elapsed);
-        if (items[i].toyCtrl)    items[i].toyCtrl.update(dt, elapsed);
+        if (items[i].toyCtrl)       items[i].toyCtrl.update(dt, elapsed);
+        if (items[i].photoWallCtrl) items[i].photoWallCtrl.update(dt, elapsed);
       }
     }
 
@@ -1240,13 +1400,26 @@ window.DecorSystem = (function () {
       currentDecorScale = decorScale || Number((baseCatS * 0.88).toFixed(2));
       undoStack.length = 0;
       let layout = currentDefaultLayout;
+      let hasSaved = false;
       try {
         const raw = localStorage.getItem(STORAGE_PREFIX + currentRoomId);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) layout = parsed;
+          if (Array.isArray(parsed)) { layout = parsed; hasSaved = true; }
         }
       } catch (e) {}
+      if (!hasSaved && Array.isArray(layout) && !layout.some((d) => d && d.type === 'photo_wall')) {
+        const spec = ROOM_WALL_SPECS[currentRoomId];
+        if (spec && spec.defaultPos) {
+          layout = layout.concat([{
+            type: 'photo_wall',
+            x: spec.defaultPos.x,
+            z: spec.defaultPos.z,
+            rotY: spec.defaultPos.rotY,
+            exact: true
+          }]);
+        }
+      }
       loadLayout(layout);
       if (gridGroup.visible) rebuildFloorGrid();
     }
@@ -1287,6 +1460,8 @@ window.DecorSystem = (function () {
       hasDirtyLitter,
       pickItemByMesh,
       getPickableMeshes,
+      findPhotoWall,
+      getPhotoWallHitMeshes,
       getSelectedScreenPos,
       pushUndo,
       update

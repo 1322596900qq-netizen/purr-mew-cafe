@@ -1,0 +1,603 @@
+/**
+ * 47 张挂墙互动相册集 3D 系统（PhotoWallSystem）
+ * - 胡桃木外框 + 亚麻软木底板 + 顶部黄铜画廊射灯 + 6 排挂绳 + 47 张独立可翻转 3D 拍立得照片卡
+ * - 点击任意照片卡：平滑前移抬起并 180° 3D 翻转，展现背面复古明信片手写文字
+ * - 支持全墙视角 / 单张特写视角相机坐标自动计算（完美适配手机竖屏 390x844 与桌面横屏）
+ */
+window.PhotoWallSystem = (function () {
+  'use strict';
+
+  const TOTAL_PHOTOS = 47;
+  const BOARD_W = 2.36;
+  const BOARD_H = 1.66;
+  const BOARD_D = 0.044;
+  const CARD_W = 0.236;
+  const CARD_H = 0.228;
+  const CARD_T = 0.008;
+  const STEP_X = 0.274;
+  const STEP_Y = 0.248;
+
+  const activeControllers = new Set();
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function renderFrontCanvas(photo, loadedImg) {
+    const c = document.createElement('canvas');
+    c.width = 320;
+    c.height = 310;
+    const ctx = c.getContext('2d');
+
+    // 温暖拍立得纸边
+    ctx.fillStyle = '#fcf9f3';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // 照片内框区域
+    const px = 16, py = 16, pw = c.width - 32, ph = c.height - 68;
+    ctx.save();
+    drawRoundedRect(ctx, px, py, pw, ph, 4);
+    ctx.clip();
+
+    if (loadedImg && loadedImg.width > 0) {
+      // cover 居中裁剪填充
+      const iw = loadedImg.naturalWidth || loadedImg.width;
+      const ih = loadedImg.naturalHeight || loadedImg.height;
+      const scale = Math.max(pw / iw, ph / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(loadedImg, px + (pw - dw) * 0.5, py + (ph - dh) * 0.5, dw, dh);
+    } else {
+      // 高颜值温柔渐变占位插画
+      const pal = (photo && photo.palette) || ['#f6d5c4', '#e8a88a', '#7c4d3a'];
+      const grad = ctx.createLinearGradient(px, py, px + pw, py + ph);
+      grad.addColorStop(0, pal[0]);
+      grad.addColorStop(1, pal[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(px, py, pw, ph);
+
+      // 柔和太阳/山丘/猫爪剪影装饰
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.beginPath();
+      ctx.arc(px + pw * 0.72, py + ph * 0.30, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(px, py + ph);
+      ctx.quadraticCurveTo(px + pw * 0.28, py + ph * 0.56, px + pw * 0.60, py + ph * 0.80);
+      ctx.quadraticCurveTo(px + pw * 0.82, py + ph * 0.62, px + pw, py + ph * 0.86);
+      ctx.lineTo(px + pw, py + ph);
+      ctx.closePath();
+      ctx.fill();
+
+      // 编号水印
+      const num = String((photo ? photo.index : 0) + 1).padStart(2, '0');
+      ctx.fillStyle = pal[2];
+      ctx.globalAlpha = 0.72;
+      ctx.font = 'bold 42px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('#' + num, px + pw * 0.5, py + ph * 0.48);
+      ctx.globalAlpha = 0.62;
+      ctx.font = '600 16px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('点此翻转 / 可导入照片', px + pw * 0.5, py + ph * 0.70);
+      ctx.globalAlpha = 1.0;
+    }
+    ctx.restore();
+
+    // 照片框极细内阴影边
+    ctx.strokeStyle = 'rgba(60,40,25,0.12)';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, px, py, pw, ph, 4);
+    ctx.stroke();
+
+    // 底部拍立得手写标题与序号
+    const idxNum = String((photo ? photo.index : 0) + 1).padStart(2, '0');
+    const title = (photo && photo.title) || ('回忆 #' + idxNum);
+    ctx.fillStyle = '#4a3a2e';
+    ctx.font = '600 18px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title.slice(0, 12), 18, c.height - 26);
+
+    ctx.fillStyle = '#a08c7a';
+    ctx.font = '600 15px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(idxNum + '/47', c.width - 18, c.height - 26);
+
+    return c;
+  }
+
+  function wrapLines(ctx, text, maxWidth, maxLines) {
+    const paragraphs = String(text || '').split(/\r?\n/);
+    const lines = [];
+    for (let p = 0; p < paragraphs.length; p++) {
+      const para = paragraphs[p];
+      if (!para) { lines.push(''); continue; }
+      let cur = '';
+      for (let i = 0; i < para.length; i++) {
+        const ch = para[i];
+        const test = cur + ch;
+        if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
+          lines.push(cur);
+          cur = ch;
+          if (lines.length >= maxLines) return lines;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+      if (lines.length >= maxLines) return lines.slice(0, maxLines);
+    }
+    return lines.slice(0, maxLines);
+  }
+
+  function renderBackCanvas(photo) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 496;
+    const ctx = c.getContext('2d');
+
+    // 复古暖米色相纸背面
+    ctx.fillStyle = '#f8f1e3';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // 外框复古细线
+    ctx.strokeStyle = 'rgba(138, 108, 78, 0.28)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(18, 18, c.width - 36, c.height - 36);
+
+    // 顶部邮戳与日期
+    const idxNum = String((photo ? photo.index : 0) + 1).padStart(2, '0');
+    const title = (photo && photo.title) || ('回忆 #' + idxNum);
+    const date = (photo && photo.date) || '2026';
+
+    ctx.fillStyle = '#7c583c';
+    ctx.font = 'bold 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(title.slice(0, 14), 38, 38);
+
+    // 右上角复古编号章
+    ctx.save();
+    ctx.strokeStyle = 'rgba(182, 92, 68, 0.65)';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, c.width - 134, 34, 96, 42, 8);
+    ctx.stroke();
+    ctx.fillStyle = '#b65c44';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('#' + idxNum + '/47', c.width - 86, 56);
+    ctx.restore();
+
+    ctx.fillStyle = '#9c836c';
+    ctx.font = '600 18px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(date, 38, 74);
+
+    // 横向信纸暗线
+    ctx.strokeStyle = 'rgba(154, 128, 100, 0.22)';
+    ctx.lineWidth = 2;
+    const lineStartY = 122;
+    const lineGap = 42;
+    for (let r = 0; r < 8; r++) {
+      const ly = lineStartY + r * lineGap;
+      ctx.beginPath();
+      ctx.moveTo(36, ly);
+      ctx.lineTo(c.width - 36, ly);
+      ctx.stroke();
+    }
+
+    // 背面手写正文
+    const noteText = (photo && photo.note) || '这张照片背后还没有写字，点击「写背面字」写下当时的心情吧～';
+    ctx.fillStyle = '#3b2c22';
+    ctx.font = '500 24px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const lines = wrapLines(ctx, noteText, c.width - 78, 7);
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], 40, lineStartY + i * lineGap + 30);
+    }
+
+    // 底部温馨小印记
+    ctx.fillStyle = 'rgba(140, 112, 86, 0.72)';
+    ctx.font = '500 17px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('🐾 轻点翻回正面', c.width - 36, c.height - 32);
+
+    return c;
+  }
+
+  function makeCanvasTexture(canvas) {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createCorkTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#d9c4a3';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1800; i++) {
+      const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const y = (Math.sin(i * 78.233) * 43758.5453) % 1;
+      const rx = Math.abs(x) * 256;
+      const ry = Math.abs(y) * 256;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(130,96,62,0.12)' : 'rgba(255,248,232,0.16)';
+      ctx.fillRect(rx, ry, 3, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 2);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createPhotoWallMesh(itemScale) {
+    const group = new THREE.Group();
+    group.scale.setScalar(itemScale || 1.25);
+
+    const walnutMat = new THREE.MeshStandardMaterial({ color: 0x4b2e1b, roughness: 0.52, metalness: 0.06 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9ad5b, roughness: 0.30, metalness: 0.78 });
+    const corkMat = new THREE.MeshStandardMaterial({ map: createCorkTexture(), roughness: 0.92 });
+    const twineMat = new THREE.MeshStandardMaterial({ color: 0x9b7a55, roughness: 0.9 });
+    const paperBodyMat = new THREE.MeshStandardMaterial({ color: 0xf7f0e4, roughness: 0.82 });
+
+    // 1. 软木亚麻背板
+    const backBoard = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, BOARD_D), corkMat);
+    backBoard.position.set(0, 0, BOARD_D * 0.5);
+    backBoard.receiveShadow = true;
+    backBoard.userData.isPhotoWallBoard = true;
+    group.add(backBoard);
+
+    // 2. 四周胡桃木实木画框
+    const ft = 0.062;
+    const fd = 0.072;
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + ft * 2, ft, fd), walnutMat);
+    topBar.position.set(0, BOARD_H * 0.5 + ft * 0.5, fd * 0.5);
+    const botBar = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + ft * 2, ft, fd), walnutMat);
+    botBar.position.set(0, -BOARD_H * 0.5 - ft * 0.5, fd * 0.5);
+    const leftBar = new THREE.Mesh(new THREE.BoxGeometry(ft, BOARD_H, fd), walnutMat);
+    leftBar.position.set(-BOARD_W * 0.5 - ft * 0.5, 0, fd * 0.5);
+    const rightBar = new THREE.Mesh(new THREE.BoxGeometry(ft, BOARD_H, fd), walnutMat);
+    rightBar.position.set(BOARD_W * 0.5 + ft * 0.5, 0, fd * 0.5);
+    [topBar, botBar, leftBar, rightBar].forEach((m) => {
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.userData.isPhotoWallBoard = true;
+      group.add(m);
+    });
+
+    // 3. 顶部黄铜画廊暖光射灯条
+    const lampArmL = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.028, 0.16), brassMat);
+    lampArmL.position.set(-0.62, BOARD_H * 0.5 + ft + 0.02, 0.10);
+    const lampArmR = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.028, 0.16), brassMat);
+    lampArmR.position.set(0.62, BOARD_H * 0.5 + ft + 0.02, 0.10);
+    const lampTube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.56, 12), brassMat);
+    lampTube.rotation.z = Math.PI * 0.5;
+    lampTube.position.set(0, BOARD_H * 0.5 + ft + 0.02, 0.18);
+    const lampGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xfff2d2,
+      emissive: 0xffcc72,
+      emissiveIntensity: 0.72,
+      roughness: 0.35
+    });
+    const lampGlow = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.014, 0.026), lampGlowMat);
+    lampGlow.position.set(0, BOARD_H * 0.5 + ft - 0.002, 0.18);
+    const galleryLight = new THREE.PointLight(0xffdfb0, 0.55, 5.2, 1.8);
+    galleryLight.position.set(0, BOARD_H * 0.5 - 0.06, 0.42);
+    group.add(lampArmL, lampArmR, lampTube, lampGlow, galleryLight);
+
+    // 4. 6 排横向麻绳挂线
+    const startY = ((6 - 1) * STEP_Y) * 0.5;
+    for (let r = 0; r < 6; r++) {
+      const ry = startY - r * STEP_Y + CARD_H * 0.44;
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, BOARD_W - 0.06, 6), twineMat);
+      wire.rotation.z = Math.PI * 0.5;
+      wire.position.set(0, ry, BOARD_D + 0.006);
+      group.add(wire);
+    }
+
+    // 5. 47 张独立可翻转 3D 拍立得照片卡（前5排×8张 + 第6排居中7张 = 47张）
+    const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
+    const bodyGeo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_T);
+    const clipGeo = new THREE.BoxGeometry(0.026, 0.036, 0.016);
+    const photos = window.PhotoAlbumData ? window.PhotoAlbumData.getPhotosSync() : [];
+    const cards = [];
+    const cardHitMeshes = [];
+
+    let idx = 0;
+    for (let row = 0; row < 6; row++) {
+      const colsInRow = (row === 5) ? 7 : 8;
+      const rowStartX = -((colsInRow - 1) * STEP_X) * 0.5;
+      const cy = startY - row * STEP_Y;
+
+      for (let col = 0; col < colsInRow && idx < TOTAL_PHOTOS; col++, idx++) {
+        const cx = rowStartX + col * STEP_X;
+        const photo = photos[idx] || { index: idx, title: '回忆 #' + String(idx + 1).padStart(2, '0'), note: '' };
+        const restTilt = (((idx * 7) % 5) - 2) * 0.012;
+
+        const pivot = new THREE.Group();
+        pivot.position.set(cx, cy, BOARD_D + 0.016);
+        pivot.rotation.z = restTilt;
+
+        // 顶部小金夹子（挂在底板上不随照片翻转）
+        const clip = new THREE.Mesh(clipGeo, brassMat);
+        clip.position.set(cx, cy + CARD_H * 0.48, BOARD_D + 0.018);
+        group.add(clip);
+
+        const frontTex = makeCanvasTexture(renderFrontCanvas(photo, null));
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: frontTex,
+          roughness: 0.62,
+          metalness: 0.02
+        });
+        const frontMesh = new THREE.Mesh(cardGeo, frontMat);
+        frontMesh.position.z = CARD_T * 0.5 + 0.0012;
+
+        const backMat = new THREE.MeshStandardMaterial({
+          color: 0xf8f1e3,
+          roughness: 0.78,
+          metalness: 0.0
+        });
+        const backMesh = new THREE.Mesh(cardGeo, backMat);
+        backMesh.position.z = -(CARD_T * 0.5 + 0.0012);
+        backMesh.rotation.y = Math.PI;
+
+        const bodyMesh = new THREE.Mesh(bodyGeo, paperBodyMat);
+        pivot.add(bodyMesh, frontMesh, backMesh);
+        group.add(pivot);
+
+        const cardRec = {
+          index: idx,
+          pivot,
+          frontMesh,
+          backMesh,
+          frontMat,
+          backMat,
+          backRendered: false,
+          restX: cx,
+          restY: cy,
+          restZ: BOARD_D + 0.016,
+          restTilt,
+          flipTarget: 0,
+          flipAngle: 0,
+          isFocused: false
+        };
+        cards.push(cardRec);
+
+        [bodyMesh, frontMesh, backMesh].forEach((m) => {
+          m.userData.isPhotoCard = true;
+          m.userData.photoIndex = idx;
+          cardHitMeshes.push(m);
+        });
+      }
+    }
+
+    function ensureBackTexture(cardRec) {
+      if (!cardRec || cardRec.backRendered) return;
+      const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(cardRec.index) : null;
+      const tex = makeCanvasTexture(renderBackCanvas(photo));
+      if (cardRec.backMat.map) cardRec.backMat.map.dispose();
+      cardRec.backMat.map = tex;
+      cardRec.backMat.color.setHex(0xffffff);
+      cardRec.backMat.needsUpdate = true;
+      cardRec.backRendered = true;
+    }
+
+    function refreshCard(photoIndex) {
+      const cardRec = cards[photoIndex];
+      if (!cardRec) return;
+      const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(photoIndex) : null;
+      if (!photo) return;
+
+      // 更新背面（若已渲染或正处于背面则立即刷新）
+      if (cardRec.backRendered || cardRec.flipTarget > 0.5) {
+        const bTex = makeCanvasTexture(renderBackCanvas(photo));
+        if (cardRec.backMat.map) cardRec.backMat.map.dispose();
+        cardRec.backMat.map = bTex;
+        cardRec.backMat.color.setHex(0xffffff);
+        cardRec.backMat.needsUpdate = true;
+        cardRec.backRendered = true;
+      }
+
+      // 更新正面照片
+      if (photo.src) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          const fTex = makeCanvasTexture(renderFrontCanvas(photo, img));
+          if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
+          cardRec.frontMat.map = fTex;
+          cardRec.frontMat.needsUpdate = true;
+        };
+        img.onerror = function () {
+          const fTex = makeCanvasTexture(renderFrontCanvas(photo, null));
+          if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
+          cardRec.frontMat.map = fTex;
+          cardRec.frontMat.needsUpdate = true;
+        };
+        img.src = photo.src;
+      } else {
+        const fTex = makeCanvasTexture(renderFrontCanvas(photo, null));
+        if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
+        cardRec.frontMat.map = fTex;
+        cardRec.frontMat.needsUpdate = true;
+      }
+    }
+
+    function refreshAll() {
+      for (let i = 0; i < cards.length; i++) refreshCard(i);
+    }
+
+    function setCardFlipped(photoIndex, flipped) {
+      const c = cards[photoIndex];
+      if (!c) return false;
+      if (flipped) ensureBackTexture(c);
+      c.flipTarget = flipped ? Math.PI : 0;
+      return flipped;
+    }
+
+    function toggleCardFlip(photoIndex) {
+      const c = cards[photoIndex];
+      if (!c) return false;
+      const next = c.flipTarget < Math.PI * 0.5;
+      return setCardFlipped(photoIndex, next);
+    }
+
+    function isCardFlipped(photoIndex) {
+      const c = cards[photoIndex];
+      return !!(c && c.flipTarget >= Math.PI * 0.5);
+    }
+
+    function setFocusedCard(photoIndex) {
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].isFocused = (i === photoIndex);
+      }
+    }
+
+    function resetAllFlips() {
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].flipTarget = 0;
+        cards[i].isFocused = false;
+      }
+    }
+
+    function getWallCameraView(cameraFovDeg, aspect) {
+      group.updateMatrixWorld(true);
+      const center = new THREE.Vector3(0, 0, BOARD_D + 0.04).applyMatrix4(group.matrixWorld);
+      const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion())).normalize();
+      const ws = new THREE.Vector3();
+      group.getWorldScale(ws);
+      const worldW = (BOARD_W + 0.24) * ws.x;
+      const worldH = (BOARD_H + 0.28) * ws.y;
+      const vFovRad = THREE.MathUtils.degToRad(cameraFovDeg || 38);
+      const hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * (aspect || 0.5));
+      const distV = (worldH * 0.5) / Math.tan(vFovRad * 0.5);
+      const distH = (worldW * 0.5) / Math.tan(hFovRad * 0.5);
+      // 手机竖屏略留边距，保证顶部/底部 HUD 不挡照片
+      const dist = Math.max(distV, distH) * 1.04;
+      return {
+        camPos: center.clone().addScaledVector(normal, dist),
+        targetPos: center
+      };
+    }
+
+    function getCardCameraView(photoIndex, cameraFovDeg, aspect) {
+      const c = cards[photoIndex];
+      if (!c) return getWallCameraView(cameraFovDeg, aspect);
+      group.updateMatrixWorld(true);
+      const localPos = new THREE.Vector3(c.restX, c.restY, c.restZ + 0.16);
+      const center = localPos.applyMatrix4(group.matrixWorld);
+      const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion())).normalize();
+      const ws = new THREE.Vector3();
+      group.getWorldScale(ws);
+      const worldW = CARD_W * 1.38 * ws.x;
+      const worldH = CARD_H * 1.48 * ws.y;
+      const vFovRad = THREE.MathUtils.degToRad(cameraFovDeg || 38);
+      const hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * (aspect || 0.5));
+      const distV = (worldH * 0.5) / Math.tan(vFovRad * 0.5);
+      const distH = (worldW * 0.5) / Math.tan(hFovRad * 0.5);
+      const dist = Math.max(distV, distH) * 1.24;
+      return {
+        camPos: center.clone().addScaledVector(normal, dist),
+        targetPos: center
+      };
+    }
+
+    function update(dt) {
+      const lerpK = Math.min(1, (dt || 0.016) * 10.5);
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        c.flipAngle += (c.flipTarget - c.flipAngle) * lerpK;
+        if (Math.abs(c.flipTarget - c.flipAngle) < 0.002) c.flipAngle = c.flipTarget;
+        c.pivot.rotation.y = c.flipAngle;
+
+        // 翻转中段平滑前移，彻底避免和木板穿模；聚焦或背面态略微抬出放大
+        const midArc = Math.sin(Math.min(Math.PI, Math.max(0, c.flipAngle))) * 0.14;
+        const focusLift = c.isFocused ? 0.155 : (c.flipTarget > 0.5 ? 0.085 : 0);
+        const targetZ = c.restZ + Math.max(midArc, focusLift);
+        c.pivot.position.z += (targetZ - c.pivot.position.z) * lerpK;
+
+        const targetScale = c.isFocused ? 1.28 : (c.flipTarget > 0.5 ? 1.10 : 1.0);
+        const curS = c.pivot.scale.x + (targetScale - c.pivot.scale.x) * lerpK;
+        c.pivot.scale.setScalar(curS);
+
+        const targetTilt = (c.isFocused || c.flipTarget > 0.5) ? 0 : c.restTilt;
+        c.pivot.rotation.z += (targetTilt - c.pivot.rotation.z) * lerpK;
+      }
+    }
+
+    const ctrl = {
+      group,
+      cards,
+      cardHitMeshes,
+      toggleCardFlip,
+      setCardFlipped,
+      isCardFlipped,
+      setFocusedCard,
+      resetAllFlips,
+      refreshCard,
+      refreshAll,
+      getWallCameraView,
+      getCardCameraView,
+      update,
+      dispose: function () {
+        activeControllers.delete(ctrl);
+      }
+    };
+
+    cardHitMeshes.forEach((m) => { m.userData.photoWallCtrl = ctrl; });
+    backBoard.userData.photoWallCtrl = ctrl;
+    [topBar, botBar, leftBar, rightBar].forEach((m) => { m.userData.photoWallCtrl = ctrl; });
+    group.userData.photoWallCtrl = ctrl;
+
+    activeControllers.add(ctrl);
+
+    // 异步从 IndexedDB 载入用户已导入的照片与背面文字
+    if (window.PhotoAlbumData && window.PhotoAlbumData.loadAll) {
+      window.PhotoAlbumData.loadAll().then(function () {
+        refreshAll();
+      });
+    }
+
+    return {
+      group,
+      extraLight: { light: galleryLight, shadeMat: lampGlowMat },
+      photoWallCtrl: ctrl
+    };
+  }
+
+  function refreshAllInstances(photoIndex) {
+    activeControllers.forEach((ctrl) => {
+      if (typeof photoIndex === 'number') ctrl.refreshCard(photoIndex);
+      else ctrl.refreshAll();
+    });
+  }
+
+  return {
+    TOTAL_PHOTOS,
+    BOARD_W,
+    BOARD_H,
+    createPhotoWallMesh,
+    refreshAllInstances
+  };
+})();
+

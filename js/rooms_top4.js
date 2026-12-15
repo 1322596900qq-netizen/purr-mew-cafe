@@ -187,14 +187,9 @@ window.Top4Rooms = (function () {
       gColor: '#ffdd66', gStrength: 0.9,
       bColor: '#8866ff', bStrength: 1.0
     });
-    const boardMat = window.RoomManager.createBakedLightMapMaterial({
-      day: window.RoomManager.loadDataTexture(pack.tex.boardDay, false),
-      night: window.RoomManager.loadDataTexture(pack.tex.boardNight, false)
-    });
-    const frameMat = window.RoomManager.createBakedLightMapMaterial({
-      day: window.RoomManager.loadDataTexture(pack.tex.frameDay, false),
-      night: window.RoomManager.loadDataTexture(pack.tex.frameNight, false)
-    });
+    // v10.2.0: 已物理删除第三方照片贴图 (boardDay/boardNight/frameDay/frameNight)，改用纯色占位材质避免加载 undefined
+    const boardMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+    const frameMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
     const winMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
     const orbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const tvTex = window.RoomManager.createDynamicScreenTex('AT × Cat Bedroom', '🐾 暖木互动猫咪卧室', '#1a1a2e', '#e94560');
@@ -235,6 +230,90 @@ window.Top4Rooms = (function () {
 
     // 直接从电竞椅 3D 网格计算真实世界包围盒
     const chairBox = new THREE.Box3().setFromObject(chairG.scene);
+
+    // v9.9.1: 彻底移除 AT 房间自带的第三方真人照片相框（书架3个 + 红墙照片板及挂绳/拍立得）
+    const AT_REMOVE_PHOTO_NAMES = new Set(['frame', 'dispItem', 'rope', 'home', 'desktop', 'music', 'smartphone', 'tv']);
+    let dispBox = null;
+    group.updateMatrixWorld(true);
+    group.traverse((o) => {
+      if (o && o.name && AT_REMOVE_PHOTO_NAMES.has(o.name)) {
+        if (o.name === 'dispItem' && o.isMesh) dispBox = new THREE.Box3().setFromObject(o);
+        o.visible = false;
+      }
+    });
+    // v9.9.1: 同步剔除 roomFurniture 中粘在红墙上的黑色照片画框板（保留后面的纯红墙面）
+    if (dispBox) {
+      const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+      const xMin = dispBox.min.x - 0.55, xMax = dispBox.max.x + 0.55;
+      const yMin = dispBox.min.y - 0.45, yMax = dispBox.max.y + 0.45;
+      const zWallCut = dispBox.min.z - 0.04;
+      const zFrontMax = dispBox.max.z + 0.35;
+      group.traverse((o) => {
+        if (!o.isMesh || o.name !== 'roomFurniture' || !o.geometry || !o.geometry.attributes.position) return;
+        const g = o.geometry;
+        const pos = g.attributes.position;
+        const matW = o.matrixWorld;
+        if (g.index) {
+          const idxArr = g.index.array;
+          const keep = [];
+          for (let i = 0; i < idxArr.length; i += 3) {
+            v0.fromBufferAttribute(pos, idxArr[i]).applyMatrix4(matW);
+            v1.fromBufferAttribute(pos, idxArr[i + 1]).applyMatrix4(matW);
+            v2.fromBufferAttribute(pos, idxArr[i + 2]).applyMatrix4(matW);
+            const cx = (v0.x + v1.x + v2.x) / 3;
+            const cy = (v0.y + v1.y + v2.y) / 3;
+            const cz = (v0.z + v1.z + v2.z) / 3;
+            if (cx >= xMin && cx <= xMax && cy >= yMin && cy <= yMax && cz >= zWallCut && cz <= zFrontMax) continue;
+            keep.push(idxArr[i], idxArr[i + 1], idxArr[i + 2]);
+          }
+          g.setIndex(keep);
+        }
+      });
+      // v9.9.1: 用羽化边缘的红墙补丁贴片无痕遮盖墙面烘焙贴图上残留的原黑板暗影与橙色背光
+      const patchCanvas = document.createElement('canvas');
+      patchCanvas.width = 256; patchCanvas.height = 128;
+      const pctx = patchCanvas.getContext('2d');
+      pctx.fillStyle = '#ffffff';
+      pctx.fillRect(0, 0, 256, 128);
+      // 四周柔和羽化过渡到透明，彻底消除边缘接缝
+      const featherX = 28, featherY = 22;
+      const imgData = pctx.getImageData(0, 0, 256, 128);
+      const d = imgData.data;
+      for (let py = 0; py < 128; py++) {
+        const ay = Math.min(1, py / featherY, (127 - py) / featherY);
+        for (let px = 0; px < 256; px++) {
+          const ax = Math.min(1, px / featherX, (255 - px) / featherX);
+          const a = Math.pow(Math.min(ax, ay), 0.75);
+          d[(py * 256 + px) * 4 + 3] = Math.round(a * 255);
+        }
+      }
+      pctx.putImageData(imgData, 0, 0);
+      const patchAlphaTex = new THREE.CanvasTexture(patchCanvas);
+      const patchDayCol = new THREE.Color('#9d223b');
+      const patchNightCol = new THREE.Color('#390a19');
+      const wallPatchMat = new THREE.MeshBasicMaterial({
+        color: patchDayCol.clone(),
+        alphaMap: patchAlphaTex,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1
+      });
+      const patchW = (dispBox.max.x - dispBox.min.x) + 1.55;
+      const patchH = (dispBox.max.y - dispBox.min.y) + 1.20;
+      const wallPatch = new THREE.Mesh(new THREE.PlaneGeometry(patchW, patchH), wallPatchMat);
+      wallPatch.name = 'at_red_wall_patch';
+      wallPatch.position.set(
+        (dispBox.min.x + dispBox.max.x) * 0.5,
+        (dispBox.min.y + dispBox.max.y) * 0.5,
+        dispBox.min.z - 0.015
+      );
+      wallPatch.renderOrder = 0;
+      group.add(wallPatch);
+      group.userData._atWallPatch = { mat: wallPatchMat, day: patchDayCol, night: patchNightCol };
+    }
+
 
     let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
@@ -283,8 +362,13 @@ window.Top4Rooms = (function () {
         if (curNight < 0 || Math.abs(curNight - targetNight) > 0.002) {
           curNight = curNight < 0 ? targetNight : curNight + (targetNight - curNight) * Math.min(1, dt * 5.0);
           roomMat.uniforms.uNightMix.value = curNight;
-          boardMat.uniforms.uNightMix.value = curNight;
-          frameMat.uniforms.uNightMix.value = curNight;
+          if (group.userData._atWallPatch) {
+            group.userData._atWallPatch.mat.color.lerpColors(
+              group.userData._atWallPatch.day,
+              group.userData._atWallPatch.night,
+              curNight
+            );
+          }
           winMat.color.lerpColors(winDay, winNight, curNight);
           scene.background.lerpColors(dayBg, nightBg, curNight);
           if (lights) {
@@ -357,6 +441,73 @@ window.Top4Rooms = (function () {
     const extBase = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.42, 10.1), new THREE.MeshStandardMaterial({ color: 0xf4eee8, roughness: 0.88 }));
     extBase.position.set(0.2, -0.55, 0.2);
     group.add(extFloor, extBase);
+
+    // v9.9.1: 将 GPT6 软陶房间的两面墙（左窗墙向 +Z、后书桌墙向 +X）无缝延伸至扩容地板边缘，并补齐顶线与踢脚线
+    (function extendGPT6Walls() {
+      group.updateMatrixWorld(true);
+      let backWall = null, leftWall = null, backCrown = null, leftCrown = null, backSkirt = null, leftSkirt = null;
+      group.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.name === 'Back_plaster_wall') backWall = o;
+        else if (o.name === 'Left_wall_lower') leftWall = o;
+        else if (o.name === 'Back_oak_crown') backCrown = o;
+        else if (o.name === 'Left_oak_crown') leftCrown = o;
+        else if (o.name === 'Back_skirting') backSkirt = o;
+        else if (o.name === 'Left_skirting') leftSkirt = o;
+      });
+      const floorMaxX = 5.0;  // extFloor: center 0.2, width 9.6 -> maxX = 5.0
+      const floorMaxZ = 5.0;  // extFloor: center 0.2, depth 9.6 -> maxZ = 5.0
+      const box = new THREE.Box3();
+      const addBox = (minX, maxX, minY, maxY, minZ, maxZ, mat) => {
+        const w = maxX - minX, h = maxY - minY, d = maxZ - minZ;
+        if (w <= 0.01 || h <= 0.01 || d <= 0.01 || !mat) return;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+        m.receiveShadow = true;
+        m.castShadow = true;
+        group.add(m);
+      };
+      if (backWall) {
+        const bw = box.setFromObject(backWall).clone();
+        const wallMat = backWall.material;
+        // 1) 后墙向 +X 延伸到 floorMaxX
+        if (floorMaxX > bw.max.x + 0.02) {
+          addBox(bw.max.x - 0.02, floorMaxX, bw.min.y, bw.max.y, bw.min.z, bw.max.z, wallMat);
+        }
+        if (backCrown) {
+          const bc = box.setFromObject(backCrown).clone();
+          if (floorMaxX > bc.max.x + 0.02) {
+            addBox(bc.max.x - 0.02, floorMaxX + 0.06, bc.min.y, bc.max.y, bc.min.z, bc.max.z, backCrown.material);
+          }
+        }
+        if (backSkirt) {
+          const bs = box.setFromObject(backSkirt).clone();
+          if (floorMaxX > bs.max.x + 0.02) {
+            addBox(bs.max.x - 0.02, floorMaxX - 0.02, bs.min.y, bs.max.y, bs.min.z, bs.max.z, backSkirt.material);
+          }
+        }
+        // 2) 左墙（含蓝窗帘那面）向 +Z 延伸到 floorMaxZ
+        if (leftWall) {
+          const lw = box.setFromObject(leftWall).clone();
+          if (floorMaxZ > lw.max.z + 0.02) {
+            addBox(lw.min.x, lw.max.x, bw.min.y, bw.max.y, lw.max.z - 0.02, floorMaxZ, wallMat);
+          }
+        }
+        if (leftCrown) {
+          const lc = box.setFromObject(leftCrown).clone();
+          if (floorMaxZ > lc.max.z + 0.02) {
+            addBox(lc.min.x, lc.max.x, lc.min.y, lc.max.y, lc.max.z - 0.02, floorMaxZ + 0.06, leftCrown.material);
+          }
+        }
+        if (leftSkirt) {
+          const ls = box.setFromObject(leftSkirt).clone();
+          if (floorMaxZ > ls.max.z + 0.02) {
+            addBox(ls.min.x, ls.max.x, ls.min.y, ls.max.y, ls.max.z - 0.02, floorMaxZ - 0.02, leftSkirt.material);
+          }
+        }
+      }
+    })();
+
 
     let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
@@ -464,6 +615,68 @@ window.Top4Rooms = (function () {
           { type: 'box',    name: '右侧矮柜', minX:  3.90, maxX:  4.82, minY: 0, maxY: 1.00, minZ:  0.82, maxZ:  2.82, x:  4.36, z:  1.82, r: 1.1 },
           { type: 'circle', name: '单人圆椅', x: -3.76, z: 1.86, r: 0.28, minY: 0, maxY: 1.28 }
         ];
+
+    // v9.9.1: 删除公寓客厅左侧白墙上的红色相框（木门与绿叶挂毯之间），腾出干净白墙挂我们的 47 图照片墙
+    if (!isKitchen) {
+      group.updateMatrixWorld(true);
+      let wallMinX = -5.0;
+      group.traverse((o) => {
+        if (o.isMesh && o.name === 'living_living_root_wall') {
+          const wb = new THREE.Box3().setFromObject(o);
+          wallMinX = wb.min.x;
+        }
+      });
+      const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+      const stripRegion = (mesh, xMax, yMin, yMax, zMin, zMax) => {
+        if (!mesh || !mesh.geometry || !mesh.geometry.attributes.position) return;
+        const g = mesh.geometry;
+        const pos = g.attributes.position;
+        const matW = mesh.matrixWorld;
+        if (g.index) {
+          const idxArr = g.index.array;
+          const keep = [];
+          for (let i = 0; i < idxArr.length; i += 3) {
+            v0.fromBufferAttribute(pos, idxArr[i]).applyMatrix4(matW);
+            v1.fromBufferAttribute(pos, idxArr[i + 1]).applyMatrix4(matW);
+            v2.fromBufferAttribute(pos, idxArr[i + 2]).applyMatrix4(matW);
+            const cx = (v0.x + v1.x + v2.x) / 3;
+            const cy = (v0.y + v1.y + v2.y) / 3;
+            const cz = (v0.z + v1.z + v2.z) / 3;
+            if (cx <= xMax && cy >= yMin && cy <= yMax && cz >= zMin && cz <= zMax) continue;
+            keep.push(idxArr[i], idxArr[i + 1], idxArr[i + 2]);
+          }
+          g.setIndex(keep);
+        } else {
+          for (let i = 0; i < pos.count; i += 3) {
+            v0.fromBufferAttribute(pos, i).applyMatrix4(matW);
+            v1.fromBufferAttribute(pos, i + 1).applyMatrix4(matW);
+            v2.fromBufferAttribute(pos, i + 2).applyMatrix4(matW);
+            const cx = (v0.x + v1.x + v2.x) / 3;
+            const cy = (v0.y + v1.y + v2.y) / 3;
+            const cz = (v0.z + v1.z + v2.z) / 3;
+            if (cx <= xMax && cy >= yMin && cy <= yMax && cz >= zMin && cz <= zMax) {
+              pos.setXYZ(i, 0, -999, 0);
+              pos.setXYZ(i + 1, 0, -999, 0);
+              pos.setXYZ(i + 2, 0, -999, 0);
+            }
+          }
+          pos.needsUpdate = true;
+        }
+      };
+      // Pre-scale living wall is at x ≈ -5.13, red frame sits around z ∈ [0.6, 2.2], y ∈ [1.7, 3.3]
+      group.traverse((o) => {
+        if (!o.isMesh) return;
+        const nm = o.name || '';
+        if (nm === 'living_living_root_clay') {
+          o.visible = false;
+          return;
+        }
+        if (nm.includes('living_reference_art') || nm.includes('living_root_oak') || nm.includes('living_root_trim') || nm.includes('living_root_brass')) {
+          stripRegion(o, wallMinX + 0.55, 1.5, 3.5, 0.55, 2.25);
+        }
+      });
+    }
+
 
     return {
       id: sub,

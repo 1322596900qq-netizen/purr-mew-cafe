@@ -370,6 +370,7 @@
     if (roomMgr.isSwitching()) return;
     isRoomBusy = true;
     if (isDecorMode) setDecorMode(false);
+    if (typeof exitPhotoWallMode === 'function') exitPhotoWallMode(true);
     exitScoopMode(false);
     cancelHoldCat();
     catTasks.clear();
@@ -662,9 +663,203 @@
     return { cx, cy };
   }
 
+  // =========================================================================
+  // v9.9.1 挂墙 47 图相册集视角 & 照片 3D 翻转看背面字交互闭环
+  // =========================================================================
+  const pwHud           = document.getElementById('photo-wall-hud');
+  const pwTitleEl       = document.getElementById('pw-title');
+  const pwSubEl         = document.getElementById('pw-sub');
+  const pwBarWall       = document.getElementById('pw-bar-wall');
+  const pwBarCard       = document.getElementById('pw-bar-card');
+  const btnPwExit       = document.getElementById('btn-pw-exit');
+  const btnPwImportAll  = document.getElementById('btn-pw-import-all');
+  const btnPwFocusFirst = document.getElementById('btn-pw-focus-first');
+  const btnPwResetFlips = document.getElementById('btn-pw-reset-flips');
+  const btnPwPrev       = document.getElementById('btn-pw-prev');
+  const btnPwFlip       = document.getElementById('btn-pw-flip');
+  const btnPwEditNote   = document.getElementById('btn-pw-edit-note');
+  const btnPwReplaceOne = document.getElementById('btn-pw-replace-one');
+  const btnPwOverview   = document.getElementById('btn-pw-overview');
+  const btnPwNext       = document.getElementById('btn-pw-next');
+  const pwFileInput     = document.getElementById('photo-wall-file-input');
+  const pwModal         = document.getElementById('photo-note-modal');
+  const pwModalTitle    = document.getElementById('pw-modal-title');
+  const pwInputTitle    = document.getElementById('pw-input-title');
+  const pwInputDate     = document.getElementById('pw-input-date');
+  const pwInputNote     = document.getElementById('pw-input-note');
+  const btnPwModalClose = document.getElementById('btn-pw-modal-close');
+  const btnPwModalCancel= document.getElementById('btn-pw-modal-cancel');
+  const btnPwModalSave  = document.getElementById('btn-pw-modal-save');
+  const topBarEl        = document.querySelector('.top-bar');
+  const moodHudEl       = document.getElementById('mood-hud');
+  const playDockEl      = document.getElementById('play-dock');
+
+  let isPhotoWallMode = false;
+  let activePhotoWallCtrl = null;
+  let focusedPhotoIdx = -1;
+  let photoWallPrevCam = null;
+  let photoWallPrevTarget = null;
+  let photoWallPrevMinDist = 5;
+  let pwTapStart = null;
+  let pwEntryTap = null;
+  let pwImportStartIdx = 0;
+
+  function syncPhotoWallHud() {
+    if (!isPhotoWallMode || !activePhotoWallCtrl) return;
+    if (focusedPhotoIdx >= 0) {
+      const p = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(focusedPhotoIdx) : null;
+      const num = String(focusedPhotoIdx + 1).padStart(2, '0');
+      const flipped = activePhotoWallCtrl.isCardFlipped(focusedPhotoIdx);
+      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/47 · ' + ((p && p.title) || ('回忆 #' + num));
+      if (pwSubEl) pwSubEl.textContent = flipped ? '当前：背面手写寄语（轻点照片可翻回正面）' : '当前：正面照片（轻点照片可翻转看背面字）';
+      if (btnPwFlip) btnPwFlip.textContent = flipped ? '🔄 翻回正面' : '🔄 翻转看背面';
+      if (pwBarWall) pwBarWall.classList.add('hidden');
+      if (pwBarCard) pwBarCard.classList.remove('hidden');
+    } else {
+      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 墙壁相册集（共 47 张）';
+      if (pwSubEl) pwSubEl.textContent = '轻点任意照片放大并翻转看背面字，双指可缩放浏览';
+      if (pwBarWall) pwBarWall.classList.remove('hidden');
+      if (pwBarCard) pwBarCard.classList.add('hidden');
+    }
+  }
+
+  function enterPhotoWallMode(ctrl) {
+    if (!ctrl) return;
+    if (isScoopMode) exitScoopMode(false);
+    isPhotoWallMode = true;
+    activePhotoWallCtrl = ctrl;
+    focusedPhotoIdx = -1;
+    ctrl.setFocusedCard(-1);
+    photoWallPrevCam = camera.position.clone();
+    photoWallPrevTarget = controls.target.clone();
+    photoWallPrevMinDist = controls.minDistance;
+    controls.minDistance = 0.45;
+    if (topBarEl) topBarEl.classList.add('hidden');
+    if (moodHudEl) moodHudEl.classList.add('hidden');
+    if (playDockEl) playDockEl.classList.add('hidden');
+    if (pwHud) pwHud.classList.remove('hidden');
+    syncPhotoWallHud();
+    const view = ctrl.getWallCameraView(camera.fov, camera.aspect);
+    glideCameraTo(view.camPos, view.targetPos, 0.72);
+  }
+
+  function showPhotoWallOverview() {
+    if (!isPhotoWallMode || !activePhotoWallCtrl) return;
+    focusedPhotoIdx = -1;
+    activePhotoWallCtrl.setFocusedCard(-1);
+    syncPhotoWallHud();
+    const view = activePhotoWallCtrl.getWallCameraView(camera.fov, camera.aspect);
+    glideCameraTo(view.camPos, view.targetPos, 0.55);
+  }
+
+  function focusPhotoCard(idx, shouldFlip) {
+    if (!isPhotoWallMode || !activePhotoWallCtrl) return;
+    const total = window.PhotoAlbumData ? window.PhotoAlbumData.TOTAL_PHOTOS : 47;
+    const safeIdx = ((idx % total) + total) % total;
+    focusedPhotoIdx = safeIdx;
+    activePhotoWallCtrl.setFocusedCard(safeIdx);
+    if (shouldFlip === true) {
+      activePhotoWallCtrl.setCardFlipped(safeIdx, true);
+    } else if (shouldFlip === 'toggle') {
+      activePhotoWallCtrl.toggleCardFlip(safeIdx);
+    }
+    syncPhotoWallHud();
+    const view = activePhotoWallCtrl.getCardCameraView(safeIdx, camera.fov, camera.aspect);
+    glideCameraTo(view.camPos, view.targetPos, 0.52);
+  }
+
+  function exitPhotoWallMode(skipGlide) {
+    if (!isPhotoWallMode) return;
+    isPhotoWallMode = false;
+    if (activePhotoWallCtrl) activePhotoWallCtrl.setFocusedCard(-1);
+    focusedPhotoIdx = -1;
+    controls.minDistance = photoWallPrevMinDist || 5;
+    if (pwModal) pwModal.classList.add('hidden');
+    if (pwHud) pwHud.classList.add('hidden');
+    if (topBarEl) topBarEl.classList.remove('hidden');
+    if (moodHudEl) moodHudEl.classList.remove('hidden');
+    if (playDockEl) playDockEl.classList.remove('hidden');
+    if (!skipGlide && photoWallPrevCam && photoWallPrevTarget) {
+      glideCameraTo(photoWallPrevCam, photoWallPrevTarget, 0.68);
+    }
+    activePhotoWallCtrl = null;
+  }
+
+  function openPhotoNoteModal(idx) {
+    if (!pwModal || !window.PhotoAlbumData) return;
+    const p = window.PhotoAlbumData.getPhoto(idx);
+    if (!p) return;
+    const num = String(idx + 1).padStart(2, '0');
+    if (pwModalTitle) pwModalTitle.textContent = '✏️ 编辑照片 #' + num + ' 背面文字';
+    if (pwInputTitle) pwInputTitle.value = p.title || '';
+    if (pwInputDate)  pwInputDate.value  = p.date || '';
+    if (pwInputNote)  pwInputNote.value  = p.note || '';
+    pwModal.classList.remove('hidden');
+  }
+
+  if (btnPwExit) btnPwExit.addEventListener('click', function () { exitPhotoWallMode(false); });
+  if (btnPwOverview) btnPwOverview.addEventListener('click', showPhotoWallOverview);
+  if (btnPwFocusFirst) btnPwFocusFirst.addEventListener('click', function () { focusPhotoCard(0, false); });
+  if (btnPwResetFlips) btnPwResetFlips.addEventListener('click', function () {
+    if (activePhotoWallCtrl) { activePhotoWallCtrl.resetAllFlips(); syncPhotoWallHud(); }
+  });
+  if (btnPwPrev) btnPwPrev.addEventListener('click', function () {
+    focusPhotoCard((focusedPhotoIdx <= 0 ? 46 : focusedPhotoIdx - 1), false);
+  });
+  if (btnPwNext) btnPwNext.addEventListener('click', function () {
+    focusPhotoCard((focusedPhotoIdx + 1) % 47, false);
+  });
+  if (btnPwFlip) btnPwFlip.addEventListener('click', function () {
+    if (activePhotoWallCtrl && focusedPhotoIdx >= 0) {
+      activePhotoWallCtrl.toggleCardFlip(focusedPhotoIdx);
+      syncPhotoWallHud();
+    }
+  });
+  if (btnPwEditNote) btnPwEditNote.addEventListener('click', function () {
+    if (focusedPhotoIdx >= 0) openPhotoNoteModal(focusedPhotoIdx);
+  });
+  if (btnPwImportAll) btnPwImportAll.addEventListener('click', function () {
+    pwImportStartIdx = 0;
+    if (pwFileInput) { pwFileInput.multiple = true; pwFileInput.value = ''; pwFileInput.click(); }
+  });
+  if (btnPwReplaceOne) btnPwReplaceOne.addEventListener('click', function () {
+    pwImportStartIdx = Math.max(0, focusedPhotoIdx);
+    if (pwFileInput) { pwFileInput.multiple = true; pwFileInput.value = ''; pwFileInput.click(); }
+  });
+  if (pwFileInput) pwFileInput.addEventListener('change', async function () {
+    if (!pwFileInput.files || !pwFileInput.files.length || !window.PhotoAlbumData) return;
+    if (pwSubEl) pwSubEl.textContent = '⏳ 正在压缩并贴上墙壁相册（共 ' + pwFileInput.files.length + ' 张）...';
+    const imported = await window.PhotoAlbumData.importFiles(pwFileInput.files, pwImportStartIdx, function (idx, _photo, done, total) {
+      if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(idx);
+      if (pwSubEl) pwSubEl.textContent = '⏳ 正在贴上墙面：' + done + ' / ' + total + ' 张...';
+    });
+    syncPhotoWallHud();
+    if (pwSubEl) pwSubEl.textContent = '✅ 已成功导入 ' + imported + ' 张照片并离线保存！轻点照片可翻转看背面字';
+  });
+  if (btnPwModalClose) btnPwModalClose.addEventListener('click', function () { pwModal.classList.add('hidden'); });
+  if (btnPwModalCancel) btnPwModalCancel.addEventListener('click', function () { pwModal.classList.add('hidden'); });
+  if (btnPwModalSave) btnPwModalSave.addEventListener('click', async function () {
+    if (focusedPhotoIdx < 0 || !window.PhotoAlbumData) return;
+    await window.PhotoAlbumData.savePhoto(focusedPhotoIdx, {
+      title: (pwInputTitle && pwInputTitle.value.trim()) || ('回忆 #' + String(focusedPhotoIdx + 1).padStart(2, '0')),
+      date: (pwInputDate && pwInputDate.value.trim()) || '',
+      note: (pwInputNote && pwInputNote.value) || ''
+    });
+    if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(focusedPhotoIdx);
+    if (activePhotoWallCtrl) activePhotoWallCtrl.setCardFlipped(focusedPhotoIdx, true);
+    pwModal.classList.add('hidden');
+    syncPhotoWallHud();
+  });
+
   renderer.domElement.addEventListener('pointerdown', function (e) {
     const pt = getNDC(e);
     raycaster.setFromCamera(pointer, camera);
+
+    // 0) 墙壁 47 图相册集视角：记录点击起点（区分轻点照片翻转 vs 双指/单指拖动浏览）
+    if (isPhotoWallMode) {
+      pwTapStart = { x: pt.cx, y: pt.cy, time: performance.now() };
+      return;
+    }
 
     // A) 装修模式拖拽家具
     if (isDecorMode) {
@@ -739,6 +934,16 @@
         }
         if (holdRingFg) holdRingFg.style.strokeDashoffset = String(HOLD_RING_CIRCUM);
       }
+    } else if (decor && decor.getPhotoWallHitMeshes) {
+      const pwHits = raycaster.intersectObjects(decor.getPhotoWallHitMeshes(), false);
+      if (pwHits.length && pwHits[0].object && pwHits[0].object.userData.photoWallCtrl) {
+        pwEntryTap = {
+          x: pt.cx,
+          y: pt.cy,
+          time: performance.now(),
+          ctrl: pwHits[0].object.userData.photoWallCtrl
+        };
+      }
     }
   });
 
@@ -811,7 +1016,43 @@
     }
   });
 
-  function finishPointerUp() {
+  function finishPointerUp(e) {
+    if (isPhotoWallMode && pwTapStart) {
+      const endX = (e && typeof e.clientX === 'number') ? e.clientX : pwTapStart.x;
+      const endY = (e && typeof e.clientY === 'number') ? e.clientY : pwTapStart.y;
+      const dist = Math.hypot(endX - pwTapStart.x, endY - pwTapStart.y);
+      const dtTap = performance.now() - pwTapStart.time;
+      pwTapStart = null;
+      if (dist <= 12 && dtTap < 460 && activePhotoWallCtrl && e && e.target === renderer.domElement) {
+        getNDC(e);
+        raycaster.setFromCamera(pointer, camera);
+        const cardHits = raycaster.intersectObjects(activePhotoWallCtrl.cardHitMeshes, false);
+        if (cardHits.length && typeof cardHits[0].object.userData.photoIdx === 'number') {
+          const hitIdx = cardHits[0].object.userData.photoIdx;
+          if (focusedPhotoIdx === hitIdx) {
+            activePhotoWallCtrl.toggleCardFlip(hitIdx);
+            syncPhotoWallHud();
+          } else {
+            focusPhotoCard(hitIdx, false);
+          }
+        } else if (focusedPhotoIdx >= 0) {
+          showPhotoWallOverview();
+        }
+      }
+      return;
+    }
+    if (pwEntryTap) {
+      const endX = (e && typeof e.clientX === 'number') ? e.clientX : pwEntryTap.x;
+      const endY = (e && typeof e.clientY === 'number') ? e.clientY : pwEntryTap.y;
+      const dist = Math.hypot(endX - pwEntryTap.x, endY - pwEntryTap.y);
+      const dtTap = performance.now() - pwEntryTap.time;
+      const targetCtrl = pwEntryTap.ctrl;
+      pwEntryTap = null;
+      if (dist <= 12 && dtTap < 420 && targetCtrl && !isDecorMode && !isScoopMode) {
+        enterPhotoWallMode(targetCtrl);
+        return;
+      }
+    }
     if (isDraggingItem) {
       isDraggingItem = false;
       controls.enabled = true;
@@ -2260,6 +2501,37 @@
   };
   window._getCatalogSummary = function () { return window.FurnitureDecoupler ? window.FurnitureDecoupler.getSummary() : null; };
   window._getFloorGridStats = function () { return decor.getGridStats ? decor.getGridStats() : null; };
+
+
+  // v10.2.0: 启动离线加载 IndexedDB 47 图相册数据，并暴露相册调试接口
+  if (window.PhotoAlbumData && window.PhotoAlbumData.loadAll) {
+    window.PhotoAlbumData.loadAll().then(function () {
+      if (window.PhotoWallSystem && window.PhotoWallSystem.refreshAllInstances) {
+        window.PhotoWallSystem.refreshAllInstances();
+      }
+    }).catch(function () {});
+  }
+  window._photoWallDebug = {
+    enter: function () {
+      let pw = decor && decor.findPhotoWall ? decor.findPhotoWall() : null;
+      if (!pw && decor && decor.addItem) {
+        decor.addItem('photo_wall', 0, -4, 0, true, false);
+        pw = decor.findPhotoWall();
+      }
+      if (pw && pw.photoWallCtrl) enterPhotoWallMode(pw.photoWallCtrl);
+    },
+    focusCard: function (idx, flip) { focusPhotoCard(idx, !!flip); },
+    overview: function () { showPhotoWallOverview(); },
+    exit: function () { exitPhotoWallMode(false); },
+    state: function () {
+      return {
+        isPhotoWallMode,
+        focusedPhotoIdx,
+        cardCount: activePhotoWallCtrl ? activePhotoWallCtrl.cards.length : 0,
+        isFlipped: (activePhotoWallCtrl && focusedPhotoIdx >= 0) ? activePhotoWallCtrl.isCardFlipped(focusedPhotoIdx) : false
+      };
+    }
+  };
 
   // 启动默认进入 Top 1: Bruno 暖光工作室
   switchToRoom('bruno', true);
