@@ -14,7 +14,8 @@ window.DecorSystem = (function () {
     { id: 'litter_box',   name: '双层猫砂盆', icon: '🚽', cat: 'cat',   colType: 'box',    hx: 0.36, hz: 0.28 },
     { id: 'cat_tree',     name: '原木猫爬架', icon: '🪵', cat: 'cat',   colType: 'box',    hx: 0.44, hz: 0.44 },
     { id: 'cat_bed',      name: '奶油软猫窝', icon: '🛏️', cat: 'cat',   colType: 'circle', r: 0.36 },
-    { id: 'scratch_ball', name: '剑麻猫抓球', icon: '🧶', cat: 'cat',   colType: 'circle', r: 0.28 },
+    { id: 'scratch_ball', name: '剑麻猫抓球', icon: '🧶', cat: 'cat',   colType: 'circle', r: 0.18 },
+    { id: 'scratch_board',name: '瓦楞猫抓板', icon: '📦', cat: 'cat',   colType: 'box',    hx: 0.34, hz: 0.18, walkableFloor: true },
     { id: 'sofa_walnut',  name: '中古皮沙发', icon: '🛋️', cat: 'furn',  colType: 'box',    hx: 1.24, hz: 0.50 },
     { id: 'tv_cabinet',   name: '黑胶电视柜', icon: '📺', cat: 'furn',  colType: 'box',    hx: 1.15, hz: 0.32 },
     { id: 'coffee_table', name: '中古圆茶几', icon: '☕', cat: 'furn',  colType: 'circle', r: 0.52 },
@@ -710,6 +711,56 @@ window.DecorSystem = (function () {
       g.add(decMesh);
     }
 
+    if (type === 'scratch_board') {
+      // v10.2.1: 波浪形高密度瓦楞纸猫抓板（带瓦楞纹理、原木侧挡板与猫薄荷碎屑）
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c89963';
+      ctx.fillRect(0, 0, 256, 128);
+      for (let x = 0; x < 256; x += 6) {
+        ctx.fillStyle = (x % 12 === 0) ? '#a67642' : '#d8ad78';
+        ctx.fillRect(x, 0, 3, 128);
+      }
+      // 少许淡绿色猫薄荷碎屑
+      ctx.fillStyle = '#6f8f54';
+      for (let k = 0; k < 28; k++) {
+        ctx.fillRect((k * 37) % 244 + 6, (k * 53) % 116 + 6, 3, 2);
+      }
+      const corrTex = new THREE.CanvasTexture(c);
+      corrTex.wrapS = THREE.RepeatWrapping;
+      corrTex.wrapT = THREE.RepeatWrapping;
+      corrTex.repeat.set(2, 1);
+      const corrMat = new THREE.MeshStandardMaterial({ map: corrTex, roughness: 0.94 });
+      const kraftSideMat = new THREE.MeshStandardMaterial({ color: 0xebd7bd, roughness: 0.78 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xb88450, roughness: 0.85 });
+
+      // 波浪曲面主体（由 7 段微拱瓦楞块平滑衔接）
+      const segs = 7;
+      const totalL = 0.64;
+      const segL = totalL / segs;
+      for (let s = 0; s < segs; s++) {
+        const u = (s + 0.5) / segs; // 0..1
+        const waveH = 0.055 + 0.032 * Math.sin(u * Math.PI * 2.0 - Math.PI * 0.5) + (u > 0.72 ? 0.028 * ((u - 0.72) / 0.28) : 0);
+        const segMesh = new THREE.Mesh(new THREE.BoxGeometry(segL + 0.008, waveH, 0.30), corrMat);
+        segMesh.position.set(-totalL * 0.5 + (s + 0.5) * segL, waveH * 0.5, 0);
+        segMesh.castShadow = true;
+        segMesh.receiveShadow = true;
+        g.add(segMesh);
+      }
+      // 前后两条奶油木纹侧护板 + 爪印装饰圆点
+      [-0.158, 0.158].forEach((sz) => {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.072, 0.018), kraftSideMat);
+        side.position.set(0, 0.036, sz);
+        side.castShadow = true;
+        side.receiveShadow = true;
+        g.add(side);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.67, 0.012, 0.022), trimMat);
+        cap.position.set(0, 0.074, sz);
+        g.add(cap);
+      });
+    }
+
     let photoWallCtrl = null;
     if (type === 'photo_wall' && window.PhotoWallSystem) {
       const pwBuilt = window.PhotoWallSystem.createPhotoWallMesh(1.0);
@@ -1050,9 +1101,26 @@ window.DecorSystem = (function () {
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         const m = it.meta;
-        if (m && m.wallMounted) continue;
+        if (m && (m.wallMounted || m.walkableFloor)) continue;
         const x = it.group.position.x;
         const z = it.group.position.z;
+        if (it.type === 'cat_tree') {
+          // v10.2.2: 猫爬架碰撞细分为两根立柱（保留双平台可跳上/可放置趴卧，并允许猫咪贴近柱子抓挠）
+          const ry = it.group.rotation.y || 0;
+          const cr = Math.cos(ry), sr = Math.sin(ry);
+          const sc = currentDecorScale;
+          const posts = [
+            { lx: -0.14, lz: -0.10, r: 0.095, h: 1.08, nm: '猫爬架主柱' },
+            { lx:  0.18, lz:  0.14, r: 0.085, h: 0.62, nm: '猫爬架副柱' }
+          ];
+          for (let pk = 0; pk < posts.length; pk++) {
+            const p = posts[pk];
+            const px = x + (p.lx * cr + p.lz * sr) * sc;
+            const pz = z + (-p.lx * sr + p.lz * cr) * sc;
+            room.obstacles.push({ type: 'circle', name: p.nm, x: px, z: pz, r: p.r * sc, minY: 0, maxY: p.h * sc });
+          }
+          continue;
+        }
         if (m.colType === 'box') {
           const c = Math.abs(Math.cos(it.group.rotation.y));
           const s = Math.abs(Math.sin(it.group.rotation.y));
@@ -1310,7 +1378,29 @@ window.DecorSystem = (function () {
     }
 
     function findToy() {
-      return items.find((it) => it.type === 'scratch_ball') || items.find((it) => it.type === 'cat_tree') || null;
+      return items.find((it) => it.type === 'scratch_board') || items.find((it) => it.type === 'scratch_ball') || items.find((it) => it.type === 'cat_tree') || null;
+    }
+    function findScratchBoard() {
+      return items.find((it) => it.type === 'scratch_board') || null;
+    }
+    function findCatTree() {
+      return items.find((it) => it.type === 'cat_tree') || null;
+    }
+    function getCatTreePostWorldPos(it) {
+      if (!it || !it.group) return null;
+      const ry = it.group.rotation.y || 0;
+      const cr = Math.cos(ry), sr = Math.sin(ry);
+      const sc = it.group.scale.x || currentDecorScale;
+      return {
+        x: it.group.position.x + (-0.14 * cr + -0.10 * sr) * sc,
+        z: it.group.position.z + (0.14 * sr + -0.10 * cr) * sc,
+        r: 0.068 * sc
+      };
+    }
+    function getScratchBoardTopY(it) {
+      if (!it || !it.group) return 0.07;
+      const sc = it.group.scale.x || currentDecorScale;
+      return (it.group.position.y || 0) + 0.062 * sc;
     }
 
     function findDirtyLitterBox() {
@@ -1454,6 +1544,10 @@ window.DecorSystem = (function () {
       refillAllFood,
       findCatBed,
       findToy,
+      findScratchBoard,
+      findCatTree,
+      getCatTreePostWorldPos,
+      getScratchBoardTopY,
       findLitterBox,
       findDirtyLitterBox,
       scoopAllLitter,

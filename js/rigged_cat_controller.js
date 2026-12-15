@@ -828,16 +828,30 @@ window.RiggedCatController = (function () {
         t3 = 0.14 + 0.02 * k;
       }
 
-      const swayPhase = isMoving ? walkP : t * 1.8;
-      const swayAmp = m >= 70 ? 0.08 : 0.14;
-      const quiver = m >= 85 ? Math.sin(t * 15.0) * 0.055 * ((m - 85) / 15) : 0.0;
-
-      targetRot.tail_1[0] = t1 + (isMoving ? Math.sin(walkP) * 0.035 : Math.sin(t * 1.4) * 0.025);
-      targetRot.tail_1[1] = Math.sin(swayPhase - 0.3) * swayAmp;
-      targetRot.tail_2[0] = t2 + (isMoving ? Math.sin(walkP - 0.5) * 0.03 : 0.0);
-      targetRot.tail_2[1] = Math.sin(swayPhase - 0.9) * (swayAmp * 1.25);
-      targetRot.tail_3[0] = t3;
-      targetRot.tail_3[1] = Math.sin(swayPhase - 1.5) * (swayAmp * 1.45) + quiver;
+      const swayPhase = isMoving ? walkP : t * 1.65;
+      if (m >= 70) {
+        // v10.2.1: 开心问号尾 —— 尾根高高竖起，尾巴尖端先向左卷曲轻晃、再向右卷曲轻晃（经典猫科愉悦问号钩尾）
+        const k = Math.min(1.0, (m - 70) / 30);
+        const curlWave = Math.sin(t * 2.35);
+        const tipCurl = Math.sign(curlWave) * Math.pow(Math.abs(curlWave), 0.72) * (0.48 + 0.14 * k);
+        const quiver = m >= 84 ? Math.sin(t * 16.0) * 0.055 * ((m - 84) / 16) : 0.0;
+        targetRot.tail_1[0] = 0.44 + 0.08 * k + (isMoving ? Math.sin(walkP) * 0.03 : Math.sin(t * 1.3) * 0.02);
+        targetRot.tail_1[1] = Math.sin(t * 2.35 - 0.25) * 0.08;
+        targetRot.tail_2[0] = 0.28 + 0.06 * k + Math.abs(curlWave) * 0.08;
+        targetRot.tail_2[1] = tipCurl * 0.56;
+        targetRot.tail_2[2] = tipCurl * 0.24;
+        targetRot.tail_3[0] = 0.26 + Math.abs(curlWave) * 0.22;
+        targetRot.tail_3[1] = tipCurl * 1.42 + quiver;
+        targetRot.tail_3[2] = tipCurl * 0.46;
+      } else {
+        const swayAmp = 0.14;
+        targetRot.tail_1[0] = t1 + (isMoving ? Math.sin(walkP) * 0.035 : Math.sin(t * 1.25) * 0.025);
+        targetRot.tail_1[1] = Math.sin(swayPhase - 0.3) * swayAmp;
+        targetRot.tail_2[0] = t2 + (isMoving ? Math.sin(walkP - 0.5) * 0.03 : 0.0);
+        targetRot.tail_2[1] = Math.sin(swayPhase - 0.9) * (swayAmp * 1.25);
+        targetRot.tail_3[0] = t3;
+        targetRot.tail_3[1] = Math.sin(swayPhase - 1.5) * (swayAmp * 1.45);
+      }
     }
 
     function placePropInFront(dist, propRadius, modeOpts) {
@@ -873,45 +887,65 @@ window.RiggedCatController = (function () {
       if (newMode === 'call')    addMood(10);
       if (newMode === 'tease')   addMood(8);
 
+      state.modeDuration = (opts && typeof opts.duration === 'number') ? opts.duration : 0;
+      state.mischiefMode = !!(opts && opts.mischief);
       if (newMode === 'eat') {
-        playMeow();
-        const bowlPos = placePropInFront(0.95, 0.165, opts);
-        eatBowlGroup.position.set(bowlPos.x, 0.008, bowlPos.z);
-        eatBowlGroup.rotation.y = state.facingYaw + Math.PI;
-        eatBowlGroup.visible = true;
-        kibbleGroup.scale.set(1, 1, 1);
-        kibbleGroup.position.y = standH;
-        state.propPos.copy(bowlPos);
-        // Stop 0.55m before the bowl so lowered head lands right inside the bowl!
-        const dir = new THREE.Vector3(bowlPos.x - catRoot.position.x, 0, bowlPos.z - catRoot.position.z);
-        const len = dir.length();
-        const eatStop = 0.46 * scaleRatio;
-        if (len > eatStop + 0.03) {
-          dir.normalize();
-          state.targetPos = new THREE.Vector3(bowlPos.x - dir.x * eatStop, 0.008, bowlPos.z - dir.z * eatStop);
-          state.propSubState = 'approach';
-        } else {
+        if (opts && opts.externalPropPos) {
+          eatBowlGroup.visible = false;
+          state.propPos.copy(opts.externalPropPos);
           state.targetPos = catRoot.position.clone();
           state.propSubState = 'eating';
+        } else {
+          playMeow();
+          const bowlPos = placePropInFront(0.95, 0.165, opts);
+          eatBowlGroup.position.set(bowlPos.x, 0.008, bowlPos.z);
+          eatBowlGroup.rotation.y = state.facingYaw + Math.PI;
+          eatBowlGroup.visible = true;
+          kibbleGroup.scale.set(1, 1, 1);
+          kibbleGroup.position.y = standH;
+          state.propPos.copy(bowlPos);
+          const dir = new THREE.Vector3(bowlPos.x - catRoot.position.x, 0, bowlPos.z - catRoot.position.z);
+          const len = dir.length();
+          const eatStop = 0.46 * scaleRatio;
+          if (len > eatStop + 0.03) {
+            dir.normalize();
+            state.targetPos = new THREE.Vector3(bowlPos.x - dir.x * eatStop, 0.008, bowlPos.z - dir.z * eatStop);
+            state.propSubState = 'approach';
+          } else {
+            state.targetPos = catRoot.position.clone();
+            state.propSubState = 'eating';
+          }
         }
       } else if (newMode === 'scratch') {
-        playMeow();
-        const toyPos = placePropInFront(0.95, 0.175, opts);
-        scratchToyGroup.position.set(toyPos.x, 0.008, toyPos.z);
-        scratchToyGroup.rotation.y = state.facingYaw;
-        scratchToyGroup.visible = true;
-        state.propPos.copy(toyPos);
-        const dir = new THREE.Vector3(toyPos.x - catRoot.position.x, 0, toyPos.z - catRoot.position.z);
-        const len = dir.length();
-        const scrStop = 0.50 * scaleRatio;
-        if (len > scrStop + 0.04) {
-          dir.normalize();
-          state.targetPos = new THREE.Vector3(toyPos.x - dir.x * scrStop, 0.008, toyPos.z - dir.z * scrStop);
-          state.propSubState = 'approach';
-        } else {
+        if (opts && opts.externalPropPos) {
+          scratchToyGroup.visible = false;
+          state.propPos.copy(opts.externalPropPos);
           state.targetPos = catRoot.position.clone();
           state.propSubState = 'scratching';
+        } else {
+          playMeow();
+          const toyPos = placePropInFront(0.95, 0.175, opts);
+          scratchToyGroup.position.set(toyPos.x, 0.008, toyPos.z);
+          scratchToyGroup.rotation.y = state.facingYaw;
+          scratchToyGroup.visible = true;
+          state.propPos.copy(toyPos);
+          const dir = new THREE.Vector3(toyPos.x - catRoot.position.x, 0, toyPos.z - catRoot.position.z);
+          const len = dir.length();
+          const scrStop = 0.50 * scaleRatio;
+          if (len > scrStop + 0.04) {
+            dir.normalize();
+            state.targetPos = new THREE.Vector3(toyPos.x - dir.x * scrStop, 0.008, toyPos.z - dir.z * scrStop);
+            state.propSubState = 'approach';
+          } else {
+            state.targetPos = catRoot.position.clone();
+            state.propSubState = 'scratching';
+          }
         }
+      } else if (newMode === 'scratch_post' || newMode === 'scratch_flat') {
+        if (opts && opts.externalPropPos) state.propPos.copy(opts.externalPropPos);
+        else state.propPos.set(catRoot.position.x + Math.sin(state.facingYaw) * 0.6, 0, catRoot.position.z + Math.cos(state.facingYaw) * 0.6);
+        state.propSubState = 'scratching';
+        state.scratchCooldown = 0.1;
       } else if (newMode === 'sleep') {
         playPurr();
         state.zzzCooldown = 0.2;
@@ -1147,7 +1181,7 @@ window.RiggedCatController = (function () {
         catRoot.rotation.y = state.facingYaw;
 
         if (state.propSubState === 'eating') {
-          const eatDur = 4.6;
+          const eatDur = state.modeDuration > 0 ? state.modeDuration : 4.6;
           const eu = Math.min(1.0, state.propTimer / eatDur);
           const chew = Math.sin(t * 11.0);
           rootYOffset = -0.015;
@@ -1242,23 +1276,24 @@ window.RiggedCatController = (function () {
 
         const swL = Math.sin(t * 9.5);
         const swR = Math.sin(t * 9.5 + Math.PI);
-        rootYOffset = -0.062;
-        rootZOffset = -0.02;
+        // v10.2.4: 坐姿微仰前胸、双前爪抬起向前伸出，精准搭在剑麻球球面上交替拍打滚动（不再低头挖地）
+        rootYOffset = -0.015;
+        rootZOffset =  0.045;
         targetRot.root_pelvis[0] = -0.22;
-        targetRot.spine_mid[0]   = -0.08;
-        targetRot.spine_chest[0] = -0.04;
-        targetRot.spine_chest[1] = Math.sin(t * 4.75) * 0.03;
-        targetRot.neck[0]        = 0.26;
-        targetRot.head[0]        = 0.20;
-        targetRot.head[1]        = Math.sin(t * 4.75) * 0.05;
-        targetRot.FL_upper[0]    = -0.78 + swL * 0.20; targetRot.FL_upper[2] = -0.05;
-        targetRot.FL_lower[0]    =  0.28 + Math.max(0, swL) * 0.22; targetRot.FL_paw[0] = 0.22;
-        targetRot.FR_upper[0]    = -0.78 + swR * 0.20; targetRot.FR_upper[2] =  0.05;
-        targetRot.FR_lower[0]    =  0.28 + Math.max(0, swR) * 0.22; targetRot.FR_paw[0] = 0.22;
-        targetRot.BL_upper[0]    = -0.48; targetRot.BL_upper[2] = 0.06;
-        targetRot.BL_lower[0]    =  0.72; targetRot.BL_paw[0]   = -0.04;
-        targetRot.BR_upper[0]    = -0.48; targetRot.BR_upper[2] = -0.06;
-        targetRot.BR_lower[0]    =  0.72; targetRot.BR_paw[0]   = -0.04;
+        targetRot.spine_mid[0]   = -0.10;
+        targetRot.spine_chest[0] = -0.08;
+        targetRot.spine_chest[1] = Math.sin(t * 4.75) * 0.06;
+        targetRot.neck[0]        =  0.22;
+        targetRot.head[0]        =  0.24;
+        targetRot.head[1]        = Math.sin(t * 4.75) * 0.07;
+        targetRot.FL_upper[0]    = -1.12 + swL * 0.24; targetRot.FL_upper[2] = -0.05;
+        targetRot.FL_lower[0]    =  0.34 + Math.max(0, swL) * 0.26; targetRot.FL_paw[0] = 0.42;
+        targetRot.FR_upper[0]    = -1.12 + swR * 0.24; targetRot.FR_upper[2] =  0.05;
+        targetRot.FR_lower[0]    =  0.34 + Math.max(0, swR) * 0.26; targetRot.FR_paw[0] = 0.42;
+        targetRot.BL_upper[0]    =  0.18; targetRot.BL_upper[2] =  0.05;
+        targetRot.BL_lower[0]    = -0.14; targetRot.BL_paw[0]   =  0.04;
+        targetRot.BR_upper[0]    =  0.18; targetRot.BR_upper[2] = -0.05;
+        targetRot.BR_lower[0]    = -0.14; targetRot.BR_paw[0]   =  0.04;
         applyMoodTail(targetRot, t, t * 3.5, false);
 
         // 剑麻球随双爪交替抓挠实时旋转
@@ -1268,8 +1303,89 @@ window.RiggedCatController = (function () {
           playScratchSound();
           state.scratchCooldown = 0.32;
         }
-        if (state.propTimer >= 5.5) {
+        if (state.propTimer >= (state.modeDuration > 0 ? state.modeDuration : 5.5)) {
           spawnHeart();
+          state.mode = 'idle';
+        }
+      } else if (state.mode === 'scratch_post') {
+        // v10.2.1: 立式抓猫爬架柱子 / 沙发侧面 —— 后腿撑地站起、脊柱向上充分伸展、双前爪高举交替下抓
+        state.propTimer += safeDt;
+        const lookYaw = Math.atan2(state.propPos.x - catRoot.position.x, state.propPos.z - catRoot.position.z);
+        state.facingYaw = dampAngle(state.facingYaw, lookYaw, 7.0, safeDt);
+        catRoot.rotation.y = state.facingYaw;
+
+        const swL = Math.sin(t * 8.4);
+        const swR = Math.sin(t * 8.4 + Math.PI);
+        const pullL = Math.max(0, -swL);
+        const pullR = Math.max(0, -swR);
+        rootYOffset = 0.055 + Math.sin(t * 4.2) * 0.012;
+        rootZOffset = 0.065;
+        // 骨盆与脊柱大幅上仰，呈现出真实的猫科立姿扒柱伸展
+        targetRot.root_pelvis[0] = -0.74;
+        targetRot.spine_mid[0]   = -0.24;
+        targetRot.spine_chest[0] = -0.20;
+        targetRot.spine_chest[1] = swL * 0.07;
+        targetRot.neck[0]        =  0.22;
+        targetRot.head[0]        =  0.24 + Math.sin(t * 4.2) * 0.04;
+        targetRot.head[1]        = swL * 0.06;
+        // 双前爪高举贴住柱面交替用力向下抓挠
+        targetRot.FL_upper[0]    = -1.24 + swL * 0.34; targetRot.FL_upper[2] = -0.08;
+        targetRot.FL_lower[0]    =  0.34 + pullL * 0.42; targetRot.FL_paw[0] = 0.36 + pullL * 0.24;
+        targetRot.FR_upper[0]    = -1.24 + swR * 0.34; targetRot.FR_upper[2] =  0.08;
+        targetRot.FR_lower[0]    =  0.34 + pullR * 0.42; targetRot.FR_paw[0] = 0.36 + pullR * 0.24;
+        // 后腿稳稳蹬地支撑体重
+        targetRot.BL_upper[0]    =  0.64; targetRot.BL_upper[2] =  0.06;
+        targetRot.BL_lower[0]    = -0.38; targetRot.BL_paw[0]   =  0.12;
+        targetRot.BR_upper[0]    =  0.64; targetRot.BR_upper[2] = -0.06;
+        targetRot.BR_lower[0]    = -0.38; targetRot.BR_paw[0]   =  0.12;
+        applyMoodTail(targetRot, t, t * 2.8, false);
+
+        state.scratchCooldown -= safeDt;
+        if (state.scratchCooldown <= 0) {
+          playScratchSound();
+          state.scratchCooldown = 0.29;
+        }
+        if (state.modeDuration > 0 && state.propTimer >= state.modeDuration) {
+          state.mode = 'idle';
+        }
+      } else if (state.mode === 'scratch_flat') {
+        // v10.2.1: 卧式抓猫抓板 / 抓床 / 抓键盘 —— 前胸压低、臀部微翘、双前爪向前伸展交替向后用力抓挠
+        state.propTimer += safeDt;
+        const lookYaw = Math.atan2(state.propPos.x - catRoot.position.x, state.propPos.z - catRoot.position.z);
+        state.facingYaw = dampAngle(state.facingYaw, lookYaw, 7.0, safeDt);
+        catRoot.rotation.y = state.facingYaw;
+
+        const swL = Math.sin(t * 9.2);
+        const swR = Math.sin(t * 9.2 + Math.PI);
+        const pullL = Math.max(0, swL);
+        const pullR = Math.max(0, swR);
+        rootYOffset = -0.052;
+        rootZOffset = 0.015;
+        targetRot.root_pelvis[0] =  0.20;
+        targetRot.spine_mid[0]   =  0.12;
+        targetRot.spine_chest[0] =  0.18;
+        targetRot.spine_chest[1] = swL * 0.05;
+        targetRot.neck[0]        =  0.34;
+        targetRot.head[0]        =  0.22 + Math.sin(t * 4.6) * 0.04;
+        targetRot.head[1]        = swL * 0.06;
+        // 双前爪前探交替向后抓挠瓦楞板 / 床单 / 键盘
+        targetRot.FL_upper[0]    = -0.96 + swL * 0.30; targetRot.FL_upper[2] = -0.07;
+        targetRot.FL_lower[0]    =  0.18 + pullL * 0.44; targetRot.FL_paw[0] = 0.36 + pullL * 0.26;
+        targetRot.FR_upper[0]    = -0.96 + swR * 0.30; targetRot.FR_upper[2] =  0.07;
+        targetRot.FR_lower[0]    =  0.18 + pullR * 0.44; targetRot.FR_paw[0] = 0.36 + pullR * 0.26;
+        // 后腿微蹲蹬稳
+        targetRot.BL_upper[0]    = -0.54; targetRot.BL_upper[2] =  0.06;
+        targetRot.BL_lower[0]    =  0.80; targetRot.BL_paw[0]   = -0.10;
+        targetRot.BR_upper[0]    = -0.54; targetRot.BR_upper[2] = -0.06;
+        targetRot.BR_lower[0]    =  0.80; targetRot.BR_paw[0]   = -0.10;
+        applyMoodTail(targetRot, t, t * 3.0, false);
+
+        state.scratchCooldown -= safeDt;
+        if (state.scratchCooldown <= 0) {
+          playScratchSound();
+          state.scratchCooldown = 0.27;
+        }
+        if (state.modeDuration > 0 && state.propTimer >= state.modeDuration) {
           state.mode = 'idle';
         }
       } else if (state.mode === 'groom') {
@@ -1299,7 +1415,7 @@ window.RiggedCatController = (function () {
         targetRot.tail_1[0]      = -0.32; targetRot.tail_1[1] = 0.36;
         targetRot.tail_2[0]      = -0.12; targetRot.tail_2[1] = 0.44;
         targetRot.tail_3[0]      = -0.04; targetRot.tail_3[1] = 0.38 + Math.sin(t * 2.0) * 0.08;
-        if (state.modeTimer >= 6.0) {
+        if (state.modeTimer >= (state.modeDuration > 0 ? state.modeDuration : 6.0)) {
           state.mode = 'idle';
         }
       } else if (state.mode === 'pet') {
@@ -1531,12 +1647,17 @@ window.RiggedCatController = (function () {
         targetRot.head[0] = Math.sin(t * 0.8) * 0.04;
         targetRot.head[2] = Math.sin(t * 0.62) * 0.05;
 
-        targetRot.tail_1[0] = 0.12 + Math.sin(t * 1.1) * 0.05;
-        targetRot.tail_1[1] = Math.sin(t * 1.65) * 0.16;
-        targetRot.tail_2[0] = 0.12;
-        targetRot.tail_2[1] = Math.sin(t * 1.65 - 0.7) * 0.24;
-        targetRot.tail_3[0] = 0.10;
-        targetRot.tail_3[1] = Math.sin(t * 1.65 - 1.4) * 0.28;
+        if (state.mood >= 70) {
+          applyMoodTail(targetRot, t, t * 1.6, false);
+        } else {
+          // 发呆间隔时轻轻摇晃尾巴
+          targetRot.tail_1[0] = 0.08 + Math.sin(t * 0.9) * 0.04;
+          targetRot.tail_1[1] = Math.sin(t * 1.15) * 0.15;
+          targetRot.tail_2[0] = 0.08;
+          targetRot.tail_2[1] = Math.sin(t * 1.15 - 0.65) * 0.22;
+          targetRot.tail_3[0] = 0.06;
+          targetRot.tail_3[1] = Math.sin(t * 1.15 - 1.30) * 0.26;
+        }
       }
 
       targetRot.ear_L[2] += earTwitchL;
@@ -1562,7 +1683,7 @@ window.RiggedCatController = (function () {
       if (mesh.morphTargetInfluences && mesh.morphTargetInfluences.length >= 4) {
         const tM0 = (state.mode === 'sleep') ? 1.0 : 0.0;
         const tM1 = (state.mode === 'groom') ? 1.0 : 0.0;
-        const tM2 = (state.mode === 'scratch' && state.propSubState === 'scratching') ? 1.0 : 0.0;
+        const tM2 = ((state.mode === 'scratch' || state.mode === 'scratch_flat') && state.propSubState === 'scratching') ? 1.0 : (state.mode === 'scratch_post' ? 0.45 : 0.0);
         const tM3 = (state.mode === 'eat' && state.propSubState === 'eating') ? 1.0 : 0.0;
         const targets = [tM0, tM1, tM2, tM3];
         for (let m = 0; m < 4; m++) {

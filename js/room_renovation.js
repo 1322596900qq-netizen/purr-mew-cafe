@@ -7,7 +7,7 @@
 window.RoomRenovation = (function () {
   'use strict';
 
-  const STORAGE_PREFIX = 'cat_house_v10_reno_';
+  const STORAGE_PREFIX = 'cat_house_v1026_reno_';
 
   const SHELL_THEMES = {
     bruno:       { floor: 0xc99261, wall: 0xc74d62 },
