@@ -324,8 +324,8 @@ window.Top4Rooms = (function () {
     const staticObstacles = [
       { type: 'box',    name: '单人床',     minX: -3.85, maxX:  1.05, minY: 0, maxY: 1.45, minZ: -3.90, maxZ: -1.50, x: -1.40, z: -2.70, r: 2.2 },
       { type: 'box',    name: '电脑书桌',   minX: -3.90, maxX: -2.45, minY: 0, maxY: 1.85, minZ: -0.15, maxZ:  3.95, x: -3.18, z:  1.90, r: 2.0 },
-      { type: 'circle', name: '电竞椅',     x: +((chairBox.min.x + chairBox.max.x) * 0.5).toFixed(2), z: +((chairBox.min.z + chairBox.max.z) * 0.5).toFixed(2), r: +(Math.max(chairBox.max.x - chairBox.min.x, chairBox.max.z - chairBox.min.z) * 0.45).toFixed(2), minY: 0, maxY: +Math.max(1.2, chairBox.max.y).toFixed(2) },
-      { type: 'circle', name: '蓝色懒人沙发', x: -0.50, z: 3.92, r: 0.86, minY: 0, maxY: 1.05 },
+      { type: 'circle', name: '电竞椅',     x: +((chairBox.min.x + chairBox.max.x) * 0.5).toFixed(2), z: +((chairBox.min.z + chairBox.max.z) * 0.5).toFixed(2), r: +(Math.max(chairBox.max.x - chairBox.min.x, chairBox.max.z - chairBox.min.z) * 0.36).toFixed(2), minY: 0, maxY: +Math.max(1.2, chairBox.max.y).toFixed(2) },
+      { type: 'circle', name: '蓝色懒人沙发', x: -0.68, z: 4.28, r: 0.80, minY: 0, maxY: 1.05 },
       { type: 'box',    name: '象棋茶几',   minX:  0.58, maxX:  2.08, minY: 0, maxY: 0.96, minZ:  0.88, maxZ:  3.65, x:  1.33, z:  2.26, r: 1.3 },
       { type: 'box',    name: '电视柜',     minX:  3.05, maxX:  3.98, minY: 0, maxY: 1.28, minZ: -0.05, maxZ:  4.50, x:  3.52, z:  2.22, r: 1.8 },
       { type: 'box',    name: '桌边垃圾桶', minX: -3.90, maxX: -3.15, minY: 0, maxY: 0.95, minZ: -0.75, maxZ: -0.20, x: -3.52, z: -0.48, r: 0.45 }
@@ -348,7 +348,7 @@ window.Top4Rooms = (function () {
         { x:  2.2, z: -1.4 }, { x:  0.3, z: -0.4 }
       ],
       builtInBeds: [
-        { id: 'at_beanbag', name: '蓝色懒人沙发', x: -0.32, z: 3.85, approachX: 0.25, approachZ: 2.95 }
+        { id: 'at_beanbag', name: '蓝色懒人沙发', x: -0.68, z: 4.28, approachX: 0.20, approachZ: 3.15 }
       ],
       defaultDecor: [
         { type: 'food_bowl',    x:  2.3, z: -2.2, rotY:  0.0 },
@@ -611,7 +611,7 @@ window.Top4Rooms = (function () {
     // v9.8.5: 按 GPT-6 真实 3D 网格精确标定，软陶转椅半径缩小 10%
     const staticObstacles = [
       { type: 'box',    name: '软陶书桌', minX: -2.38, maxX: 2.60, minY: 0, maxY: 2.60, minZ: -3.27, maxZ: -1.33, x: 0.11, z: -2.30, r: 2.2 },
-      { type: 'circle', name: '软陶转椅', x: -1.67, z: 0.36, r: 0.80, minY: 0, maxY: 2.10 }
+      { type: 'circle', name: '软陶转椅', x: -1.67, z: 0.36, r: 0.64, minY: 0, maxY: 2.10 }
     ];
 
     return {
