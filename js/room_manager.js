@@ -165,7 +165,9 @@ window.RoomManager = (function () {
     { id: 'gpt6',        label: '🧸 GPT6 软陶',  short: 'GPT6 软陶' },
     { id: 'apt_living',  label: '🛋️ 公寓客厅',   short: '公寓客厅' },
     { id: 'apt_kitchen', label: '🍳 公寓厨房',   short: '公寓厨房' },
-    { id: 'sooah',       label: '💜 Sooah 紫房', short: 'Sooah 紫房' }
+    { id: 'sooah',       label: '💜 Sooah 紫房', short: 'Sooah 紫房' },
+    { id: 'ivan',        label: '🌌 08 紫夜卧',  short: '08紫夜卧' },
+    { id: 'anuj',        label: '🍑 13 暖橘屋',  short: '13暖橘屋' }
   ];
 
   function createManager(scene, lights) {
@@ -217,6 +219,8 @@ window.RoomManager = (function () {
               resolve(rObj);
             }, reject);
           });
+        } else if (roomId === 'ivan' || roomId === 'anuj') {
+          built = await window.ExtraRooms.buildRoom(roomId, scene);
         } else {
           built = await window.Top4Rooms.buildRoom(roomId, scene);
         }

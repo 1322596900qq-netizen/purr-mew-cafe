@@ -22,7 +22,8 @@ window.FurnitureDecoupler = (function () {
 
   const ROOM_LABELS = {
     all: '全屋通用', bruno: 'Bruno 暖光房', at: 'AT 卧室',
-    gpt6: 'GPT-6 书房', apt_living: '公寓客厅', apt_kitchen: '公寓厨房', sooah: 'Sooah 紫房'
+    gpt6: 'GPT-6 书房', apt_living: '公寓客厅', apt_kitchen: '公寓厨房', sooah: 'Sooah 紫房',
+    ivan: '08 紫夜卧室', anuj: '13 暖橘小屋'
   };
 
   const ENTRIES = [

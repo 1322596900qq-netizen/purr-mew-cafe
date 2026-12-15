@@ -974,6 +974,20 @@ window.DecorSystem = (function () {
         wallY: 4.65,
         wallScale: 1.66,
         defaultPos: { x: -2.15, y: 4.65, z: -7.29, rotY: 0 }
+      },
+      ivan: {
+        wallZ: { axis: 'z', fixed: -7.14, rotY: 0, min: -4.8, max: 5.2 },
+        wallX: { axis: 'x', fixed:  7.14, rotY: -Math.PI * 0.5, min: -5.0, max: 5.2 },
+        wallY: 4.85,
+        wallScale: 1.65,
+        defaultPos: { x: 4.35, y: 4.85, z: -7.14, rotY: 0 }
+      },
+      anuj: {
+        wallZ: { axis: 'z', fixed: -5.65, rotY: 0, min: -4.2, max: 4.5 },
+        wallX: { axis: 'x', fixed: -5.62, rotY: Math.PI * 0.5, min: -4.2, max: 4.2 },
+        wallY: 5.75,
+        wallScale: 0.96,
+        defaultPos: { x: -5.62, y: 5.75, z: 2.35, rotY: Math.PI * 0.5 }
       }
     };
 

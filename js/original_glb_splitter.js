@@ -53,6 +53,19 @@ window.OriginalGLBSplitter = (function () {
       '圆凳鱼缸':      'room_sooah_fishtank',
       '粉紫电子琴':    'room_sooah_piano',
       '卡比公仔':      'room_sooah_plush'
+    },
+    ivan: {
+      '紫夜电脑书桌': 'room_ivan_desk',
+      '紫夜电竞椅':   'room_ivan_chair',
+      '紫夜单人床':   'room_ivan_bed',
+      '双肩背包':     'room_ivan_backpack'
+    },
+    anuj: {
+      '暖橘电脑书桌': 'room_anuj_desk',
+      '暖橘电竞椅':   'room_anuj_chair',
+      '展示玻璃柜':   'room_anuj_showcase',
+      '暖橘电视矮柜': 'room_anuj_tv',
+      '暖橘单人床':   'room_anuj_bed'
     }
   };
 
