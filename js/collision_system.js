@@ -166,6 +166,12 @@ window.CatCollision = (function () {
     const obsList = staticObstacles || [];
     const n = cats.length;
 
+    // v10.7.0: 记录推离前坐标，迭代结束后做单帧推离限幅（<= 0.16 * sr），防止走路瞬移/闪烁
+    const startPos = new Array(n);
+    for (let i = 0; i < n; i++) {
+      startPos[i] = { x: cats[i].root.position.x, z: cats[i].root.position.z };
+    }
+
     const propColliders = [];
     for (let i = 0; i < n; i++) {
       if (cats[i].getActivePropCollider) {
@@ -259,6 +265,21 @@ window.CatCollision = (function () {
 
         // 3) 房间四面墙体硬约束
         clampCapsuleToBounds(cat, worldBounds);
+      }
+    }
+
+    // v10.7.0: PBD 单帧推离位移限幅（<= 0.16 * sr），平滑过渡消除单帧硬推闪烁
+    for (let i = 0; i < n; i++) {
+      const cat = cats[i];
+      const sr = getCatCapsule(cat).sr || 1.0;
+      const maxPush = 0.16 * sr;
+      const pdx = cat.root.position.x - startPos[i].x;
+      const pdz = cat.root.position.z - startPos[i].z;
+      const pd = Math.hypot(pdx, pdz);
+      if (pd > maxPush && pd > 1e-6) {
+        const sc = maxPush / pd;
+        cat.root.position.x = startPos[i].x + pdx * sc;
+        cat.root.position.z = startPos[i].z + pdz * sc;
       }
     }
   }
@@ -506,13 +527,23 @@ window.CatCollision = (function () {
         let sz = uz - vn * nz;
         const slen = Math.hypot(sx, sz);
         if (slen < 0.28) {
-          // 几乎正撞圆心/墙面：根据目标点在障碍左侧还是右侧，选更短的一侧切线顺势滑出
-          const ocx = (typeof o.x === 'number') ? o.x : ((o.minX + o.maxX) * 0.5);
-          const ocz = (typeof o.z === 'number') ? o.z : ((o.minZ + o.maxZ) * 0.5);
+          // v10.7.0: 切向滑移方向滞回锁（700ms 内保持同一绕行侧，消除迎障左右交替甩头抽搐）
+          const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
           const tx1 = -nz, tz1 = nx;
-          const gx = (typeof goalX === 'number') ? (goalX - ocx) : ux;
-          const gz = (typeof goalZ === 'number') ? (goalZ - ocz) : uz;
-          const side = (gx * tx1 + gz * tz1) >= 0 ? 1 : -1;
+          let side;
+          if (cat && cat._slideSide && cat._slideSideUntil && nowMs < cat._slideSideUntil) {
+            side = cat._slideSide;
+          } else {
+            const ocx = (typeof o.x === 'number') ? o.x : ((o.minX + o.maxX) * 0.5);
+            const ocz = (typeof o.z === 'number') ? o.z : ((o.minZ + o.maxZ) * 0.5);
+            const gx = (typeof goalX === 'number') ? (goalX - ocx) : ux;
+            const gz = (typeof goalZ === 'number') ? (goalZ - ocz) : uz;
+            side = (gx * tx1 + gz * tz1) >= 0 ? 1 : -1;
+            if (cat) {
+              cat._slideSide = side;
+              cat._slideSideUntil = nowMs + 700;
+            }
+          }
           sx = tx1 * side;
           sz = tz1 * side;
         } else {

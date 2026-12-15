@@ -185,9 +185,10 @@ window.HPAPathfinder = (function () {
           heightGrid[k] = Math.max(floorBaseY, bestFloorY);
           overheadGrid[k] = hasOverhead ? 1 : 0;
 
-          // 2) 静态家具碰撞体 + 上方家具遮挡 + 紧贴墙边 1 格安全留白
+          // 2) 静态家具碰撞体 + 上方家具遮挡 + v10.7.0 墙壁边界安全留白（与 CatCollision 胶囊约束对齐）
+          const wallPad = Math.max(pad, pad * 1.62);
           let blocked = false;
-          if (wx < minX + pad || wx > maxX - pad || wz < minZ + pad || wz > maxZ - pad) {
+          if (wx < minX + wallPad || wx > maxX - wallPad || wz < minZ + wallPad || wz > maxZ - wallPad) {
             blocked = true;
           }
           if (!blocked && hasOverhead) {
@@ -334,9 +335,10 @@ window.HPAPathfinder = (function () {
           const wx = minX + (gx + 0.5) * CELL_SIZE;
           const k = idx(gx, gz);
 
-          // 先判边界与静态障碍物，已阻挡格跳过三角形采样（再省 ~45% 计算）
+          // 先判边界与静态障碍物，已阻挡格跳过三角形采样（v10.7.0 wallPad 与 CatCollision 对齐）
+          const wallPad = Math.max(pad, pad * 1.62);
           let blocked = false;
-          if (wx < minX + pad || wx > maxX - pad || wz < minZ + pad || wz > maxZ - pad) {
+          if (wx < minX + wallPad || wx > maxX - wallPad || wz < minZ + wallPad || wz > maxZ - wallPad) {
             blocked = true;
           } else {
             for (let oi = 0; oi < statics.length; oi++) {

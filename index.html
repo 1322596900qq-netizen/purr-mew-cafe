@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>四猫多场景互动小屋 v10.6.0 · 8场景性格养成版</title>
+  <title>四猫多场景互动小屋 v10.7.0 · 8场景性格养成版</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div id="loading-overlay">
-    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v10.6.0</div>
+    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v10.7.0</div>
     <div id="load-sub" class="load-sub">正在离线解压 8 大 3D 治愈空间...</div>
     <div class="load-progress-wrap">
       <div class="load-progress-track">
@@ -79,13 +79,14 @@
     </div>
   </div>
 
-  <!-- 四猫性格档案面板 -->
+  <!-- 猫咪性格档案面板（v10.7.0 默认单猫，底部按钮展开全部四猫） -->
   <div class="personality-panel hidden" id="personality-panel">
     <div class="pp-header">
-      <span class="pp-title">🐾 四猫性格档案</span>
+      <span class="pp-title" id="pp-title">🐾 猫咪档案</span>
       <button class="pp-close" id="btn-pp-close" title="收起">✕</button>
     </div>
     <div class="pp-list" id="personality-list"></div>
+    <button class="pp-expand-btn" id="btn-pp-expand-all">展开全部四猫 ▼</button>
   </div>
 
   <!-- 装修模式：选中家具就地浮出 ✓ / ↻ / ✕ -->
@@ -208,21 +209,13 @@
   <input id="photo-wall-file-input" type="file" accept="image/*" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;" />
 
 
-  <!-- 互动模式底栏 -->
+  <!-- 互动模式底栏（v10.7.0 精简为 3 个人类可控动作按钮） -->
   <div class="bottom-dock" id="play-dock">
-    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.6.0...</div>
+    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.7.0...</div>
     <div class="action-bar">
       <button class="action-btn" data-action="pour_food">🥣 倒猫粮</button>
-      <button class="action-btn" data-action="eat">🐟 吃饭</button>
-      <button class="action-btn" data-action="litter">🚽 上厕所</button>
       <button class="action-btn" data-action="scoop">🧹 铲屎</button>
-      <button class="action-btn" data-action="sleep">😴 睡觉</button>
-      <button class="action-btn" data-action="loaf">🍞 揣手手</button>
-      <button class="action-btn" data-action="scratch">🧶 玩玩具</button>
-      <button class="action-btn" data-action="groom">👅 洗脸</button>
       <button class="action-btn" data-action="pet">🖐️ 摸头</button>
-      <button class="action-btn" data-action="walk">🐾 散步</button>
-      <button class="action-btn" data-action="closeup">🔍 特写</button>
     </div>
   </div>
 

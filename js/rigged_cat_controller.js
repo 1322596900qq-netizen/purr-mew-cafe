@@ -61,6 +61,7 @@ window.RiggedCatController = (function () {
   // 轻量 WebAudio 猫叫与呼噜声
   let audioCtx = null;
   function getAudioCtx() {
+    if (window._stressMuteRender) return null;
     try {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -530,6 +531,7 @@ window.RiggedCatController = (function () {
     scene.add(heartGroup);
     const hearts = [];
     function spawnHeart() {
+      if (window._stressMuteRender) return;
       const canvas = document.createElement('canvas');
       canvas.width = 64; canvas.height = 64;
       const ctx = canvas.getContext('2d');
@@ -552,6 +554,7 @@ window.RiggedCatController = (function () {
     }
 
     function spawnZzz() {
+      if (window._stressMuteRender) return;
       const canvas = document.createElement('canvas');
       canvas.width = 96; canvas.height = 64;
       const ctx = canvas.getContext('2d');
@@ -1086,15 +1089,39 @@ window.RiggedCatController = (function () {
       let rootYOffset = 0;
       let rootZOffset = 0;
 
+      // v10.7.0: call 模式碰撞后滑动窗口防卡死（0.70s 队列，>=0.65s 净位移 < 0.28*liveRatio 则原地抬头）
+      if (state.mode !== 'call') {
+        state._callHist = null;
+        state._callStopped = false;
+      } else {
+        if (!state._callHist) state._callHist = [];
+        state._callHist.push({ t: state.modeTimer, x: catRoot.position.x, z: catRoot.position.z });
+        while (state._callHist.length > 1 && (state.modeTimer - state._callHist[0].t) > 0.70) {
+          state._callHist.shift();
+        }
+        if (!state._callStopped && state._callHist.length >= 2) {
+          const oldest = state._callHist[0];
+          if ((state.modeTimer - oldest.t) >= 0.65) {
+            const liveR = Math.max(0.7, catRoot.scale.x / 1.25);
+            if (Math.hypot(catRoot.position.x - oldest.x, catRoot.position.z - oldest.z) < 0.28 * liveR) {
+              state._callStopped = true;
+            }
+          }
+        }
+      }
+
       if (state.externalWalk && state.mode === 'walk') {
         isMoving = true;
         state.walkPhase += safeDt * 1.18;
-      } else if (state.mode === 'walk' || state.mode === 'call' || ((state.mode === 'eat' || state.mode === 'scratch') && state.propSubState === 'approach')) {
+      } else if (state.mode === 'walk') {
+        // v10.7.0: 禁用无 HPA* 的直线盲走兜底，绝不绕过 HPA* 盲目撞墙
+        isMoving = false;
+      } else if (state.mode === 'call' || ((state.mode === 'eat' || state.mode === 'scratch') && state.propSubState === 'approach')) {
         const dx = state.targetPos.x - catRoot.position.x;
         const dz = state.targetPos.z - catRoot.position.z;
         const dist = Math.hypot(dx, dz);
 
-        if (dist > 0.14) {
+        if (dist > 0.14 && !(state.mode === 'call' && state._callStopped)) {
           isMoving = true;
           let steerX = dx, steerZ = dz;
           if (window.CatCollision) {
@@ -1854,52 +1881,54 @@ window.RiggedCatController = (function () {
       targetRot.ear_L[2] += earTwitchL;
       targetRot.ear_R[2] += earTwitchR;
 
-      if (state.mode === 'sleep') setEyeState('sleep');
-      else if (state.mode === 'pet') setEyeState('happy');
-      else if (state.mode === 'loaf') setEyeState(((t % 4.6) > 4.18) ? 'happy' : 'open');
-      else setEyeState('open');
+      if (!window._stressMuteRender) {
+        if (state.mode === 'sleep') setEyeState('sleep');
+        else if (state.mode === 'pet') setEyeState('happy');
+        else if (state.mode === 'loaf') setEyeState(((t % 4.6) > 4.18) ? 'happy' : 'open');
+        else setEyeState('open');
 
-      const smoothRate = (isMoving || state.mode === 'jump' || state.mode === 'burp') ? 15.0 : 7.5;
-      for (let i = 0; i < bones.length; i++) {
-        const b = bones[i];
-        const tr = targetRot[b.name];
-        b.rotation.x = damp(b.rotation.x, tr[0], smoothRate, safeDt);
-        b.rotation.y = damp(b.rotation.y, tr[1], smoothRate, safeDt);
-        b.rotation.z = damp(b.rotation.z, tr[2], smoothRate, safeDt);
-      }
+        const smoothRate = (isMoving || state.mode === 'jump' || state.mode === 'burp') ? 15.0 : 7.5;
+        for (let i = 0; i < bones.length; i++) {
+          const b = bones[i];
+          const tr = targetRot[b.name];
+          b.rotation.x = damp(b.rotation.x, tr[0], smoothRate, safeDt);
+          b.rotation.y = damp(b.rotation.y, tr[1], smoothRate, safeDt);
+          b.rotation.z = damp(b.rotation.z, tr[2], smoothRate, safeDt);
+        }
 
-      bones[0].position.y = damp(bones[0].position.y, restLocalPos[0].y + rootYOffset, 10.0, safeDt);
-      bones[0].position.z = damp(bones[0].position.z, restLocalPos[0].z + rootZOffset, 10.0, safeDt);
+        bones[0].position.y = damp(bones[0].position.y, restLocalPos[0].y + rootYOffset, 10.0, safeDt);
+        bones[0].position.z = damp(bones[0].position.z, restLocalPos[0].z + rootZOffset, 10.0, safeDt);
 
-      // 实时驱动 4 组原生 PSD 姿态修正形态键 (0=sleep, 1=groom, 2=scratch, 3=eat)
-      if (mesh.morphTargetInfluences && mesh.morphTargetInfluences.length >= 4) {
-        const tM0 = (state.mode === 'sleep') ? 1.0 : (state.mode === 'loaf' ? 0.85 : 0.0);
-        const tM1 = (state.mode === 'groom') ? 1.0 : 0.0;
-        const tM2 = ((state.mode === 'scratch' || state.mode === 'scratch_flat') && state.propSubState === 'scratching') ? 1.0 : (state.mode === 'scratch_post' ? 0.45 : (state.mode === 'scratch_low' ? 0.55 : 0.0));
-        const tM3 = (state.mode === 'eat' && state.propSubState === 'eating') ? 1.0 : 0.0;
-        const targets = [tM0, tM1, tM2, tM3];
-        for (let m = 0; m < 4; m++) {
-          const val = damp(mesh.morphTargetInfluences[m], targets[m], 7.5, safeDt);
-          mesh.morphTargetInfluences[m] = val;
-          for (let fi = 0; fi < furShells.length; fi++) {
-            if (furShells[fi].morphTargetInfluences && furShells[fi].morphTargetInfluences.length > m) {
-              furShells[fi].morphTargetInfluences[m] = val;
+        // 实时驱动 4 组原生 PSD 姿态修正形态键 (0=sleep, 1=groom, 2=scratch, 3=eat)
+        if (mesh.morphTargetInfluences && mesh.morphTargetInfluences.length >= 4) {
+          const tM0 = (state.mode === 'sleep') ? 1.0 : (state.mode === 'loaf' ? 0.85 : 0.0);
+          const tM1 = (state.mode === 'groom') ? 1.0 : 0.0;
+          const tM2 = ((state.mode === 'scratch' || state.mode === 'scratch_flat') && state.propSubState === 'scratching') ? 1.0 : (state.mode === 'scratch_post' ? 0.45 : (state.mode === 'scratch_low' ? 0.55 : 0.0));
+          const tM3 = (state.mode === 'eat' && state.propSubState === 'eating') ? 1.0 : 0.0;
+          const targets = [tM0, tM1, tM2, tM3];
+          for (let m = 0; m < 4; m++) {
+            const val = damp(mesh.morphTargetInfluences[m], targets[m], 7.5, safeDt);
+            mesh.morphTargetInfluences[m] = val;
+            for (let fi = 0; fi < furShells.length; fi++) {
+              if (furShells[fi].morphTargetInfluences && furShells[fi].morphTargetInfluences.length > m) {
+                furShells[fi].morphTargetInfluences[m] = val;
+              }
             }
           }
         }
-      }
 
-      for (let i = hearts.length - 1; i >= 0; i--) {
-        const h = hearts[i];
-        h.age += safeDt;
-        h.spr.position.y += safeDt * 0.36;
-        h.spr.position.x += h.vx * safeDt;
-        h.spr.material.opacity = Math.max(0, 1.0 - h.age / 1.35);
-        if (h.age >= 1.35) {
-          heartGroup.remove(h.spr);
-          h.spr.material.map.dispose();
-          h.spr.material.dispose();
-          hearts.splice(i, 1);
+        for (let i = hearts.length - 1; i >= 0; i--) {
+          const h = hearts[i];
+          h.age += safeDt;
+          h.spr.position.y += safeDt * 0.36;
+          h.spr.position.x += h.vx * safeDt;
+          h.spr.material.opacity = Math.max(0, 1.0 - h.age / 1.35);
+          if (h.age >= 1.35) {
+            heartGroup.remove(h.spr);
+            h.spr.material.map.dispose();
+            h.spr.material.dispose();
+            hearts.splice(i, 1);
+          }
         }
       }
     }

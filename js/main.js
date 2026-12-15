@@ -517,7 +517,7 @@
     showLoadOverlay('🐾 正在切换房间...', '准备离线解压 3D 场景模型...', 8);
     setStatus('⏳ 正在加载房间，请稍候...');
 
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+    await new Promise((r) => setTimeout(r, 16));
 
     try {
       updateLoadProgress(22, '正在离线解压并解析 3D 房间模型...');
@@ -542,7 +542,7 @@
       await new Promise((r) => setTimeout(r, 0));
 
       const avgRatio = (room.catScale && room.catScale[0]) ? (room.catScale[0] / 1.25) : 1.4;
-      await hpa.bakeRoomAsync(room, Math.min(0.42, 0.24 * avgRatio), (frac) => {
+      await hpa.bakeRoomAsync(room, Math.min(0.64, 0.27 * avgRatio), (frac) => {
         const p = 40 + frac * 48;
         updateLoadProgress(p, '正在烘焙寻路与家具高度场 (' + Math.round(frac * 100) + '%)...');
       });
@@ -560,7 +560,7 @@
         if (!hasDecoupledFurn) {
           window.RoomRenovation.setRoomShellActive(room, scene, false);
           window.RoomRenovation.saveMode(room.id, 'original');
-          await hpa.bakeRoomAsync(room, Math.min(0.42, 0.24 * avgRatio));
+          await hpa.bakeRoomAsync(room, Math.min(0.64, 0.27 * avgRatio));
         }
       }
       decor.setNightMode(isNight);
@@ -1722,6 +1722,7 @@
   }
 
   function assignBestFacilityTask(c, kind, types, filterFn, showDizzyOnFail) {
+    if (c && c._walkCooldown > 0) return { ok: false, reason: 'cooldown', item: null };
     const list = findCandidateItems(types, filterFn);
     if (!list.length) return { ok: false, reason: 'none', item: null };
     const cx = c.root.position.x, cz = c.root.position.z;
@@ -1795,6 +1796,7 @@
 
   function assignFacilityTask(c, kind, item) {
     if (!item || (holdState.lifted && holdState.cat === c) || activeJumps.has(c)) return false;
+    if (c && c._walkCooldown > 0) return false;
     if (perchedCats.has(c)) { const p = perchedCats.get(c); const land = findJumpDownLanding(p.x, p.z); if (land) startCatJump(c, land.x, hpa.sampleHeight(land.x, land.z), land.z); return false; }
     const cap = getSlotCapacity(kind);
     const used = getUsedSlotsForItem(item, c);
@@ -1894,7 +1896,9 @@
     const curYaw = (c.state && typeof c.state.facingYaw === 'number') ? c.state.facingYaw : c.root.rotation.y;
     let diff = ((desiredYaw - curYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (diff < -Math.PI) diff += Math.PI * 2;
-    const newYaw = curYaw + diff * Math.min(1, dt * 9.5);
+    // v10.7.0: 角速度限幅 <= 4.2 * dt，彻底消除转向抽搐
+    const maxYawStep = 4.2 * dt;
+    const newYaw = curYaw + THREE.MathUtils.clamp(diff, -maxYawStep, maxYawStep);
     c.root.rotation.y = newYaw;
     if (c.state) c.state.facingYaw = newYaw;
 
@@ -1935,9 +1939,18 @@
         if (res.reachedWp) {
           t.wpIdx++;
           if (t.wpIdx >= t.path.length) {
-            // 到达目标槽位
-            c.root.position.x = t.tx;
-            c.root.position.z = t.tz;
+            // v10.7.0: 零瞬移到位（最后一步位移严格限幅 <= 0.12 * liveRatio）
+            const dFinX = t.tx - c.root.position.x;
+            const dFinZ = t.tz - c.root.position.z;
+            const dFin = Math.hypot(dFinX, dFinZ);
+            const maxFin = 0.12 * liveRatio;
+            if (dFin > maxFin && dFin > 1e-6) {
+              c.root.position.x += (dFinX / dFin) * maxFin;
+              c.root.position.z += (dFinZ / dFin) * maxFin;
+            } else {
+              c.root.position.x = t.tx;
+              c.root.position.z = t.tz;
+            }
             if (c.state) c.state.externalWalk = false;
             const faceYaw = Math.atan2(t.ix - t.tx, t.iz - t.tz);
             if (Math.hypot(t.ix - t.tx, t.iz - t.tz) > 0.05) {
@@ -1995,19 +2008,51 @@
               t.phase = 'playing';
               t.duration = 10 + Math.random() * 20;
               const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+              const isPlaySpotClear = function (px, pz) {
+                const b = room && room.bounds;
+                if (b) {
+                  const wp = 0.42 * sr;
+                  if (px < b.minX + wp || px > b.maxX - wp || pz < b.minZ + wp || pz > b.maxZ - wp) return false;
+                }
+                const obsL = (room && room.obstacles) || [];
+                for (let oi = 0; oi < obsL.length; oi++) {
+                  const o = obsL[oi];
+                  if (typeof o.surfaceY === 'number' && o.surfaceY < 0.12) continue;
+                  if (o.type === 'circle' && typeof o.r === 'number') {
+                    if (Math.hypot(px - o.x, pz - o.z) < o.r + 0.04 * sr) return false;
+                  } else if (typeof o.minX === 'number') {
+                    if (px > o.minX - 0.02 && px < o.maxX + 0.02 && pz > o.minZ - 0.02 && pz < o.maxZ + 0.02) return false;
+                  }
+                }
+                return true;
+              };
               if (t.item && t.item.type === 'cat_tree') {
-                // 精准贴近猫爬架主立柱，确保前爪直接扒在剑麻柱面上
+                // v10.7.0: 精准贴近猫爬架主立柱且绕开副柱/周围固体障碍物，杜绝抓柱穿模
                 const post = (decor.getCatTreePostWorldPos && decor.getCatTreePostWorldPos(t.item)) || { x: t.ix, z: t.iz, r: 0.1 };
-                const dx = c.root.position.x - post.x, dz = c.root.position.z - post.z;
-                const d = Math.hypot(dx, dz) || 1;
+                const baseAng = Math.atan2(c.root.position.z - post.z, c.root.position.x - post.x);
                 const standD = post.r + 0.30 * sr;
-                c.root.position.x = post.x + (dx / d) * standD;
-                c.root.position.z = post.z + (dz / d) * standD;
-                const yaw = Math.atan2(post.x - c.root.position.x, post.z - c.root.position.z);
-                c.root.rotation.y = yaw; if (c.state) c.state.facingYaw = yaw;
-                c.setMode('scratch_post', { externalPropPos: new THREE.Vector3(post.x, 0, post.z), duration: t.duration });
-                showCatBubble(c, 'scratch', 3.0);
-                setStatus('🪵 ' + c.name + ' 扒着原木猫爬架柱子，站起身拉长身子疯狂磨爪～');
+                const angOffsets = [0, 0.65, -0.65, 1.3, -1.3, 2.0, -2.0, Math.PI];
+                let pickedX = null, pickedZ = null;
+                for (let ai = 0; ai < angOffsets.length; ai++) {
+                  const a = baseAng + angOffsets[ai];
+                  const cxP = post.x + Math.cos(a) * standD;
+                  const czP = post.z + Math.sin(a) * standD;
+                  if (isPlaySpotClear(cxP, czP)) {
+                    pickedX = cxP; pickedZ = czP; break;
+                  }
+                }
+                if (pickedX === null) {
+                  clearCatTask(c);
+                  c.setMode('idle');
+                } else {
+                  c.root.position.x = pickedX;
+                  c.root.position.z = pickedZ;
+                  const yaw = Math.atan2(post.x - c.root.position.x, post.z - c.root.position.z);
+                  c.root.rotation.y = yaw; if (c.state) c.state.facingYaw = yaw;
+                  c.setMode('scratch_post', { externalPropPos: new THREE.Vector3(post.x, 0, post.z), duration: t.duration });
+                  showCatBubble(c, 'scratch', 3.0);
+                  setStatus('🪵 ' + c.name + ' 扒着原木猫爬架柱子，站起身拉长身子疯狂磨爪～');
+                }
               } else if (t.item && t.item.type === 'scratch_board') {
                 // 爬到猫抓板上方（前半身/整个身体压在瓦楞板上），面向板身前段抓挠
                 const ry = t.item.group.rotation.y || 0;
@@ -2036,93 +2081,169 @@
                   sx = t.ix + fx * sign * standD;
                   sz = t.iz + fz * sign * standD;
                 }
-                c.root.position.x = sx;
-                c.root.position.z = sz;
-                const yaw = Math.atan2(t.ix - c.root.position.x, t.iz - c.root.position.z);
-                c.root.rotation.y = yaw; if (c.state) c.state.facingYaw = yaw;
-                c.setMode('scratch', { externalPropPos: new THREE.Vector3(t.ix, 0, t.iz), duration: t.duration });
-                showCatBubble(c, 'happy', 3.0);
-                setStatus('🧶 ' + c.name + ' 贴近剑麻猫抓球，双爪交替拍打滚球玩耍中～');
+                if (!isPlaySpotClear(sx, sz)) {
+                  const sxAlt = t.ix - fx * sign * standD;
+                  const szAlt = t.iz - fz * sign * standD;
+                  if (isPlaySpotClear(sxAlt, szAlt)) { sx = sxAlt; sz = szAlt; }
+                  else if (isPlaySpotClear(c.root.position.x, c.root.position.z)) { sx = c.root.position.x; sz = c.root.position.z; }
+                  else { sx = null; }
+                }
+                if (sx === null) {
+                  clearCatTask(c);
+                  c.setMode('idle');
+                } else {
+                  c.root.position.x = sx;
+                  c.root.position.z = sz;
+                  const yaw = Math.atan2(t.ix - c.root.position.x, t.iz - c.root.position.z);
+                  c.root.rotation.y = yaw; if (c.state) c.state.facingYaw = yaw;
+                  c.setMode('scratch', { externalPropPos: new THREE.Vector3(t.ix, 0, t.iz), duration: t.duration });
+                  showCatBubble(c, 'happy', 3.0);
+                  setStatus('🧶 ' + c.name + ' 贴近剑麻猫抓球，双爪交替拍打滚球玩耍中～');
+                }
               }
             } else if (t.kind === 'scratch_furniture') {
               t.duration = 10 + Math.random() * 14;
               const isDesk = t.item && (t.item.isDeskSpot || (/键盘|鼠标垫|书桌|电脑桌|工作台/.test(t.item.name || '') && !/柜/.test(t.item.name || '')));
               const fname = (t.item && t.item.name) ? t.item.name : '家具';
+              const srF = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
               if (isDesk) {
-                let deskX = t.ix, deskZ = t.iz;
-                let deskY = (t.item && typeof t.item.surfaceY === 'number') ? t.item.surfaceY : 1.85;
+                // v10.7.0: 桌面抓挠 5 点足底平整净空检测（中心 + 四向 0.22 * sr，全命中台面且高度差 <= 0.09）
+                let foundFlatDesk = null;
                 if (hpa && hpa.samplePerchAt) {
+                  const footOff = 0.22 * srF;
                   const dxC = c.root.position.x - t.ix, dzC = c.root.position.z - t.iz;
                   const dLen = Math.hypot(dxC, dzC) || 1;
-                  const probes = (t.item && t.item.exactSpot) ? [[t.ix, t.iz]] : [
-                    [t.ix + (dxC / dLen) * 0.25, t.iz + (dzC / dLen) * 0.25],
+                  const hxD = (t.item && typeof t.item.hx === 'number') ? t.item.hx : 0.7;
+                  const hzD = (t.item && typeof t.item.hz === 'number') ? t.item.hz : 0.5;
+                  const probes = [
                     [t.ix, t.iz],
-                    [t.ix + 0.35, t.iz],
-                    [t.ix - 0.35, t.iz],
-                    [t.ix, t.iz + 0.35],
-                    [t.ix, t.iz - 0.35]
+                    [t.ix + (dxC / dLen) * 0.25, t.iz + (dzC / dLen) * 0.25],
+                    [t.ix + 0.30, t.iz], [t.ix - 0.30, t.iz],
+                    [t.ix, t.iz + 0.30], [t.ix, t.iz - 0.30],
+                    [t.ix + Math.min(0.65, hxD * 0.55), t.iz + Math.min(0.45, hzD * 0.45)],
+                    [t.ix - Math.min(0.65, hxD * 0.55), t.iz + Math.min(0.45, hzD * 0.45)],
+                    [t.ix + Math.min(0.65, hxD * 0.55), t.iz - Math.min(0.45, hzD * 0.45)],
+                    [t.ix - Math.min(0.65, hxD * 0.55), t.iz - Math.min(0.45, hzD * 0.45)]
                   ];
                   for (let pi = 0; pi < probes.length; pi++) {
-                    const p = hpa.samplePerchAt(probes[pi][0], probes[pi][1]);
-                    if (p && typeof p.y === 'number' && p.y >= 0.55 && p.y <= 6.0) {
-                      deskX = p.x; deskY = p.y; deskZ = p.z;
+                    const px = probes[pi][0], pz = probes[pi][1];
+                    const p0 = hpa.samplePerchAt(px, pz);
+                    if (!p0 || typeof p0.y !== 'number' || p0.y < 0.55 || p0.y > 6.0) continue;
+                    const p1 = hpa.samplePerchAt(px + footOff, pz);
+                    const p2 = hpa.samplePerchAt(px - footOff, pz);
+                    const p3 = hpa.samplePerchAt(px, pz + footOff);
+                    const p4 = hpa.samplePerchAt(px, pz - footOff);
+                    if (!p1 || !p2 || !p3 || !p4) continue;
+                    const ys = [p0.y, p1.y, p2.y, p3.y, p4.y];
+                    const minPY = Math.min.apply(null, ys);
+                    const maxPY = Math.max.apply(null, ys);
+                    if (minPY >= 0.55 && maxPY <= 6.0 && (maxPY - minPY) <= 0.09) {
+                      foundFlatDesk = { x: p0.x, y: p0.y, z: p0.z };
                       break;
                     }
                   }
                 }
-                t.phase = 'jumping_to_desk';
-                t.onDeskSurface = true;
-                const jumped = startCatJump(c, deskX, deskY, deskZ, 'up', {
-                  bypassHeightCheck: true,
-                  keepTask: true,
-                  onLand: () => {
-                    if (catTasks.get(c) === t) {
-                      t.phase = 'scratching_furniture';
-                      t.timer = 0;
-                      perchedCats.set(c, { x: deskX, y: deskY, z: deskZ, timer: t.duration + 3.0 });
-                      c.root.position.set(deskX, deskY + 0.008, deskZ);
-                      if (c.state && c.state.pos) c.state.pos.set(deskX, deskY + 0.008, deskZ);
-                      const aimVec = new THREE.Vector3(deskX + Math.sin(c.root.rotation.y) * 0.5, deskY, deskZ + Math.cos(c.root.rotation.y) * 0.5);
-                      c.setMode('scratch_flat', { externalPropPos: aimVec, duration: t.duration, mischief: true });
-                      showCatBubble(c, 'mischief', 4.5);
-                      setStatus('😏 ' + c.name + ' 纵身跳上桌面正在狂踩狂抓「' + fname + '」！长按拎起可打断～');
+                if (!foundFlatDesk) {
+                  // 找不到平整无杂物空位则放弃跳桌，杜绝穿入键盘/增高架/水杯或悬空
+                  clearCatTask(c);
+                  c.setMode('idle');
+                } else {
+                  const deskX = foundFlatDesk.x, deskY = foundFlatDesk.y, deskZ = foundFlatDesk.z;
+                  t.phase = 'jumping_to_desk';
+                  t.onDeskSurface = true;
+                  const jumped = startCatJump(c, deskX, deskY, deskZ, 'up', {
+                    bypassHeightCheck: true,
+                    keepTask: true,
+                    onLand: () => {
+                      if (catTasks.get(c) === t) {
+                        t.phase = 'scratching_furniture';
+                        t.timer = 0;
+                        perchedCats.set(c, { x: deskX, y: deskY, z: deskZ, timer: t.duration + 3.0 });
+                        c.root.position.set(deskX, deskY + 0.008, deskZ);
+                        if (c.state && c.state.pos) c.state.pos.set(deskX, deskY + 0.008, deskZ);
+                        const aimVec = new THREE.Vector3(deskX + Math.sin(c.root.rotation.y) * 0.5, deskY, deskZ + Math.cos(c.root.rotation.y) * 0.5);
+                        c.setMode('scratch_flat', { externalPropPos: aimVec, duration: t.duration, mischief: true });
+                        showCatBubble(c, 'mischief', 4.5);
+                        setStatus('😏 ' + c.name + ' 纵身跳上桌面正在狂踩狂抓「' + fname + '」！长按拎起可打断～');
+                      }
                     }
+                  });
+                  if (!jumped) {
+                    clearCatTask(c);
+                    c.setMode('idle');
                   }
-                });
-                if (!jumped) {
-                  t.phase = 'scratching_furniture';
-                  perchedCats.set(c, { x: deskX, y: deskY, z: deskZ, timer: t.duration + 3.0 });
-                  c.root.position.set(deskX, deskY + 0.008, deskZ);
-                  c.setMode('scratch_flat', { externalPropPos: new THREE.Vector3(deskX, deskY, deskZ), duration: t.duration, mischief: true });
-                  showCatBubble(c, 'mischief', 4.5);
                 }
               } else {
-                t.phase = 'scratching_furniture';
                 const usePost = !(t.item && t.item.scratchStyle === 'flat');
-                // 计算家具表面最近边缘点，贴紧扶着家具侧面立起前爪抓，不抓空气或地板！
+                // v10.7.0: 地面扶抓启动前严格校验站位位于所有固体障碍物之外且距目标边缘 <= 0.72 * sr
                 const cx = t.ix, cz = t.iz;
                 const hx = (t.item && typeof t.item.hx === 'number') ? t.item.hx : 0.6;
                 const hz = (t.item && typeof t.item.hz === 'number') ? t.item.hz : 0.6;
+                const surfH = (t.item && typeof t.item.surfaceY === 'number') ? t.item.surfaceY : 1.0;
+                const isLowCushion = usePost && (surfH / srF) < 0.55;
+                const leanDist = (isLowCushion ? 0.36 : 0.48) * srF;
+                const obsList = (room && room.obstacles) || [];
+                const bnd = room && room.bounds;
+                const isClearFloorSpot = function (px, pz) {
+                  if (bnd) {
+                    const wp = 0.42 * srF;
+                    if (px < bnd.minX + wp || px > bnd.maxX - wp || pz < bnd.minZ + wp || pz > bnd.maxZ - wp) return false;
+                  }
+                  const ex = THREE.MathUtils.clamp(px, cx - hx, cx + hx);
+                  const ez = THREE.MathUtils.clamp(pz, cz - hz, cz + hz);
+                  if (Math.hypot(px - ex, pz - ez) > 0.72 * srF) return false;
+                  for (let oi = 0; oi < obsList.length; oi++) {
+                    const o = obsList[oi];
+                    if (typeof o.surfaceY === 'number' && o.surfaceY < 0.12) continue;
+                    if (o.type === 'circle' && typeof o.r === 'number') {
+                      if (Math.hypot(px - o.x, pz - o.z) < o.r + 0.04 * srF) return false;
+                    } else if (typeof o.minX === 'number') {
+                      if (px > o.minX - 0.02 && px < o.maxX + 0.02 && pz > o.minZ - 0.02 && pz < o.maxZ + 0.02) return false;
+                    }
+                  }
+                  return true;
+                };
                 const edgeX = THREE.MathUtils.clamp(c.root.position.x, cx - hx, cx + hx);
                 const edgeZ = THREE.MathUtils.clamp(c.root.position.z, cz - hz, cz + hz);
                 const dxE = c.root.position.x - edgeX, dzE = c.root.position.z - edgeZ;
                 const dE = Math.hypot(dxE, dzE);
-                const srF = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
-                const surfH = (t.item && typeof t.item.surfaceY === 'number') ? t.item.surfaceY : 1.0;
-                const isLowCushion = usePost && (surfH / srF) < 0.55;
-                const leanDist = (isLowCushion ? 0.36 : 0.48) * srF;
+                let candX = c.root.position.x, candZ = c.root.position.z;
                 if (usePost && dE > 0.02) {
-                  c.root.position.x = edgeX + (dxE / dE) * leanDist;
-                  c.root.position.z = edgeZ + (dzE / dE) * leanDist;
-                  const faceYaw = Math.atan2(edgeX - c.root.position.x, edgeZ - c.root.position.z);
-                  c.root.rotation.y = faceYaw;
-                  if (c.state) c.state.facingYaw = faceYaw;
+                  candX = edgeX + (dxE / dE) * leanDist;
+                  candZ = edgeZ + (dzE / dE) * leanDist;
                 }
-                const targetVec = new THREE.Vector3(edgeX, 0, edgeZ);
-                const scratchMode = usePost ? (isLowCushion ? 'scratch_low' : 'scratch_post') : 'scratch_flat';
-                c.setMode(scratchMode, { externalPropPos: targetVec, duration: t.duration, mischief: true });
-                showCatBubble(c, 'mischief', 4.5);
-                setStatus('😏 ' + c.name + ' 前爪扶着「' + fname + '」正在疯狂磨爪！长按拎起可打断，或在装修里摆个「📦 瓦楞猫抓板」吧～');
+                if (!isClearFloorSpot(candX, candZ)) {
+                  // 尝试沿外法线略微退让或保持当前位置
+                  if (isClearFloorSpot(c.root.position.x, c.root.position.z)) {
+                    candX = c.root.position.x;
+                    candZ = c.root.position.z;
+                  } else if (dE > 0.02 && isClearFloorSpot(edgeX + (dxE / dE) * (0.62 * srF), edgeZ + (dzE / dE) * (0.62 * srF))) {
+                    candX = edgeX + (dxE / dE) * (0.62 * srF);
+                    candZ = edgeZ + (dzE / dE) * (0.62 * srF);
+                  } else {
+                    candX = null;
+                  }
+                }
+                if (candX === null) {
+                  clearCatTask(c);
+                  c.setMode('idle');
+                } else {
+                  t.phase = 'scratching_furniture';
+                  c.root.position.x = candX;
+                  c.root.position.z = candZ;
+                  const fEdgeX = THREE.MathUtils.clamp(candX, cx - hx, cx + hx);
+                  const fEdgeZ = THREE.MathUtils.clamp(candZ, cz - hz, cz + hz);
+                  const faceYaw = Math.atan2(fEdgeX - candX, fEdgeZ - candZ);
+                  if (Math.hypot(fEdgeX - candX, fEdgeZ - candZ) > 0.02) {
+                    c.root.rotation.y = faceYaw;
+                    if (c.state) c.state.facingYaw = faceYaw;
+                  }
+                  const targetVec = new THREE.Vector3(fEdgeX, 0, fEdgeZ);
+                  const scratchMode = usePost ? (isLowCushion ? 'scratch_low' : 'scratch_post') : 'scratch_flat';
+                  c.setMode(scratchMode, { externalPropPos: targetVec, duration: t.duration, mischief: true });
+                  showCatBubble(c, 'mischief', 4.5);
+                  setStatus('😏 ' + c.name + ' 前爪扶着「' + fname + '」正在疯狂磨爪！长按拎起可打断，或在装修里摆个「📦 瓦楞猫抓板」吧～');
+                }
               }
             }
           }
@@ -2265,6 +2386,14 @@
     for (let i = 0; i < cats.length; i++) {
       const c = cats[i];
       if (catTasks.has(c) || (holdState.lifted && holdState.cat === c)) continue;
+      if (c._walkCooldown > 0) {
+        if (c.state && c.state.mode === 'walk') {
+          c.state.externalWalk = false;
+          c.setMode('idle');
+        }
+        wanderPaths.delete(c);
+        continue;
+      }
       if (!c.state || c.state.mode !== 'walk') {
         if (c.state) c.state.externalWalk = false;
         wanderPaths.delete(c);
@@ -2409,6 +2538,7 @@
 
   function assignFurnitureScratchTask(c, forcedTarget) {
     const targets = findScratchableFurnitureTargets();
+    if (c && c._walkCooldown > 0) return false;
     if (!targets.length) return false;
     const furn = forcedTarget || targets[Math.floor(Math.random() * targets.length)];
     const sr = Math.max(0.9, (c.root.scale.x || 1.25) / 1.25);
@@ -2645,6 +2775,7 @@
     for (let i = 0; i < cats.length; i++) {
       const c = cats[i];
       if (catTasks.has(c) || (holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) continue;
+      if (c._walkCooldown > 0) continue;
 
       const prof = getCatProf(c);
       let st = catAutoState.get(c);
@@ -3034,13 +3165,19 @@
   const toiletFillEl    = document.getElementById('toilet-fill');
   const personalityPanel= document.getElementById('personality-panel');
   const personalityList = document.getElementById('personality-list');
+  const ppTitleEl       = document.getElementById('pp-title');
   const btnPpClose      = document.getElementById('btn-pp-close');
+  const btnPpExpandAll  = document.getElementById('btn-pp-expand-all');
   let isPersonalityOpen = false;
+  let isPersonalityShowAll = false;
   let _lastHudKey = '';
   let _lastPanelKey = '';
 
-  function setPersonalityPanelOpen(open) {
+  function setPersonalityPanelOpen(open, showAll) {
     isPersonalityOpen = !!open;
+    if (isPersonalityOpen) {
+      isPersonalityShowAll = (typeof showAll === 'boolean') ? showAll : false;
+    }
     if (personalityPanel) personalityPanel.classList.toggle('hidden', !isPersonalityOpen);
     if (moodHudEl) moodHudEl.classList.toggle('expanded', isPersonalityOpen);
     if (isPersonalityOpen) { _lastPanelKey = ''; updatePersonalityPanel(); }
@@ -3049,7 +3186,7 @@
   if (moodHudEl) {
     moodHudEl.addEventListener('click', function (e) {
       e.stopPropagation();
-      setPersonalityPanelOpen(!isPersonalityOpen);
+      setPersonalityPanelOpen(!isPersonalityOpen, false);
     });
   }
   if (btnPpClose) {
@@ -3058,12 +3195,30 @@
       setPersonalityPanelOpen(false);
     });
   }
+  if (btnPpExpandAll) {
+    btnPpExpandAll.addEventListener('click', function (e) {
+      e.stopPropagation();
+      isPersonalityShowAll = !isPersonalityShowAll;
+      _lastPanelKey = '';
+      updatePersonalityPanel();
+    });
+  }
 
   function updatePersonalityPanel() {
     if (!isPersonalityOpen || !personalityList || !window.CatPersonality) return;
-    const parts = [];
-    for (let i = 0; i < cats.length; i++) {
-      const c = cats[i];
+    const focusCat = hudCat || cats[0];
+    const displayCats = isPersonalityShowAll ? cats : (focusCat ? [focusCat] : cats);
+    if (ppTitleEl) {
+      ppTitleEl.textContent = isPersonalityShowAll
+        ? '🐾 四猫性格档案'
+        : ('🐾 猫咪档案 · ' + (focusCat ? focusCat.name : ''));
+    }
+    if (btnPpExpandAll) {
+      btnPpExpandAll.textContent = isPersonalityShowAll ? '收起只看当前 ▲' : '展开全部四猫 ▼';
+    }
+    const parts = [isPersonalityShowAll ? 'ALL' : 'ONE'];
+    for (let i = 0; i < displayCats.length; i++) {
+      const c = displayCats[i];
       const m = Math.round(c.state.mood);
       const cr = Math.round(c.state.craving || 0);
       const tl = Math.round(c.state.toilet || 0);
@@ -3074,7 +3229,7 @@
     if (pKey === _lastPanelKey) return;
     _lastPanelKey = pKey;
 
-    personalityList.innerHTML = cats.map((c) => {
+    personalityList.innerHTML = displayCats.map((c) => {
       const prof = window.CatPersonality.getProfile(c);
       const m = Math.round(c.state.mood);
       const crInfo = window.CatPersonality.getCravingInfo(c.state.craving);
@@ -3179,8 +3334,29 @@
 
     if (room.bounds) {
       const pad = 0.40 * liveRatio;
-      x = THREE.MathUtils.clamp(x, room.bounds.minX + pad, room.bounds.maxX - pad);
-      z = THREE.MathUtils.clamp(z, room.bounds.minZ + pad, room.bounds.maxZ - pad);
+      const cxB = THREE.MathUtils.clamp(x, room.bounds.minX + pad, room.bounds.maxX - pad);
+      const czB = THREE.MathUtils.clamp(z, room.bounds.minZ + pad, room.bounds.maxZ - pad);
+      const bdx = cxB - x, bdz = czB - z;
+      const bd = Math.hypot(bdx, bdz);
+      const maxWallStep = 0.10 * liveRatio;
+      if (bd > maxWallStep && bd > 1e-6) {
+        x += (bdx / bd) * maxWallStep;
+        z += (bdz / bd) * maxWallStep;
+      } else {
+        x = cxB;
+        z = czB;
+      }
+    }
+    // v10.7.0: 走路状态下总单帧 XZ 位移统一限幅 <= 0.21 * liveRatio，杜绝叠加推离瞬移闪烁
+    if (c._stepStartMode === 'walk' && c.state && (c.state.mode === 'walk' || c.state.isMoving) && typeof c._stepStartX === 'number') {
+      const tdx = x - c._stepStartX;
+      const tdz = z - c._stepStartZ;
+      const td = Math.hypot(tdx, tdz);
+      const maxTickXZ = 0.21 * liveRatio;
+      if (td > maxTickXZ && td > 1e-6) {
+        x = c._stepStartX + (tdx / td) * maxTickXZ;
+        z = c._stepStartZ + (tdz / td) * maxTickXZ;
+      }
     }
     c.root.position.x = x;
     c.root.position.z = z;
@@ -3190,11 +3366,78 @@
     if (inFacility) {
       targetY = groundY + 0.075;
     }
-    c.root.position.y += (targetY - c.root.position.y) * Math.min(1, dt * 16);
+    // v10.7.0: 单帧 Y 高度平滑限幅 <= 0.12m，彻底消除跨台阶/地毯边缘 Y 闪烁
+    const dyRaw = (targetY - c.root.position.y) * Math.min(1, dt * 16);
+    c.root.position.y += THREE.MathUtils.clamp(dyRaw, -0.12, 0.12);
+
+    // v10.7.0: 所有地面抓挠状态碰撞后距离/穿模统一复检（涵盖家具抓挠与猫爬架/猫抓球/猫抓板）
+    const curMode = c.state ? c.state.mode : 'idle';
+    const isScratchingFloor = (curMode === 'scratch' || curMode === 'scratch_post' || curMode === 'scratch_low' || curMode === 'scratch_flat') && !perchedCats.has(c);
+    if (isScratchingFloor) {
+      let badScratch = false;
+      if (task && task.kind === 'scratch_furniture' && !task.onDeskSurface && task.item && typeof task.item.hx === 'number') {
+        const ex = THREE.MathUtils.clamp(c.root.position.x, task.ix - task.item.hx, task.ix + task.item.hx);
+        const ez = THREE.MathUtils.clamp(c.root.position.z, task.iz - task.item.hz, task.iz + task.item.hz);
+        if (Math.hypot(c.root.position.x - ex, c.root.position.z - ez) > 0.72 * liveRatio) badScratch = true;
+      }
+      if (!badScratch) {
+        const obsCheck = (room && room.obstacles) || [];
+        for (let oi = 0; oi < obsCheck.length; oi++) {
+          const o = obsCheck[oi];
+          if (typeof o.surfaceY === 'number' && o.surfaceY < 0.12) continue;
+          if (o.type === 'circle' && typeof o.r === 'number') {
+            if (Math.hypot(c.root.position.x - o.x, c.root.position.z - o.z) < o.r - 0.04 * liveRatio) { badScratch = true; break; }
+          } else if (typeof o.minX === 'number') {
+            if (c.root.position.x > o.minX + 0.03 && c.root.position.x < o.maxX - 0.03 &&
+                c.root.position.z > o.minZ + 0.03 && c.root.position.z < o.maxZ - 0.03) { badScratch = true; break; }
+          }
+        }
+      }
+      if (badScratch) {
+        clearCatTask(c);
+        c.setMode('idle');
+      }
+    }
+
+    // v10.7.0: 统一碰撞后防原地踏步看门狗（所有物理推离与边界约束之后）
+    const walkingNow = !!(c.state && (c.state.mode === 'walk' || c.state.isMoving)) && !inFacility;
+    if (walkingNow) {
+      if (!c._walkWatch) c._walkWatch = [];
+      c._walkWatch.push({ t: _simTime, x: c.root.position.x, z: c.root.position.z });
+      while (c._walkWatch.length > 1 && (_simTime - c._walkWatch[0].t) > 0.90) {
+        c._walkWatch.shift();
+      }
+      if (c._walkWatch.length >= 2 && (_simTime - c._walkWatch[0].t) >= 0.85) {
+        const w0 = c._walkWatch[0];
+        let maxD = 0;
+        for (let wi = 1; wi < c._walkWatch.length; wi++) {
+          const d = Math.hypot(c._walkWatch[wi].x - w0.x, c._walkWatch[wi].z - w0.z);
+          if (d > maxD) maxD = d;
+        }
+        if (maxD < 0.22 * liveRatio) {
+          clearCatTask(c);
+          wanderPaths.delete(c);
+          if (c.state) {
+            c.state.externalWalk = false;
+            c.state.isMoving = false;
+          }
+          c._walkCooldown = 1.6;
+          c._walkWatch.length = 0;
+          c.setMode('idle');
+        }
+      }
+    } else if (c._walkWatch && c._walkWatch.length) {
+      c._walkWatch.length = 0;
+    }
   }
 
   // 暴露自动化测试与可视化验收接口
-  window._switchRoom = function (roomId) { return switchToRoom(roomId, true); };
+  let _requestedStressRoomAlias = null;
+  window._switchRoom = function (roomId) {
+    _requestedStressRoomAlias = roomId;
+    const mapped = (roomId === 'at_bedroom') ? 'at' : roomId;
+    return switchToRoom(mapped, true);
+  };
   window._setCamera = function (cx, cy, cz, tx, ty, tz) {
     camGlide = null;
     camera.position.set(cx, cy, cz);
@@ -3269,16 +3512,22 @@
 
   const clock = new THREE.Clock();
   const _movableCats = [];
-  function animate() {
-    requestAnimationFrame(animate);
-    if (isRoomBusy || roomMgr.isSwitching() || !room) { clock.getDelta(); return; }
-    const stepDt = Math.min(clock.getDelta(), 0.05);
-    const qaSteps = Math.max(1, Math.min(10, window._qaFastSteps || 1));
-    for (let _qs = 0; _qs < qaSteps; _qs++) {
-      const dt = stepDt;
-      const elapsed = clock.getElapsedTime() + _qs * stepDt;
+  let _simTime = 0;
 
-      if (room && room.update) room.update(dt, elapsed, lights);
+  function stepSimulation(dt, elapsed) {
+    if (isRoomBusy || roomMgr.isSwitching() || !room) return false;
+    _simTime += dt;
+
+    for (let i = 0; i < cats.length; i++) {
+      cats[i]._stepStartX = cats[i].root.position.x;
+      cats[i]._stepStartZ = cats[i].root.position.z;
+      cats[i]._stepStartMode = cats[i].state ? cats[i].state.mode : 'idle';
+      if (cats[i]._walkCooldown > 0) {
+        cats[i]._walkCooldown = Math.max(0, cats[i]._walkCooldown - dt);
+      }
+    }
+
+    if (!window._stressMuteRender && room && room.update) room.update(dt, elapsed, lights);
 
     if (camGlide) {
       camGlide.t += dt;
@@ -3289,13 +3538,14 @@
       if (p >= 1) camGlide = null;
     }
 
-    updateHoldProgress();
+    if (!window._stressMuteRender) updateHoldProgress();
     updatePerchedAndJumps(dt);
     updateCatTasks(dt);
-    updateHPAWander(dt);
     updateCravingAndAutoEat(dt);
     updateAutoCatLife(dt);
-    decor.update(dt, elapsed);
+    // v10.7.0: updateHPAWander 置于 updateAutoCatLife 之后，新分配散步同帧生效
+    updateHPAWander(dt);
+    if (!window._stressMuteRender) decor.update(dt, elapsed);
 
     for (let i = 0; i < cats.length; i++) {
       cats[i].update(dt, elapsed, room.obstacles || [], camera.position, cats, room.bounds || null);
@@ -3318,12 +3568,83 @@
       enforceCatFloorAndCollisions(cats[i], dt);
     }
 
-    if (colliderOn && colliderDebug && colliderDebug.sync) colliderDebug.sync();
-    if (isDecorMode && decor.getSelected()) updateFloatBar();
-    updateCatBubbles(dt);
-    updatePetHand(dt);
-    updateFollowCamera(dt);
-    updateMoodHUD();
+    if (!window._stressMuteRender) {
+      if (colliderOn && colliderDebug && colliderDebug.sync) colliderDebug.sync();
+      if (isDecorMode && decor.getSelected()) updateFloatBar();
+      updateCatBubbles(dt);
+      updatePetHand(dt);
+      updateFollowCamera(dt);
+      updateMoodHUD();
+    }
+    return true;
+  }
+
+  // v10.7.0 自动化压测接口
+  window._isRoomReady = function () {
+    return !isRoomBusy && !roomMgr.isSwitching() && !!room && !!hpa && (hpa.getStats().walkableCells > 0);
+  };
+  window._stressStep = function (dt) {
+    const d = (typeof dt === 'number' && dt > 0) ? Math.min(dt, 0.1) : 0.05;
+    return stepSimulation(d, _simTime + d);
+  };
+  window._getStressCats = function (checkPerch) {
+    const out = new Array(cats.length);
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      const t = catTasks.get(c) || null;
+      const perchedObj = perchedCats.get(c) || null;
+      const isPerched = !!perchedObj;
+      let perchSampleY = null;
+      if (isPerched) {
+        if (checkPerch && hpa && hpa.samplePerchAt) {
+          const p = hpa.samplePerchAt(c.root.position.x, c.root.position.z);
+          perchSampleY = (p && typeof p.y === 'number') ? p.y : null;
+        } else {
+          perchSampleY = perchedObj.y;
+        }
+      }
+      out[i] = {
+        name: c.name,
+        x: c.root.position.x,
+        y: c.root.position.y,
+        z: c.root.position.z,
+        yaw: (c.state && typeof c.state.facingYaw === 'number') ? c.state.facingYaw : c.root.rotation.y,
+        sr: Math.max(0.75, (c.root.scale.x || 1.25) / 1.25),
+        mode: c.state ? c.state.mode : 'idle',
+        isMoving: !!(c.state && c.state.isMoving),
+        jumping: activeJumps.has(c),
+        perched: isPerched,
+        groundY: hpa ? hpa.sampleHeight(c.root.position.x, c.root.position.z) : 0,
+        perchSampleY: perchSampleY,
+        taskKind: t ? t.kind : null,
+        taskPhase: t ? t.phase : null,
+        taskTargetName: (t && t.item && t.item.name) ? t.item.name : null,
+        onDeskSurface: !!(t && t.onDeskSurface),
+        taskIX: (t && typeof t.ix === 'number') ? t.ix : null,
+        taskIZ: (t && typeof t.iz === 'number') ? t.iz : null,
+        taskHX: (t && t.item && typeof t.item.hx === 'number') ? t.item.hx : null,
+        taskHZ: (t && t.item && typeof t.item.hz === 'number') ? t.item.hz : null
+      };
+    }
+    return out;
+  };
+  window._getStressState = function () {
+    const rid = room ? ((room.id === 'at' && _requestedStressRoomAlias === 'at_bedroom') ? 'at_bedroom' : room.id) : null;
+    return {
+      roomId: rid,
+      obstacles: (room && room.obstacles) ? room.obstacles : [],
+      cats: window._getStressCats(false)
+    };
+  };
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (window._stressMuteRender) { clock.getDelta(); return; }
+    if (isRoomBusy || roomMgr.isSwitching() || !room) { clock.getDelta(); return; }
+    const stepDt = Math.min(clock.getDelta(), 0.05);
+    const qaSteps = Math.max(1, Math.min(10, window._qaFastSteps || 1));
+    for (let _qs = 0; _qs < qaSteps; _qs++) {
+      stepSimulation(stepDt, clock.getElapsedTime() + _qs * stepDt);
     }
     controls.update();
     renderer.render(scene, camera);
@@ -3494,7 +3815,7 @@
     if (!room || !hpa) return;
     if (hpa.invalidateCache) hpa.invalidateCache(room.id);
     const avgRatio = (room.catScale && room.catScale[0]) ? (room.catScale[0] / 1.25) : 1.4;
-    await hpa.bakeRoomAsync(room, 0.24 * avgRatio);
+    await hpa.bakeRoomAsync(room, Math.min(0.64, 0.27 * avgRatio));
     decor.rebuildFloorGrid && decor.rebuildFloorGrid();
     if (colliderOn) rebuildColliderDebug();
     catTasks.clear(); wanderPaths.clear(); perchedCats.clear(); activeJumps.clear();
