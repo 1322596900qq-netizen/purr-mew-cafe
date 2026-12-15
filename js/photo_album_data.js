@@ -1,12 +1,12 @@
 /**
- * 47 张挂墙相册数据与离线持久化存储（IndexedDB + 内存兜底）
+ * 24 张（4×6）挂墙相册数据与墙面留言条与离线持久化存储（IndexedDB + 内存兜底）
  * - 支持直接将 47 张图片放入 DEFAULT_PHOTOS（填写本地相对路径如 "photos/01.jpg" 或 dataURL）
- * - 也支持在 App 内一键批量导入 1~47 张手机/电脑图片，以及在线编辑每张照片背面的手写文字
+ * - 也支持在 App 内一键批量导入 1~24 张手机/电脑图片，以及在线编辑每张照片背面的手写文字
  */
 window.PhotoAlbumData = (function () {
   'use strict';
 
-  const TOTAL_PHOTOS = 47;
+  const TOTAL_PHOTOS = 24;
   const DB_NAME = 'cat_house_photo_album_v1';
   const STORE_NAME = 'photos';
 
@@ -183,6 +183,38 @@ window.PhotoAlbumData = (function () {
     return statePhotos[index] || null;
   }
 
+  const WALL_NOTE_KEY = 'cat_house_photo_wall_note_v1';
+  const DEFAULT_WALL_NOTE = {
+    text: '欢迎来到四猫暖光小屋，点这里写下你的专属留言条～',
+    author: '铲屎官'
+  };
+
+  function getWallMessage() {
+    try {
+      const raw = localStorage.getItem(WALL_NOTE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.text === 'string') {
+          return {
+            text: parsed.text || DEFAULT_WALL_NOTE.text,
+            author: typeof parsed.author === 'string' ? parsed.author : ''
+          };
+        }
+      }
+    } catch (e) {}
+    return { text: DEFAULT_WALL_NOTE.text, author: DEFAULT_WALL_NOTE.author };
+  }
+
+  function saveWallMessage(text, author) {
+    const cleanText = String(text || '').trim() || DEFAULT_WALL_NOTE.text;
+    const cleanAuthor = String(author || '').trim().slice(0, 18);
+    const rec = { text: cleanText.slice(0, 120), author: cleanAuthor };
+    try {
+      localStorage.setItem(WALL_NOTE_KEY, JSON.stringify(rec));
+    } catch (e) {}
+    return rec;
+  }
+
   return {
     TOTAL_PHOTOS,
     DEFAULT_PHOTOS,
@@ -190,7 +222,9 @@ window.PhotoAlbumData = (function () {
     savePhoto,
     importFiles,
     getPhotosSync,
-    getPhoto
+    getPhoto,
+    getWallMessage,
+    saveWallMessage
   };
 })();
 

@@ -24,7 +24,7 @@ window.DecorSystem = (function () {
     { id: 'plant_fiddle', name: '复古盆绿植', icon: '🪴', cat: 'light', colType: 'circle', r: 0.32 },
     { id: 'pastel_desk',  name: '紫粉电脑桌', icon: '💻', cat: 'furn',  colType: 'box',    hx: 0.66, hz: 0.36 },
     { id: 'neon_cat_lamp',name: '猫耳紫氛灯', icon: '💜', cat: 'light', colType: 'circle', r: 0.26 },
-    { id: 'photo_wall',   name: '47图相册墙', icon: '🖼️', cat: 'furn',  colType: 'box',    hx: 1.15, hz: 0.08, wallMounted: true }
+    { id: 'photo_wall',   name: '24图相册墙', icon: '🖼️', cat: 'furn',  colType: 'box',    hx: 1.35, hz: 0.08, wallMounted: true }
   ];
 
   const DEFAULT_LAYOUT = [
@@ -989,13 +989,6 @@ window.DecorSystem = (function () {
         wallScale: 1.42,
         defaultPos: { x: -9.70, y: 5.28, z: 2.65, rotY: Math.PI * 0.5 }
       },
-      apt_kitchen: {
-        wallZ: { axis: 'z', fixed: -4.18, rotY: 0, min: -3.5, max: 4.5 },
-        wallX: { axis: 'x', fixed: -6.25, rotY: Math.PI * 0.5, min: -3.2, max: 3.2 },
-        wallY: 5.65,
-        wallScale: 1.32,
-        defaultPos: { x: 1.85, y: 5.65, z: -4.18, rotY: 0 }
-      },
       sooah: {
         wallZ: { axis: 'z', fixed: -7.29, rotY: 0, min: -5.2, max: 5.2 },
         wallX: { axis: 'x', fixed: -6.99, rotY: Math.PI * 0.5, min: -5.2, max: 5.2 },
@@ -1014,8 +1007,8 @@ window.DecorSystem = (function () {
         wallZ: { axis: 'z', fixed: -5.65, rotY: 0, min: -4.2, max: 4.5 },
         wallX: { axis: 'x', fixed: -5.62, rotY: Math.PI * 0.5, min: -4.2, max: 4.2 },
         wallY: 5.75,
-        wallScale: 0.96,
-        defaultPos: { x: -5.62, y: 5.75, z: 2.35, rotY: Math.PI * 0.5 }
+        wallScale: 0.90,
+        defaultPos: { x: -5.62, y: 5.75, z: 2.78, rotY: Math.PI * 0.5 }
       }
     };
 
@@ -1540,7 +1533,9 @@ window.DecorSystem = (function () {
           if (Array.isArray(parsed)) { layout = parsed; hasSaved = true; }
         }
       } catch (e) {}
-      if (!hasSaved && Array.isArray(layout) && !layout.some((d) => d && d.type === 'photo_wall')) {
+      if (currentRoomId === 'apt_kitchen' && Array.isArray(layout)) {
+        layout = layout.filter((d) => !(d && d.type === 'photo_wall'));
+      } else if (!hasSaved && Array.isArray(layout) && !layout.some((d) => d && d.type === 'photo_wall')) {
         const spec = ROOM_WALL_SPECS[currentRoomId];
         if (spec && spec.defaultPos) {
           layout = layout.concat([{

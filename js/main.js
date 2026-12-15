@@ -887,6 +887,7 @@
   const pwBarCard       = document.getElementById('pw-bar-card');
   const btnPwExit       = document.getElementById('btn-pw-exit');
   const btnPwImportAll  = document.getElementById('btn-pw-import-all');
+  const btnPwWallNote   = document.getElementById('btn-pw-wall-note');
   const btnPwFocusFirst = document.getElementById('btn-pw-focus-first');
   const btnPwResetFlips = document.getElementById('btn-pw-reset-flips');
   const btnPwPrev       = document.getElementById('btn-pw-prev');
@@ -924,14 +925,14 @@
       const p = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(focusedPhotoIdx) : null;
       const num = String(focusedPhotoIdx + 1).padStart(2, '0');
       const flipped = activePhotoWallCtrl.isCardFlipped(focusedPhotoIdx);
-      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/47 · ' + ((p && p.title) || ('回忆 #' + num));
+      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/24 · ' + ((p && p.title) || ('回忆 #' + num));
       if (pwSubEl) pwSubEl.textContent = flipped ? '当前：背面手写寄语（轻点照片可翻回正面）' : '当前：正面照片（轻点照片可翻转看背面字）';
       if (btnPwFlip) btnPwFlip.textContent = flipped ? '🔄 翻回正面' : '🔄 翻转看背面';
       if (pwBarWall) pwBarWall.classList.add('hidden');
       if (pwBarCard) pwBarCard.classList.remove('hidden');
     } else {
-      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 墙壁相册集（共 47 张）';
-      if (pwSubEl) pwSubEl.textContent = '轻点任意照片放大并翻转看背面字，双指可缩放浏览';
+      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 墙壁相册集（4×6 · 共 24 张）';
+      if (pwSubEl) pwSubEl.textContent = '轻点照片放大翻转看背面留言 · 点击底部留言条可直接留言';
       if (pwBarWall) pwBarWall.classList.remove('hidden');
       if (pwBarCard) pwBarCard.classList.add('hidden');
     }
@@ -969,7 +970,7 @@
 
   function focusPhotoCard(idx, shouldFlip) {
     if (!isPhotoWallMode || !activePhotoWallCtrl) return;
-    const total = window.PhotoAlbumData ? window.PhotoAlbumData.TOTAL_PHOTOS : 47;
+    const total = window.PhotoAlbumData ? window.PhotoAlbumData.TOTAL_PHOTOS : 24;
     const safeIdx = ((idx % total) + total) % total;
     focusedPhotoIdx = safeIdx;
     activePhotoWallCtrl.setFocusedCard(safeIdx);
@@ -1000,29 +1001,54 @@
     activePhotoWallCtrl = null;
   }
 
+  let pwModalMode = 'card';
+  function setModalLabels(isWall) {
+    if (!pwModal) return;
+    const labels = pwModal.querySelectorAll('label');
+    if (labels[0]) labels[0].textContent = isWall ? '署名（可选）' : '标题（显示在照片背面顶部）';
+    if (labels[1]) labels[1].style.display = isWall ? 'none' : '';
+    if (labels[2]) labels[2].textContent = isWall ? '留言内容（直接显示在相册底部留言条）' : '背面留言（翻转照片即可看到）';
+    if (btnPwModalSave) btnPwModalSave.textContent = isWall ? '💾 保存留言条' : '💾 保存到背面';
+  }
+
   function openPhotoNoteModal(idx) {
     if (!pwModal || !window.PhotoAlbumData) return;
+    pwModalMode = 'card';
+    setModalLabels(false);
     const p = window.PhotoAlbumData.getPhoto(idx);
     if (!p) return;
     const num = String(idx + 1).padStart(2, '0');
-    if (pwModalTitle) pwModalTitle.textContent = '✏️ 编辑照片 #' + num + ' 背面文字';
-    if (pwInputTitle) pwInputTitle.value = p.title || '';
-    if (pwInputDate)  pwInputDate.value  = p.date || '';
-    if (pwInputNote)  pwInputNote.value  = p.note || '';
+    if (pwModalTitle) pwModalTitle.textContent = '✏️ 编辑照片 #' + num + ' 背面留言';
+    if (pwInputTitle) { pwInputTitle.placeholder = '照片标题'; pwInputTitle.value = p.title || ''; }
+    if (pwInputDate)  { pwInputDate.style.display = ''; pwInputDate.value = p.date || ''; }
+    if (pwInputNote)  { pwInputNote.placeholder = '写下照片背面的留言...'; pwInputNote.value = p.note || ''; }
+    pwModal.classList.remove('hidden');
+  }
+
+  function openWallNoteModal() {
+    if (!pwModal || !window.PhotoAlbumData) return;
+    pwModalMode = 'wall';
+    setModalLabels(true);
+    const msg = window.PhotoAlbumData.getWallMessage ? window.PhotoAlbumData.getWallMessage() : { text: '', author: '' };
+    if (pwModalTitle) pwModalTitle.textContent = '✍️ 编辑相册底部留言条';
+    if (pwInputTitle) { pwInputTitle.placeholder = '署名（可选，例如：铲屎官）'; pwInputTitle.value = msg.author || ''; }
+    if (pwInputDate)  { pwInputDate.style.display = 'none'; pwInputDate.value = ''; }
+    if (pwInputNote)  { pwInputNote.placeholder = '写下一句暖心留言，将直接显示在相册底部留言条上～'; pwInputNote.value = msg.text || ''; }
     pwModal.classList.remove('hidden');
   }
 
   if (btnPwExit) btnPwExit.addEventListener('click', function () { exitPhotoWallMode(false); });
   if (btnPwOverview) btnPwOverview.addEventListener('click', showPhotoWallOverview);
+  if (btnPwWallNote) btnPwWallNote.addEventListener('click', function () { openWallNoteModal(); });
   if (btnPwFocusFirst) btnPwFocusFirst.addEventListener('click', function () { focusPhotoCard(0, false); });
   if (btnPwResetFlips) btnPwResetFlips.addEventListener('click', function () {
     if (activePhotoWallCtrl) { activePhotoWallCtrl.resetAllFlips(); syncPhotoWallHud(); }
   });
   if (btnPwPrev) btnPwPrev.addEventListener('click', function () {
-    focusPhotoCard((focusedPhotoIdx <= 0 ? 46 : focusedPhotoIdx - 1), false);
+    focusPhotoCard((focusedPhotoIdx <= 0 ? 23 : focusedPhotoIdx - 1), false);
   });
   if (btnPwNext) btnPwNext.addEventListener('click', function () {
-    focusPhotoCard((focusedPhotoIdx + 1) % 47, false);
+    focusPhotoCard((focusedPhotoIdx + 1) % 24, false);
   });
   if (btnPwFlip) btnPwFlip.addEventListener('click', function () {
     if (activePhotoWallCtrl && focusedPhotoIdx >= 0) {
@@ -1054,7 +1080,20 @@
   if (btnPwModalClose) btnPwModalClose.addEventListener('click', function () { pwModal.classList.add('hidden'); });
   if (btnPwModalCancel) btnPwModalCancel.addEventListener('click', function () { pwModal.classList.add('hidden'); });
   if (btnPwModalSave) btnPwModalSave.addEventListener('click', async function () {
-    if (focusedPhotoIdx < 0 || !window.PhotoAlbumData) return;
+    if (!window.PhotoAlbumData) return;
+    if (pwModalMode === 'wall') {
+      if (window.PhotoAlbumData.saveWallMessage) {
+        window.PhotoAlbumData.saveWallMessage(
+          pwInputNote ? pwInputNote.value : '',
+          pwInputTitle ? pwInputTitle.value : ''
+        );
+      }
+      if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances();
+      pwModal.classList.add('hidden');
+      if (pwSubEl) pwSubEl.textContent = '✅ 墙面留言条已更新！';
+      return;
+    }
+    if (focusedPhotoIdx < 0) return;
     await window.PhotoAlbumData.savePhoto(focusedPhotoIdx, {
       title: (pwInputTitle && pwInputTitle.value.trim()) || ('回忆 #' + String(focusedPhotoIdx + 1).padStart(2, '0')),
       date: (pwInputDate && pwInputDate.value.trim()) || '',
@@ -1238,9 +1277,15 @@
       const dist = Math.hypot(endX - pwTapStart.x, endY - pwTapStart.y);
       const dtTap = performance.now() - pwTapStart.time;
       pwTapStart = null;
-      if (dist <= 12 && dtTap < 460 && activePhotoWallCtrl && e && e.target === renderer.domElement) {
+      if (dist <= 16 && dtTap < 480 && activePhotoWallCtrl && e && e.target === renderer.domElement) {
         getNDC(e);
         raycaster.setFromCamera(pointer, camera);
+        const stripMeshes = activePhotoWallCtrl.noteStripMeshes || [];
+        const stripHits = stripMeshes.length ? raycaster.intersectObjects(stripMeshes, false) : [];
+        if (stripHits.length) {
+          openWallNoteModal();
+          return;
+        }
         const cardHits = raycaster.intersectObjects(activePhotoWallCtrl.cardHitMeshes, false);
         if (cardHits.length && typeof cardHits[0].object.userData.photoIdx === 'number') {
           const hitIdx = cardHits[0].object.userData.photoIdx;
@@ -1263,7 +1308,7 @@
       const dtTap = performance.now() - pwEntryTap.time;
       const targetCtrl = pwEntryTap.ctrl;
       pwEntryTap = null;
-      if (dist <= 12 && dtTap < 420 && targetCtrl && !isDecorMode && !isScoopMode) {
+      if (dist <= 16 && dtTap < 460 && targetCtrl && !isDecorMode && !isScoopMode) {
         enterPhotoWallMode(targetCtrl);
         return;
       }
@@ -3643,12 +3688,47 @@
     focusCard: function (idx, flip) { focusPhotoCard(idx, !!flip); },
     overview: function () { showPhotoWallOverview(); },
     exit: function () { exitPhotoWallMode(false); },
+    openWallNote: function () { openWallNoteModal(); },
+    saveWallNote: function (txt, author) {
+      if (window.PhotoAlbumData && window.PhotoAlbumData.saveWallMessage) {
+        window.PhotoAlbumData.saveWallMessage(txt, author);
+        if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances();
+      }
+    },
     state: function () {
       return {
         isPhotoWallMode,
         focusedPhotoIdx,
         cardCount: activePhotoWallCtrl ? activePhotoWallCtrl.cards.length : 0,
         isFlipped: (activePhotoWallCtrl && focusedPhotoIdx >= 0) ? activePhotoWallCtrl.isCardFlipped(focusedPhotoIdx) : false
+      };
+    },
+    inspect: function () {
+      const pw = decor && decor.findPhotoWall ? decor.findPhotoWall() : null;
+      const hm = decor && decor.getPhotoWallHitMeshes ? decor.getPhotoWallHitMeshes() : [];
+      return {
+        roomId: window.__ACTIVE_ROOM || null,
+        hasPW: !!pw,
+        cards: pw && pw.photoWallCtrl ? pw.photoWallCtrl.cards.length : 0,
+        hitCount: hm.length,
+        hasNoteStrip: !!(pw && pw.photoWallCtrl && pw.photoWallCtrl.noteStripMeshes && pw.photoWallCtrl.noteStripMeshes.length)
+      };
+    },
+    projectTarget: function (kind, idx) {
+      const pw = decor && decor.findPhotoWall ? decor.findPhotoWall() : null;
+      if (!pw || !pw.photoWallCtrl) return null;
+      let obj = pw.group;
+      if (kind === 'card' && pw.photoWallCtrl.cards[idx]) obj = pw.photoWallCtrl.cards[idx].frontMesh;
+      else if (kind === 'noteStrip' && pw.photoWallCtrl.noteStripMeshes && pw.photoWallCtrl.noteStripMeshes[0]) obj = pw.photoWallCtrl.noteStripMeshes[0];
+      obj.updateWorldMatrix(true, false);
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = box.getCenter(new THREE.Vector3());
+      const v = center.clone().project(camera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        x: rect.left + (v.x * 0.5 + 0.5) * rect.width,
+        y: rect.top + (-v.y * 0.5 + 0.5) * rect.height,
+        ndcZ: v.z
       };
     }
   };

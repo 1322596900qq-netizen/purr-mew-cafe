@@ -7,15 +7,21 @@
 window.PhotoWallSystem = (function () {
   'use strict';
 
-  const TOTAL_PHOTOS = 47;
-  const BOARD_W = 2.36;
-  const BOARD_H = 1.66;
+  const TOTAL_PHOTOS = 24;
+  const ROWS = 4;
+  const COLS = 6;
+  const BOARD_W = 2.68;
+  const BOARD_H = 1.98;
   const BOARD_D = 0.044;
-  const CARD_W = 0.236;
-  const CARD_H = 0.228;
-  const CARD_T = 0.008;
-  const STEP_X = 0.274;
-  const STEP_Y = 0.248;
+  const CARD_W = 0.365;
+  const CARD_H = 0.336;
+  const CARD_T = 0.009;
+  const STEP_X = 0.415;
+  const STEP_Y = 0.365;
+  const GRID_TOP_Y = 0.695;
+  const NOTE_STRIP_W = 2.44;
+  const NOTE_STRIP_H = 0.245;
+  const NOTE_STRIP_Y = -0.775;
 
   const activeControllers = new Set();
 
@@ -44,7 +50,7 @@ window.PhotoWallSystem = (function () {
     ctx.fillRect(0, 0, c.width, c.height);
 
     // 照片内框区域
-    const px = 16, py = 16, pw = c.width - 32, ph = c.height - 68;
+    const px = 14, py = 14, pw = c.width - 28, ph = c.height - 28;
     ctx.save();
     drawRoundedRect(ctx, px, py, pw, ph, 4);
     ctx.clip();
@@ -89,9 +95,6 @@ window.PhotoWallSystem = (function () {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('#' + num, px + pw * 0.5, py + ph * 0.48);
-      ctx.globalAlpha = 0.62;
-      ctx.font = '600 16px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('点此翻转 / 可导入照片', px + pw * 0.5, py + ph * 0.70);
       ctx.globalAlpha = 1.0;
     }
     ctx.restore();
@@ -114,7 +117,7 @@ window.PhotoWallSystem = (function () {
     ctx.fillStyle = '#a08c7a';
     ctx.font = '600 15px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(idxNum + '/47', c.width - 18, c.height - 26);
+    ctx.fillText(idxNum + '/24', c.width - 18, c.height - 26);
 
     return c;
   }
@@ -179,7 +182,7 @@ window.PhotoWallSystem = (function () {
     ctx.font = 'bold 20px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('#' + idxNum + '/47', c.width - 86, 56);
+    ctx.fillText('#' + idxNum + '/24', c.width - 86, 56);
     ctx.restore();
 
     ctx.fillStyle = '#9c836c';
@@ -226,6 +229,62 @@ window.PhotoWallSystem = (function () {
     tex.anisotropy = 4;
     tex.needsUpdate = true;
     return tex;
+  }
+
+  function renderNoteStripCanvas(msg) {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#fff9ee';
+    drawRoundedRect(ctx, 4, 4, c.width - 8, c.height - 8, 16);
+    ctx.fill();
+    ctx.strokeStyle = '#d4b483';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 左侧暖橘徽章
+    ctx.fillStyle = '#e7a95f';
+    drawRoundedRect(ctx, 26, 34, 174, 60, 30);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('墙面留言条', 113, 64);
+
+    // 中间留言正文
+    const txt = (msg && msg.text) ? msg.text : '欢迎来到四猫暖光小屋，点这里写下你的专属留言条～';
+    const author = (msg && msg.author) ? (' — ' + msg.author) : '';
+    const full = txt + author;
+    ctx.fillStyle = '#4a3525';
+    ctx.font = '600 28px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const maxW = 580;
+    let display = full;
+    if (ctx.measureText(display).width > maxW) {
+      while (display.length > 4 && ctx.measureText(display + '...').width > maxW) {
+        display = display.slice(0, -1);
+      }
+      display += '...';
+    }
+    ctx.fillText(display, 222, 64);
+
+    // 右侧可点击提示胶囊
+    ctx.fillStyle = '#f6e4c8';
+    drawRoundedRect(ctx, c.width - 196, 36, 168, 56, 28);
+    ctx.fill();
+    ctx.strokeStyle = '#d4a35d';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#8a5824';
+    ctx.font = 'bold 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('点击留言 ▸', c.width - 112, 64);
+
+    return c;
   }
 
   function createCorkTexture() {
@@ -305,27 +364,27 @@ window.PhotoWallSystem = (function () {
     galleryLight.position.set(0, BOARD_H * 0.5 - 0.06, 0.42);
     group.add(lampArmL, lampArmR, lampTube, lampGlow, galleryLight);
 
-    // 4. 6 排横向麻绳挂线
-    const startY = ((6 - 1) * STEP_Y) * 0.5;
-    for (let r = 0; r < 6; r++) {
+    // 4. 4 排横向麻绳挂线
+    const startY = GRID_TOP_Y;
+    for (let r = 0; r < ROWS; r++) {
       const ry = startY - r * STEP_Y + CARD_H * 0.44;
-      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, BOARD_W - 0.06, 6), twineMat);
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, BOARD_W - 0.06, 6), twineMat);
       wire.rotation.z = Math.PI * 0.5;
       wire.position.set(0, ry, BOARD_D + 0.006);
       group.add(wire);
     }
 
-    // 5. 47 张独立可翻转 3D 拍立得照片卡（前5排×8张 + 第6排居中7张 = 47张）
+    // 5. 24 张（4×6）独立可翻转 3D 纯白框大照片卡
     const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
     const bodyGeo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_T);
-    const clipGeo = new THREE.BoxGeometry(0.026, 0.036, 0.016);
+    const clipGeo = new THREE.BoxGeometry(0.032, 0.044, 0.018);
     const photos = window.PhotoAlbumData ? window.PhotoAlbumData.getPhotosSync() : [];
     const cards = [];
     const cardHitMeshes = [];
 
     let idx = 0;
-    for (let row = 0; row < 6; row++) {
-      const colsInRow = (row === 5) ? 7 : 8;
+    for (let row = 0; row < ROWS; row++) {
+      const colsInRow = COLS;
       const rowStartX = -((colsInRow - 1) * STEP_X) * 0.5;
       const cy = startY - row * STEP_Y;
 
@@ -386,9 +445,50 @@ window.PhotoWallSystem = (function () {
         [bodyMesh, frontMesh, backMesh].forEach((m) => {
           m.userData.isPhotoCard = true;
           m.userData.photoIndex = idx;
+          m.userData.photoIdx = idx;
           cardHitMeshes.push(m);
         });
       }
+    }
+
+    // 6. 底部可点击 3D 墙面留言条（带左右黄铜图钉）
+    const initWallMsg = (window.PhotoAlbumData && window.PhotoAlbumData.getWallMessage)
+      ? window.PhotoAlbumData.getWallMessage()
+      : { text: '欢迎来到四猫暖光小屋，点这里写下你的专属留言条～', author: '铲屎官' };
+    const noteStripTex = makeCanvasTexture(renderNoteStripCanvas(initWallMsg));
+    const noteStripMat = new THREE.MeshStandardMaterial({
+      map: noteStripTex,
+      roughness: 0.68,
+      metalness: 0.02
+    });
+    const noteStripBody = new THREE.Mesh(
+      new THREE.BoxGeometry(NOTE_STRIP_W, NOTE_STRIP_H, 0.012),
+      paperBodyMat
+    );
+    noteStripBody.position.set(0, NOTE_STRIP_Y, BOARD_D + 0.012);
+    const noteStripMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(NOTE_STRIP_W, NOTE_STRIP_H),
+      noteStripMat
+    );
+    noteStripMesh.position.set(0, NOTE_STRIP_Y, BOARD_D + 0.0195);
+    const pinGeo = new THREE.SphereGeometry(0.022, 10, 8);
+    const pinL = new THREE.Mesh(pinGeo, brassMat);
+    pinL.position.set(-NOTE_STRIP_W * 0.47, NOTE_STRIP_Y + NOTE_STRIP_H * 0.34, BOARD_D + 0.024);
+    const pinR = new THREE.Mesh(pinGeo, brassMat);
+    pinR.position.set(NOTE_STRIP_W * 0.47, NOTE_STRIP_Y + NOTE_STRIP_H * 0.34, BOARD_D + 0.024);
+    [noteStripBody, noteStripMesh].forEach((m) => {
+      m.userData.isPhotoWallNoteStrip = true;
+    });
+    group.add(noteStripBody, noteStripMesh, pinL, pinR);
+
+    function refreshWallNote() {
+      const msg = (window.PhotoAlbumData && window.PhotoAlbumData.getWallMessage)
+        ? window.PhotoAlbumData.getWallMessage()
+        : initWallMsg;
+      const tex = makeCanvasTexture(renderNoteStripCanvas(msg));
+      if (noteStripMat.map) noteStripMat.map.dispose();
+      noteStripMat.map = tex;
+      noteStripMat.needsUpdate = true;
     }
 
     function ensureBackTexture(cardRec) {
@@ -445,6 +545,7 @@ window.PhotoWallSystem = (function () {
 
     function refreshAll() {
       for (let i = 0; i < cards.length; i++) refreshCard(i);
+      refreshWallNote();
     }
 
     function setCardFlipped(photoIndex, flipped) {
@@ -545,10 +646,15 @@ window.PhotoWallSystem = (function () {
       }
     }
 
+    const hitMeshes = [backBoard, topBar, botBar, leftBar, rightBar, noteStripMesh, noteStripBody].concat(cardHitMeshes);
+
     const ctrl = {
       group,
       cards,
+      hitMeshes,
       cardHitMeshes,
+      noteStripMeshes: [noteStripMesh, noteStripBody],
+      refreshWallNote,
       toggleCardFlip,
       setCardFlipped,
       isCardFlipped,
@@ -564,9 +670,7 @@ window.PhotoWallSystem = (function () {
       }
     };
 
-    cardHitMeshes.forEach((m) => { m.userData.photoWallCtrl = ctrl; });
-    backBoard.userData.photoWallCtrl = ctrl;
-    [topBar, botBar, leftBar, rightBar].forEach((m) => { m.userData.photoWallCtrl = ctrl; });
+    hitMeshes.forEach((m) => { m.userData.photoWallCtrl = ctrl; });
     group.userData.photoWallCtrl = ctrl;
 
     activeControllers.add(ctrl);
