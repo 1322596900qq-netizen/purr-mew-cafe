@@ -2403,6 +2403,20 @@
     await rebakeCurrentRoomHPA();
     const bpLayout = window.FurnitureDecoupler.getDecoupledRoomLayout(room.id, room.bounds);
     const petDefaults = (room.defaultDecor || []).slice();
+    const existingPw = (decor && decor.findPhotoWall) ? decor.findPhotoWall() : null;
+    const pwObj = existingPw && (existingPw.group || existingPw.mesh);
+    if (existingPw && pwObj && !petDefaults.some((d) => d && d.type === 'photo_wall')) {
+      petDefaults.push({
+        type: 'photo_wall',
+        x: pwObj.position.x,
+        z: pwObj.position.z,
+        y: pwObj.position.y,
+        rotY: pwObj.rotation.y,
+        wallMount: existingPw.wallMount,
+        wallId: existingPw.wallId,
+        exact: true
+      });
+    }
     decor.replaceLayout(bpLayout.concat(petDefaults));
     if (colliderOn) rebuildColliderDebug();
     updateFloatBar();

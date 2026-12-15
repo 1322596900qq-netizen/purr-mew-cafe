@@ -158,6 +158,7 @@ window.Top4Rooms = (function () {
           if (lights) {
             lights.hemi.intensity = 0.72 - 0.30 * curNight;
             lights.sun.intensity = 0.85 - 0.45 * curNight;
+            lights.purple.color.setHex(0xd48cff);
             lights.purple.intensity = 0.40 + 0.95 * curNight;
           }
         }
@@ -374,12 +375,53 @@ window.Top4Rooms = (function () {
           if (lights) {
             lights.hemi.intensity = 0.74 - 0.32 * curNight;
             lights.sun.intensity = 0.88 - 0.45 * curNight;
+            lights.purple.color.setHex(0xd48cff);
             lights.purple.intensity = 0.35 + 1.0 * curNight;
           }
         }
         atChairPivot.rotation.y = Math.sin(elapsed * 1.05) * 0.42;
       }
     };
+  }
+
+    function createGpt6OakTexture(withPlankGrid) {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#cfa982';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 160; i++) {
+      const y = (i / 160) * 512;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(135,88,48,0.06)' : 'rgba(255,235,210,0.05)';
+      ctx.fillRect(0, y, 512, 2 + (i % 3));
+    }
+    if (withPlankGrid) {
+      const rows = 6, rowH = 512 / rows;
+      for (let row = 0; row < rows; row++) {
+        const y = row * rowH;
+        const cols = 3, colW = 512 / cols;
+        const offset = (row % 2) * (colW * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * colW + offset;
+          const shade = ((row * 7 + c * 13) & 3);
+          ctx.fillStyle = shade === 0 ? 'rgba(255,240,220,0.08)' : (shade === 1 ? 'rgba(130,85,50,0.07)' : 'rgba(170,120,78,0.04)');
+          ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+          ctx.strokeStyle = 'rgba(105,68,40,0.42)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 1.5, y + 1.5, colW - 3, rowH - 3);
+          ctx.strokeStyle = 'rgba(255,244,230,0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x + 3, y + 3.5); ctx.lineTo(x + colW - 3, y + 3.5);
+          ctx.stroke();
+        }
+      }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(withPlankGrid ? 3 : 2, withPlankGrid ? 3 : 2);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
   }
 
   // =========================================================================
@@ -397,15 +439,30 @@ window.Top4Rooms = (function () {
     model.scale.setScalar(S);
     // 原地板顶部大约在 y=0.05，微调至 y=0 并后退让出开阔前庭
     model.position.set(-0.6, 0.02, -0.6);
+    const oakGrainTex = createGpt6OakTexture(false);
+    const oakPlankTex = createGpt6OakTexture(true);
+    const patchedOakMats = new Set();
     model.traverse((c) => {
       if (c.isMesh) {
-        c.castShadow = false;
-        c.receiveShadow = true;
         const nm = (c.name || '').toLowerCase();
-        if (nm.includes('rug') || nm.includes('carpet') || nm.includes('mat')) {
-          const ms = Array.isArray(c.material) ? c.material : [c.material];
-          ms.forEach((m) => { if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } });
-        }
+        const isFlatOrGlass = nm.includes('floor') || nm.includes('rug') || nm.includes('carpet') || nm.includes('mat') || nm.includes('glass') || nm.includes('window') || nm.includes('wall');
+        c.castShadow = !isFlatOrGlass;
+        c.receiveShadow = true;
+        const ms = Array.isArray(c.material) ? c.material : [c.material];
+        ms.forEach((m) => {
+          if (!m) return;
+          if (nm.includes('rug') || nm.includes('carpet') || nm.includes('mat')) {
+            m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+          }
+          // 还原 Blender 未导出程序纹理的 "Oak • procedural grain"（地板、踢脚线、墙顶木边、画框）
+          if (/oak|wood/i.test(m.name || '') && !m.map && !patchedOakMats.has(m)) {
+            patchedOakMats.add(m);
+            m.color.setHex(0xdcb994);
+            m.map = oakGrainTex;
+            m.roughness = 0.72;
+            m.needsUpdate = true;
+          }
+        });
       }
     });
     group.add(model);
@@ -434,13 +491,51 @@ window.Top4Rooms = (function () {
     }
 
     // 同款软陶圆润扩展大木地板，给 4 只猫留出宽敞活动前庭
-    const extMat = new THREE.MeshStandardMaterial({ color: 0xe2c7a8, roughness: 0.78 });
-    const extFloor = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.34, 9.6), extMat);
-    extFloor.position.set(0.2, -0.19, 0.2);
+    // v10.2.1: 消除扩容后的“双层台阶地板”——实测原木地板顶面高度，将整套模型精确落齐至 y=0，
+    // 隐藏原狭小内圈地板与旧白底座，改由一整块无缝拼花橡木大地板 + 单层洁白底座托底
+    model.updateMatrixWorld(true);
+    let origPlankTopY = 0.0;
+    const oldFloorMeshes = [];
+    const tmpBox = new THREE.Box3();
+    model.traverse((c) => {
+      if (!c.isMesh) return;
+      if (c.name === 'Floating_ivory_foundation') {
+        oldFloorMeshes.push(c);
+        return;
+      }
+      const ms = Array.isArray(c.material) ? c.material : [c.material];
+      const isOak = ms.some((m) => m && /oak|wood/i.test(m.name || ''));
+      if (isOak) {
+        tmpBox.setFromObject(c);
+        if (tmpBox.max.y > 0.01 && tmpBox.max.y < 0.22 && tmpBox.min.y > -0.12) {
+          if (tmpBox.max.y > origPlankTopY) origPlankTopY = tmpBox.max.y;
+          oldFloorMeshes.push(c);
+        }
+      }
+    });
+    if (origPlankTopY > 0.01) {
+      model.position.y -= origPlankTopY;
+      model.updateMatrixWorld(true);
+    }
+    oldFloorMeshes.forEach((m) => { m.visible = false; });
+
+    oakPlankTex.repeat.set(4, 4);
+    const extMat = new THREE.MeshStandardMaterial({ color: 0xead4bc, map: oakPlankTex, roughness: 0.74 });
+    // 左墙外沿约 -4.40，后墙外沿约 -4.11；统一铺满 [-4.42, 5.02] × [-4.12, 5.02] 顶面严格齐平 y=0.0
+    const flMinX = -4.42, flMaxX = 5.02, flMinZ = -4.12, flMaxZ = 5.02;
+    const flW = flMaxX - flMinX, flD = flMaxZ - flMinZ;
+    const flCX = (flMinX + flMaxX) * 0.5, flCZ = (flMinZ + flMaxZ) * 0.5;
+    const extFloor = new THREE.Mesh(new THREE.BoxGeometry(flW, 0.28, flD), extMat);
+    extFloor.position.set(flCX, -0.14, flCZ);
     extFloor.receiveShadow = true;
-    const extBase = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.42, 10.1), new THREE.MeshStandardMaterial({ color: 0xf4eee8, roughness: 0.88 }));
-    extBase.position.set(0.2, -0.55, 0.2);
-    group.add(extFloor, extBase);
+    const extBase = new THREE.Mesh(
+      new THREE.BoxGeometry(flW + 0.46, 0.38, flD + 0.46),
+      new THREE.MeshStandardMaterial({ color: 0xebe3da, roughness: 0.90 })
+    );
+    extBase.position.set(flCX, -0.46, flCZ);
+    const deskWarmLed = new THREE.PointLight(0xff9466, 0.55, 5.8);
+    deskWarmLed.position.set(0.2, 1.75, -2.55);
+    group.add(extFloor, extBase, deskWarmLed);
 
     // v9.9.1: 将 GPT6 软陶房间的两面墙（左窗墙向 +Z、后书桌墙向 +X）无缝延伸至扩容地板边缘，并补齐顶线与踢脚线
     (function extendGPT6Walls() {
@@ -511,7 +606,7 @@ window.Top4Rooms = (function () {
 
     let targetNight = 0.0, curNight = -1.0;
     const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
-    const dayFloor = new THREE.Color(0xe2c7a8), nightFloor = new THREE.Color(0x6e5c52);
+    const dayFloor = new THREE.Color(0xead4bc), nightFloor = new THREE.Color(0x746054);
 
     // v9.8.5: 按 GPT-6 真实 3D 网格精确标定，软陶转椅半径缩小 10%
     const staticObstacles = [
@@ -552,10 +647,10 @@ window.Top4Rooms = (function () {
           scene.background.lerpColors(dayBg, nightBg, curNight);
           extMat.color.lerpColors(dayFloor, nightFloor, curNight);
           if (lights) {
-            lights.hemi.intensity = 0.92 - 0.62 * curNight;
-            lights.sun.intensity = 1.08 - 0.85 * curNight;
+            lights.hemi.intensity = 0.68 - 0.38 * curNight;
+            lights.sun.intensity = 0.76 - 0.54 * curNight;
             lights.purple.color.setHex(curNight > 0.2 ? 0xffb36b : 0xd48cff);
-            lights.purple.intensity = 0.20 + 1.55 * curNight;
+            lights.purple.intensity = 0.18 + 1.35 * curNight;
           }
         }
         if (gpt6ChairPivot) gpt6ChairPivot.rotation.y = Math.sin(elapsed * 1.05) * 0.40;

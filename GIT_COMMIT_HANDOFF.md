@@ -1,17 +1,37 @@
-# Git 提交交接说明（Purr-Mew Cafe v10.2.0）
+# Git 提交交接说明（Purr-Mew Cafe v10.2.1）
 
 - **目标仓库**: `https://github.com/1322596900qq-netizen/purr-mew-cafe`
-- **目标分支**: `dev`（基于最新提交 `9277938` 合并）
-- **交付分包说明**（因单文件上传体积限制，拆分为两个 ZIP）：
-  1. `purr-mew-cafe-v10.2.0-pc-git.zip`：PC 模块化源码（`index.html`、`css/`、`js/`、`build_standalone.js`、`UPDATE_LOG_v10.2.0.md` 等）
-  2. `purr-mew-cafe-v10.2.0-mobile-standalone.zip`：由 `node build_standalone.js` 生成的安卓离线单文件 `index_standalone.html`（解压后放到仓库根目录即可一并提交，或直接运行 `node build_standalone.js` 本地生成）
+- **目标分支**: `dev`（及 `master`）
+- **基于基线**: `2ade043` (`v10.2.0`，完整保留 47 图交互相册墙、AT 照片清理、GPT6 双墙拉宽与公寓客厅墙体清理)
+- **推荐提交作者**: `Gemini Neon <gemini-neon@stellar-era-works.ai>`
 
-## 建议 Commit Message
+## 两个压缩包用途
 
+1. **`purr-mew-cafe-v10.2.1-pc-git.zip`（PC / Git 提交模块化源码包）**
+   - 直接解压覆盖本地 `purr-mew-cafe` 仓库根目录后提交到 GitHub。
+   - **不含** `.git` 目录，**不含** 21.86 MB 的 `index_standalone.html`。
+   - 内附 `UPDATE_LOG_v10.2.1.md` 与本交接说明。
+2. **`purr-mew-cafe-v10.2.1-mobile-standalone.zip`（手机离线直开单文件包）**
+   - 包含 `index_standalone.html`（21.86 MB，已内联全部 JS/CSS 与 3D/相册资产，适配 Android `content://` 离线直开）及 `手机打开与更新说明.txt`、`UPDATE_LOG_v10.2.1.md`、`GIT_COMMIT_HANDOFF.md`。
+
+## 推荐 Git 提交命令
+
+```bash
+git checkout dev
+git pull origin dev
+# 将 purr-mew-cafe-v10.2.1-pc-git.zip 解压覆盖到仓库根目录后执行：
+git status
+git add js/rooms_top4.js js/sooah_room.js js/original_glb_splitter.js js/main.js \
+        UPDATE_LOG_v10.2.1.md GIT_COMMIT_HANDOFF.md
+
+git commit --author="Gemini Neon <gemini-neon@stellar-era-works.ai>" \
+  -m "fix(v10.2.1): restore GPT6 oak wood & single-layer floor, fix Sooah sign/window/lighting & remove pond disc, preserve photo wall on decouple"
+
+git tag v10.2.1
+git push origin dev --tags
 ```
-feat(v10.2.0): merge 47-photo interactive wall gallery, purge AT 3rd-party photos, and fix GPT6/AptLiving walls on top of v10.1.1
-```
 
-## 验收结果
-- `node --check` 全部 JS 模块零语法错误
-- 无头 Chromium (`390x844`) 隔离 `file://` 全 6 房切换 + 相册聚焦 + 卡片 3D 翻转 + v10.1.1 图鉴/装修状态回归：`SEVERE = 0`
+## 已完成验收
+
+- 全仓 JS 语法检查（`node --check`）：0 报错。
+- 无头 Chromium（离线 `file://`）实测：PC 模块化入口 `index.html` 与手机离线单文件 `index_standalone.html` 均 0 控制台报错、0 页面异常。

@@ -13,6 +13,74 @@
 window.SooahRoom = (function () {
   'use strict';
 
+  function createBakedWallTexture(isBackWall) {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const ctx = cv.getContext('2d');
+    // 柔粉紫墙面底色（还原 Sooah Cycles 烘焙粉紫漫反射）
+    ctx.fillStyle = '#e7d5f2';
+    ctx.fillRect(0, 0, 512, 512);
+    // 墙角柔和紫调环境光遮蔽（AO）：后墙左侧是墙角，左墙右侧是墙角
+    const cornerX = isBackWall ? 0 : 512;
+    const cornerGrad = ctx.createLinearGradient(cornerX, 0, isBackWall ? 260 : 252, 0);
+    cornerGrad.addColorStop(0, 'rgba(130, 96, 168, 0.28)');
+    cornerGrad.addColorStop(0.45, 'rgba(155, 120, 190, 0.10)');
+    cornerGrad.addColorStop(1, 'rgba(155, 120, 190, 0.0)');
+    ctx.fillStyle = cornerGrad;
+    ctx.fillRect(0, 0, 512, 512);
+    // 顶檐下方柔和阴影
+    const topGrad = ctx.createLinearGradient(0, 0, 0, 130);
+    topGrad.addColorStop(0, 'rgba(115, 78, 148, 0.26)');
+    topGrad.addColorStop(0.5, 'rgba(135, 96, 162, 0.09)');
+    topGrad.addColorStop(1, 'rgba(135, 96, 162, 0.0)');
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, 512, 130);
+    // 踢脚线底部柔和 AO
+    const botGrad = ctx.createLinearGradient(0, 420, 0, 512);
+    botGrad.addColorStop(0, 'rgba(120, 88, 152, 0.0)');
+    botGrad.addColorStop(1, 'rgba(120, 88, 152, 0.16)');
+    ctx.fillStyle = botGrad;
+    ctx.fillRect(0, 420, 512, 92);
+    // 午后暖阳光斜照光晕（模仿图4窗户斜射暖光）
+    const sunGrad = ctx.createRadialGradient(
+      isBackWall ? 370 : 190, 185, 20,
+      isBackWall ? 350 : 210, 210, 270
+    );
+    sunGrad.addColorStop(0, 'rgba(255, 240, 224, 0.34)');
+    sunGrad.addColorStop(0.55, 'rgba(255, 232, 214, 0.12)');
+    sunGrad.addColorStop(1, 'rgba(255, 232, 214, 0.0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, 512, 512);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createWoodCorniceTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#dca282';
+    ctx.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 42; i++) {
+      const y = (i / 42) * 128;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(130,68,42,0.10)' : 'rgba(255,232,210,0.08)';
+      ctx.fillRect(0, y, 512, 2.5);
+    }
+    // 斜向日光与暗部层次
+    const g = ctx.createLinearGradient(0, 0, 512, 0);
+    g.addColorStop(0, 'rgba(255,238,218,0.22)');
+    g.addColorStop(0.52, 'rgba(255,238,218,0.10)');
+    g.addColorStop(0.62, 'rgba(120,66,52,0.18)');
+    g.addColorStop(1, 'rgba(140,80,62,0.12)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 128);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
   function createPlankDeckTexture(isNight) {
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 512;
@@ -80,9 +148,9 @@ window.SooahRoom = (function () {
     const flr = (v) => Math.sign(v) * Math.floor(Math.abs(v) * E13 * 10) / 10;
     const SHIFT_LEFT  = new THREE.Vector3(-3.60, 0, flr(0.25)); // 贴齐新左墙内壁
     const SHIFT_FISH  = new THREE.Vector3(flr(-0.90), 0, flr(2.35)); // 鱼缸 + 圆木凳
-    const SHIFT_PIANO = new THREE.Vector3(flr(1.65), 0, -3.10); // 贴齐新后墙内壁
+    const SHIFT_PIANO = new THREE.Vector3(flr(1.65), 0, -2.80); // 移出后墙表面，完整露出木窗框、拉起百叶帘与sooah字母
     const SHIFT_RUG   = new THREE.Vector3(flr(0.45), 0, flr(2.25)); // Welcome 地毯
-    const SHIFT_SIGN  = new THREE.Vector3(-3.60, 0, flr(1.25)); // 外墙木牌
+    const SHIFT_SIGN  = new THREE.Vector3(-3.31, 0, flr(1.25)); // 贴齐左墙内壁（移出墙体防穿模）
 
     // 不可见射线检测地面（供 Cozy Room 拖拽家具用）
     const floorPlane = new THREE.Mesh(
@@ -98,11 +166,11 @@ window.SooahRoom = (function () {
     const deckDayTex   = createPlankDeckTexture(false);
     const deckNightTex = createPlankDeckTexture(true);
     const deckMat   = new THREE.MeshStandardMaterial({ map: deckDayTex, roughness: 0.74 });
-    const wallMat   = new THREE.MeshStandardMaterial({ color: 0xefe3f5, roughness: 0.88 });
-    const trimMat   = new THREE.MeshStandardMaterial({ color: 0xdca98a, roughness: 0.65 });
-    const plinthMat = new THREE.MeshStandardMaterial({ color: 0xf4eaf2, roughness: 0.84 });
-    const pondMat   = new THREE.MeshStandardMaterial({ color: 0xa7c9ef, roughness: 0.50 });
-    const winSkyMat = new THREE.MeshBasicMaterial({ color: 0xc2d8fa });
+    const leftWallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: createBakedWallTexture(false), roughness: 0.88 });
+    const backWallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: createBakedWallTexture(true), roughness: 0.88 });
+    const trimMat   = new THREE.MeshStandardMaterial({ color: 0xf4e4d8, map: createWoodCorniceTexture(), roughness: 0.64 });
+    const plinthMat = new THREE.MeshStandardMaterial({ color: 0xe8d9ef, roughness: 0.86 });
+    const winSkyMat = new THREE.MeshBasicMaterial({ color: 0x8695c9 });
 
     // 主地板（v9.5 扩大 1.3 倍 -> 14.75 × 14.75）：X ∈ [-7.28, 7.48], Z ∈ [-7.53, 7.23]
     const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(14.75, 0.30, 14.75), deckMat);
@@ -115,36 +183,33 @@ window.SooahRoom = (function () {
 
     // 左墙（内壁 X = -7.05）与后墙（内壁 Z = -7.40）
     const WALL_H = 7.65, WALL_T = 0.56;
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H, 15.30), wallMat);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H, 15.30), leftWallMat);
     leftWall.position.set(-7.28, WALL_H * 0.5 - 0.16, -0.18);
     leftWall.receiveShadow = true;
     const leftCornice = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 15.70), trimMat);
+    leftCornice.castShadow = true;
     leftCornice.position.set(-7.28, WALL_H + 0.08, -0.18);
     const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 14.65), plinthMat);
     leftBaseboard.position.set(-6.96, 0.18, -0.15);
 
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(15.30, WALL_H, WALL_T), wallMat);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(15.30, WALL_H, WALL_T), backWallMat);
     backWall.position.set(0.12, WALL_H * 0.5 - 0.16, -7.58);
     backWall.receiveShadow = true;
     const backCornice = new THREE.Mesh(new THREE.BoxGeometry(15.70, 0.72, 0.92), trimMat);
+    backCornice.castShadow = true;
     backCornice.position.set(0.12, WALL_H + 0.08, -7.58);
     const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(14.65, 0.36, 0.10), plinthMat);
     backBaseboard.position.set(0.10, 0.18, -7.26);
 
     // 移动后原版窗户背后的柔光天空/夜空衬板
-    const winBacking = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 3.05), winSkyMat);
-    winBacking.position.set(3.07, 4.35, -7.27);
-
-    // 外圈治愈系圆形水池岛屿
-    const pondDisc = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 14.0, 0.52, 56), pondMat);
-    pondDisc.position.set(0.10, -1.30, -0.15);
-    pondDisc.receiveShadow = true;
+    const winBacking = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 2.96), winSkyMat);
+    winBacking.position.set(3.07, 4.35, -7.292);
 
     shellGroup.add(
       mainFloor, basePlinth,
       leftWall, leftCornice, leftBaseboard,
       backWall, backCornice, backBaseboard,
-      winBacking, pondDisc
+      winBacking
     );
 
     // 给拆散移位后的原版家具补柔和落地接触阴影，让家具贴地自然
@@ -154,6 +219,7 @@ window.SooahRoom = (function () {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shadowMat);
       m.rotation.x = -Math.PI / 2;
       m.position.set(x, 0.008, z);
+      m.userData._isHelper = true;
       shellGroup.add(m);
     }
     addGroundShadow(-5.90, -1.15, 2.8, 5.8); // 电脑桌 + 抽屉柜
@@ -456,11 +522,10 @@ window.SooahRoom = (function () {
     loadOfflineGlb();
 
     const dayBg = new THREE.Color('#201926'), nightBg = new THREE.Color('#09070f');
-    const dayWall = new THREE.Color(0xefe3f5), nightWall = new THREE.Color(0x5c4a76);
-    const dayTrim = new THREE.Color(0xdca98a), nightTrim = new THREE.Color(0x6e4e58);
-    const dayPlinth = new THREE.Color(0xf4eaf2), nightPlinth = new THREE.Color(0x4a395e);
-    const dayPond = new THREE.Color(0xa7c9ef), nightPond = new THREE.Color(0x28365c);
-    const daySky = new THREE.Color(0xc2d8fa), nightSky = new THREE.Color(0x21294f);
+    const dayWall = new THREE.Color(0xffffff), nightWall = new THREE.Color(0x624e82);
+    const dayTrim = new THREE.Color(0xf4e4d8), nightTrim = new THREE.Color(0x735260);
+    const dayPlinth = new THREE.Color(0xe8d9ef), nightPlinth = new THREE.Color(0x423156);
+    const daySky = new THREE.Color(0x8695c9), nightSky = new THREE.Color(0x21294f);
 
     function setDayNight(isNight) {
       targetMix = isNight ? 1.0 : 0.0;
@@ -476,15 +541,16 @@ window.SooahRoom = (function () {
         if (rootScene && rootScene.background && rootScene.background.lerpColors) {
           rootScene.background.lerpColors(dayBg, nightBg, currentMix);
         }
-        wallMat.color.lerpColors(dayWall, nightWall, currentMix);
+        leftWallMat.color.lerpColors(dayWall, nightWall, currentMix);
+        backWallMat.color.lerpColors(dayWall, nightWall, currentMix);
         trimMat.color.lerpColors(dayTrim, nightTrim, currentMix);
         plinthMat.color.lerpColors(dayPlinth, nightPlinth, currentMix);
-        pondMat.color.lerpColors(dayPond, nightPond, currentMix);
         winSkyMat.color.lerpColors(daySky, nightSky, currentMix);
         if (lights) {
-          lights.hemi.intensity = 0.74 - 0.38 * currentMix;
-          lights.sun.intensity = 0.90 - 0.56 * currentMix;
-          lights.purple.intensity = 0.28 + 1.25 * currentMix;
+          lights.hemi.intensity = 0.66 - 0.34 * currentMix;
+          lights.sun.intensity = 0.72 - 0.44 * currentMix;
+          lights.purple.color.setHex(0xd48cff);
+          lights.purple.intensity = 0.34 + 1.15 * currentMix;
         }
       }
       for (let i = 0; i < xAxisFans.length; i++) xAxisFans[i].rotation.x += dt * 4.2;

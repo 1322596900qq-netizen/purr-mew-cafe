@@ -312,8 +312,9 @@ window.OriginalGLBSplitter = (function () {
       if (colOut) g.setAttribute('color', new THREE.BufferAttribute(colOut, 3));
 
       const m = new THREE.Mesh(g, mb.mat);
-      m.castShadow = true;
-      m.receiveShadow = true;
+      const isShaderOrBasic = mb.mat && (mb.mat.isShaderMaterial || mb.mat.isMeshBasicMaterial);
+      m.castShadow = !!(recenterToBottomCenter && !isShaderOrBasic);
+      m.receiveShadow = !isShaderOrBasic;
       group.add(m);
     });
 
@@ -420,9 +421,8 @@ window.OriginalGLBSplitter = (function () {
       if (bestId && bestDist <= snapRadius) {
         pieceBuckets.get(bestId).islands.push(is);
       } else {
-        const nearWall = (cx < b.minX + 0.4 || cx > b.maxX - 0.4 || cz < b.minZ + 0.4 || cz > b.maxZ - 0.4);
-        if (nearWall && is.minY > 1.8) shellIslands.push(is);
-        else looseInteriorIslands.push(is);
+        // 保留未入障碍清单的窗帘、地毯、墙饰、小件摆设到外壳，避免解耦时物体凭空消失
+        shellIslands.push(is);
       }
     }
 
