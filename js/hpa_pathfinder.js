@@ -59,6 +59,7 @@ window.HPAPathfinder = (function () {
     let floorBaseY = 0.008;
     const bakeCache = new Map();
     let cachedRoomMeshes = [];
+    let dynamicPerchMeshes = [];
 
     // HPA* 抽象图结构
     let cCols = 1, cRows = 1;
@@ -88,7 +89,7 @@ window.HPAPathfinder = (function () {
 
     function collectStaticMeshes(rootGroup) {
       const entries = [];
-      if (!rootGroup) return entries;
+      if (!rootGroup || rootGroup.visible === false) return entries;
       rootGroup.updateMatrixWorld(true);
       rootGroup.traverse((obj) => {
         if (!obj.isMesh || !obj.visible) return;
@@ -459,9 +460,10 @@ window.HPAPathfinder = (function () {
 
     // 检测指针命中的家具高台面（沙发、凳子、茶几、书桌、床、电视柜等平坦顶面）
     function raycastPerchSurface(pointerRaycaster) {
-      if (!cachedRoomMeshes.length) return null;
       const targets = [];
       for (let i = 0; i < cachedRoomMeshes.length; i++) targets.push(cachedRoomMeshes[i].mesh);
+      for (let i = 0; i < dynamicPerchMeshes.length; i++) targets.push(dynamicPerchMeshes[i]);
+      if (!targets.length) return null;
       const hits = pointerRaycaster.intersectObjects(targets, false);
       const normalMat = new THREE.Matrix3();
       const wNormal = new THREE.Vector3();
@@ -489,7 +491,6 @@ window.HPAPathfinder = (function () {
     }
 
     function samplePerchAt(wx, wz) {
-      if (!cachedRoomMeshes.length) return null;
       const candidates = [];
       for (let i = 0; i < cachedRoomMeshes.length; i++) {
         const eb = cachedRoomMeshes[i].box;
@@ -498,6 +499,7 @@ window.HPAPathfinder = (function () {
           candidates.push(cachedRoomMeshes[i].mesh);
         }
       }
+      for (let i = 0; i < dynamicPerchMeshes.length; i++) candidates.push(dynamicPerchMeshes[i]);
       if (!candidates.length) return null;
       const ray = new THREE.Raycaster(new THREE.Vector3(wx, 7.5, wz), new THREE.Vector3(0, -1, 0));
       const hits = ray.intersectObjects(candidates, false);
@@ -1074,6 +1076,8 @@ window.HPAPathfinder = (function () {
       isWalkable,
       findNearestWalkable,
       getRandomWalkablePoint,
+      setDynamicPerchMeshes: function (meshes) { dynamicPerchMeshes = Array.isArray(meshes) ? meshes.slice() : []; },
+      invalidateCache: function (roomId) { if (roomId) bakeCache.delete(roomId); else bakeCache.clear(); },
       getStats
     };
   }

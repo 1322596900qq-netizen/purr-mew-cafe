@@ -367,8 +367,8 @@
 
   let isRoomBusy = false;
   async function switchToRoom(roomId, instantCam) {
-    isRoomBusy = true;
     if (roomMgr.isSwitching()) return;
+    isRoomBusy = true;
     if (isDecorMode) setDecorMode(false);
     exitScoopMode(false);
     cancelHoldCat();
@@ -393,6 +393,14 @@
         return;
       }
       room = built;
+      if (window.RoomRenovation) {
+        if (!window.__ALL_VISITED_ROOMS) window.__ALL_VISITED_ROOMS = [];
+        if (window.__ALL_VISITED_ROOMS.indexOf(room) === -1) window.__ALL_VISITED_ROOMS.push(room);
+        window.RoomRenovation.ensureRoomState(room, scene);
+        window.RoomRenovation.hideInactiveShells(room, window.__ALL_VISITED_ROOMS);
+        const savedReno = window.RoomRenovation.getSavedMode(room.id);
+        window.RoomRenovation.setRoomShellActive(room, scene, savedReno === 'empty' || savedReno === 'decoupled');
+      }
 
       updateDefaultCameraForRoom(room);
       updateLoadProgress(40, '正在分片烘焙高度场与 HPA* 寻路图...');
@@ -426,6 +434,7 @@
         glideCameraTo(DEFAULT_CAM, DEFAULT_TGT, 0.72);
       }
 
+      isRoomBusy = false;
       hideLoadOverlay();
       setStatus('🐾 已进入「' + (room.name || roomId) + '」· 单触抚摸 / 长按提猫放高处已就绪！');
       window.__V90_READY = true;
@@ -511,9 +520,10 @@
   function renderDecorCards() {
     if (!decorCards) return;
     decorCards.innerHTML = '';
-    decor.CATALOG.filter((it) => currentDecorCat === 'all' || it.cat === currentDecorCat).forEach((item) => {
+    (decor.getAllPlaceableCatalog ? decor.getAllPlaceableCatalog() : decor.CATALOG).filter((it) => currentDecorCat === 'all' || it.cat === currentDecorCat).forEach((item) => {
       const btn = document.createElement('button');
       btn.className = 'decor-card';
+      btn.dataset.id = item.id;
       btn.innerHTML = '<span class="dc-ico">' + item.icon + '</span><span class="dc-name">' + item.name + '</span>';
       btn.addEventListener('click', function () {
         const b = room.bounds || { minX: -3, maxX: 3, minZ: -3, maxZ: 3 };
@@ -2131,6 +2141,125 @@
     }
     return { roomId: room ? room.id : '', issues, diagnosticsCount: window._hpaDiagnostics.length, diagnostics: window._hpaDiagnostics.slice() };
   };
+
+
+  // === v10.1.1 原版 GLB 无损解耦 / 全屋拆除清空 / 恢复原屋 + 3D 全资产图鉴 ===
+  async function rebakeCurrentRoomHPA() {
+    if (!room || !hpa) return;
+    if (hpa.invalidateCache) hpa.invalidateCache(room.id);
+    const avgRatio = (room.catScale && room.catScale[0]) ? (room.catScale[0] / 1.25) : 1.4;
+    await hpa.bakeRoomAsync(room, 0.24 * avgRatio);
+    decor.rebuildFloorGrid && decor.rebuildFloorGrid();
+    if (colliderOn) rebuildColliderDebug();
+    catTasks.clear(); wanderPaths.clear(); perchedCats.clear(); activeJumps.clear();
+  }
+
+  async function decoupleCurrentRoom() {
+    if (!room || !window.RoomRenovation || !window.FurnitureDecoupler) return false;
+    window.RoomRenovation.setRoomShellActive(room, scene, true);
+    window.RoomRenovation.saveMode(room.id, 'decoupled');
+    renderDecorCards();
+    await rebakeCurrentRoomHPA();
+    const bpLayout = window.FurnitureDecoupler.getDecoupledRoomLayout(room.id, room.bounds);
+    const petDefaults = (room.defaultDecor || []).slice();
+    decor.replaceLayout(bpLayout.concat(petDefaults));
+    if (colliderOn) rebuildColliderDebug();
+    updateFloatBar();
+    setStatus('🔓 已无损解耦「' + room.name + '」原版家具！点选即可拖拽/旋转/拆除，长按可提猫放高处');
+    return true;
+  }
+
+  async function demolishAllCurrentRoom() {
+    if (!room || !window.RoomRenovation) return false;
+    window.RoomRenovation.setRoomShellActive(room, scene, true);
+    window.RoomRenovation.saveMode(room.id, 'empty');
+    decor.clearAllItems();
+    await rebakeCurrentRoomHPA();
+    updateFloatBar();
+    setStatus('🧹 已全屋清空为原版毛坯房壳！全屋网格 100% 开放，可从抽屉或图鉴自由布置');
+    return true;
+  }
+
+  async function restoreOriginalRoom() {
+    if (!room || !window.RoomRenovation) return false;
+    window.RoomRenovation.setRoomShellActive(room, scene, false);
+    window.RoomRenovation.saveMode(room.id, 'original');
+    await rebakeCurrentRoomHPA();
+    decor.replaceLayout((room.defaultDecor || []).slice());
+    if (colliderOn) rebuildColliderDebug();
+    updateFloatBar();
+    setStatus('🏠 已恢复「' + room.name + '」原版精装布局');
+    return true;
+  }
+
+  const railDecouple = document.getElementById('rail-decouple');
+  const railClear = document.getElementById('rail-clear');
+  const railRestore = document.getElementById('rail-restore');
+  if (railDecouple) railDecouple.addEventListener('click', () => decoupleCurrentRoom());
+  if (railClear) railClear.addEventListener('click', () => demolishAllCurrentRoom());
+  if (railRestore) railRestore.addEventListener('click', () => restoreOriginalRoom());
+
+  const catalogBtn = document.getElementById('btn-catalog');
+  const catalogUI = window.CatalogUI ? window.CatalogUI.createCatalogUI({
+    onFocusCat: function (catKey) {
+      if (isDecorMode) setDecorMode(false);
+      selectCatTarget(catKey);
+      triggerAction('closeup');
+    },
+    onPlaceFurniture: function (itemId) {
+      if (!isDecorMode) setDecorMode(true);
+      const b = room && room.bounds ? room.bounds : { minX: -3, maxX: 3, minZ: -3, maxZ: 3 };
+      const added = decor.addItem(itemId, (b.minX + b.maxX) * 0.5, (b.minZ + b.maxZ) * 0.5, 0);
+      decor.selectItem(added);
+      decor.saveToStorage();
+      if (colliderOn) rebuildColliderDebug();
+      updateFloatBar();
+      const entry = window.FurnitureDecoupler && window.FurnitureDecoupler.getEntry(itemId);
+      setStatus('🛋️ 已从图鉴投放原版解耦家具「' + (entry ? entry.name : itemId) + '」');
+    }
+  }) : null;
+  if (catalogBtn && catalogUI) {
+    catalogBtn.addEventListener('click', function () {
+      exitScoopMode(false); cancelHoldCat();
+      if (room && window.OriginalGLBSplitter) window.OriginalGLBSplitter.splitRoom(room);
+      catalogUI.open();
+    });
+  }
+
+  window._openCatalog = function (catId) { if (room && window.OriginalGLBSplitter) window.OriginalGLBSplitter.splitRoom(room); if (catalogUI) catalogUI.open(catId); };
+  window._selectCatalogItem = function (entryId) { return catalogUI ? catalogUI.openDetail(entryId) : null; };
+  window._closeCatalog = function () { if (catalogUI) catalogUI.close(); };
+  window._setDecorMode = function (on) { setDecorMode(!!on); };
+  window._decoupleRoom = decoupleCurrentRoom;
+  window._demolishAll = demolishAllCurrentRoom;
+  window._restoreOriginalRoom = restoreOriginalRoom;
+  window._placeDecorItem = function (itemId, wx, wz, rotY) {
+    const added = decor.addItem(itemId, wx || 0, wz || 0, rotY || 0);
+    decor.selectItem(added); decor.saveToStorage();
+    if (colliderOn) rebuildColliderDebug(); updateFloatBar();
+    return Boolean(added);
+  };
+  window._testDragItem = function (typeId, targetX, targetZ) {
+    const found = decor.findItemsByType(typeId);
+    if (!found || !found.length) return { ok: false, reason: 'not_found' };
+    const rec = found[0];
+    const before = { x: +rec.group.position.x.toFixed(2), z: +rec.group.position.z.toFixed(2) };
+    decor.selectItem(rec);
+    const moved = decor.moveSelectedTo(targetX, targetZ);
+    decor.commitDragSelected(); decor.saveToStorage();
+    return { ok: moved, before, after: { x: +rec.group.position.x.toFixed(2), z: +rec.group.position.z.toFixed(2) } };
+  };
+  window._testPerchAt = function (wx, wz) { return hpa && hpa.samplePerchAt ? hpa.samplePerchAt(wx, wz) : null; };
+  window._getRenovationState = function () {
+    return {
+      roomId: room ? room.id : '',
+      mode: (room && window.RoomRenovation) ? window.RoomRenovation.getSavedMode(room.id) : 'original',
+      staticObstacleCount: room && room.staticObstacles ? room.staticObstacles.length : 0,
+      decorItemCount: decor && decor.items ? decor.items.length : 0
+    };
+  };
+  window._getCatalogSummary = function () { return window.FurnitureDecoupler ? window.FurnitureDecoupler.getSummary() : null; };
+  window._getFloorGridStats = function () { return decor.getGridStats ? decor.getGridStats() : null; };
 
   // 启动默认进入 Top 1: Bruno 暖光工作室
   switchToRoom('bruno', true);

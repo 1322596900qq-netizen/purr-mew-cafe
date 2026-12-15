@@ -699,6 +699,16 @@ window.DecorSystem = (function () {
       foodCtrl.syncVisual();
     }
 
+    if (!g.children.length && window.FurnitureDecoupler && (window.FurnitureDecoupler.hasExtractedModel && window.FurnitureDecoupler.hasExtractedModel(type) || window.FurnitureDecoupler.getEntry(type))) {
+      const decMesh = window.FurnitureDecoupler.createDecoupledMeshSync(type, 1.0);
+      if (decMesh && decMesh.userData && decMesh.userData._nativeWorldScale) {
+        const ratio = (itemScale || 1.25) / decMesh.userData._nativeWorldScale;
+        g.scale.setScalar(ratio);
+        g.userData._extractedOrigGlb = true;
+      }
+      g.add(decMesh);
+    }
+
     return { group: g, extraLight, litterCtrl, foodCtrl, toyCtrl };
   }
 
@@ -774,6 +784,24 @@ window.DecorSystem = (function () {
     gridGroup.visible = false;
     scene.add(gridGroup);
 
+    let lastGridStats = { cols: 0, rows: 0, totalCells: 0, step: GRID_STEP, bounds: null, fullRoom: true };
+    function sampleGridY(wx, wz) {
+      let baseY = 0.028;
+      if (hpa && typeof hpa.sampleHeight === 'function') {
+        const h = hpa.sampleHeight(wx, wz);
+        if (typeof h === 'number' && isFinite(h) && h >= 0 && h < 0.45) baseY = Math.max(baseY, h + 0.036);
+      }
+      if (room && Array.isArray(room.rugs)) {
+        for (let i = 0; i < room.rugs.length; i++) {
+          const rg = room.rugs[i];
+          if (wx >= rg.minX - 0.5 && wx <= rg.maxX + 0.5 && wz >= rg.minZ - 0.5 && wz <= rg.maxZ + 0.5) {
+            baseY = Math.max(baseY, (rg.topY || 0.14) + 0.095);
+          }
+        }
+      }
+      return baseY;
+    }
+
     function rebuildFloorGrid() {
       while (gridGroup.children.length) {
         const ch = gridGroup.children.pop();
@@ -782,20 +810,55 @@ window.DecorSystem = (function () {
       }
       if (!room || !room.bounds) return;
       const b = room.bounds;
-      const pts = [];
-      const y = 0.018;
-      const x0 = Math.ceil(b.minX / GRID_STEP) * GRID_STEP;
-      const z0 = Math.ceil(b.minZ / GRID_STEP) * GRID_STEP;
-      for (let x = x0; x <= b.maxX + 0.001; x += GRID_STEP) {
-        pts.push(x, y, b.minZ, x, y, b.maxZ);
+      const minX = Math.floor(b.minX / GRID_STEP) * GRID_STEP;
+      const maxX = Math.ceil(b.maxX / GRID_STEP) * GRID_STEP;
+      const minZ = Math.floor(b.minZ / GRID_STEP) * GRID_STEP;
+      const maxZ = Math.ceil(b.maxZ / GRID_STEP) * GRID_STEP;
+      const width = maxX - minX, depth = maxZ - minZ;
+      const cols = Math.round(width / GRID_STEP), rows = Math.round(depth / GRID_STEP);
+      lastGridStats = { cols, rows, totalCells: cols * rows, step: GRID_STEP, bounds: { minX, maxX, minZ, maxZ }, fullRoom: true };
+
+      const tint = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, depth),
+        new THREE.MeshBasicMaterial({ color: 0x22c97a, transparent: true, opacity: 0.08, depthWrite: false })
+      );
+      tint.rotation.x = -Math.PI / 2;
+      tint.position.set((minX + maxX) * 0.5, 0.015, (minZ + maxZ) * 0.5);
+      tint.renderOrder = 2;
+      gridGroup.add(tint);
+
+      const minorPts = [], majorPts = [];
+      const segStep = Math.max(GRID_STEP, Math.min(1.2, Math.max(width, depth) / 28));
+      for (let ci = 0; ci <= cols; ci++) {
+        const x = minX + ci * GRID_STEP;
+        const arr = (ci % 4 === 0 || ci === cols) ? majorPts : minorPts;
+        for (let z = minZ; z < maxZ - 0.001; z += segStep) {
+          const z2 = Math.min(maxZ, z + segStep);
+          const ym = Math.max(sampleGridY(x, z), sampleGridY(x, z2));
+          arr.push(x, ym, z, x, ym, z2);
+        }
       }
-      for (let z = z0; z <= b.maxZ + 0.001; z += GRID_STEP) {
-        pts.push(b.minX, y, z, b.maxX, y, z);
+      for (let ri = 0; ri <= rows; ri++) {
+        const z = minZ + ri * GRID_STEP;
+        const arr = (ri % 4 === 0 || ri === rows) ? majorPts : minorPts;
+        for (let x = minX; x < maxX - 0.001; x += segStep) {
+          const x2 = Math.min(maxX, x + segStep);
+          const ym = Math.max(sampleGridY(x, z), sampleGridY(x2, z));
+          arr.push(x, ym, z, x2, ym, z);
+        }
       }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-      const mat = new THREE.LineBasicMaterial({ color: 0x22c97a, transparent: true, opacity: 0.55, depthWrite: false });
-      gridGroup.add(new THREE.LineSegments(geo, mat));
+      if (minorPts.length) {
+        const gMin = new THREE.BufferGeometry();
+        gMin.setAttribute('position', new THREE.Float32BufferAttribute(minorPts, 3));
+        const lMin = new THREE.LineSegments(gMin, new THREE.LineBasicMaterial({ color: 0x35f2a2, transparent: true, opacity: 0.34, depthWrite: false }));
+        lMin.renderOrder = 3; gridGroup.add(lMin);
+      }
+      if (majorPts.length) {
+        const gMaj = new THREE.BufferGeometry();
+        gMaj.setAttribute('position', new THREE.Float32BufferAttribute(majorPts, 3));
+        const lMaj = new THREE.LineSegments(gMaj, new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.62, depthWrite: false }));
+        lMaj.renderOrder = 4; gridGroup.add(lMaj);
+      }
     }
 
     function setGridVisible(vis) {
@@ -809,33 +872,36 @@ window.DecorSystem = (function () {
 
     function isPlacementValid(wx, wz, meta, rotY, ignoreUid) {
       const b = room && room.bounds;
-      const pad = 0.55;
+      const pad = 0.25;
       if (b && (wx < b.minX + pad || wx > b.maxX - pad || wz < b.minZ + pad || wz > b.maxZ - pad)) return false;
       const c = Math.abs(Math.cos(rotY || 0)), s = Math.abs(Math.sin(rotY || 0));
-      const hx = (meta.colType === 'box' ? (meta.hx * c + meta.hz * s) : meta.r) * currentDecorScale * 0.92;
-      const hz = (meta.colType === 'box' ? (meta.hx * s + meta.hz * c) : meta.r) * currentDecorScale * 0.92;
-      const rad = Math.max(hx, hz);
-
-      // v9.5: 3D 射线悬空遮挡检测 —— 严禁放在茶几/书桌/床/沙发底下
-      if (hpa && !hpa.isOverheadClear(wx, wz, rad + 0.14)) return false;
+      const hx = (meta.colType === 'box' ? (meta.hx * c + meta.hz * s) : meta.r) * currentDecorScale * 0.88;
+      const hz = (meta.colType === 'box' ? (meta.hx * s + meta.hz * c) : meta.r) * currentDecorScale * 0.88;
+      const rad = Math.min(hx, hz);
 
       const statics = (room && room.staticObstacles) || [];
-      const walkMargin = 0.22;
+      if (statics.length && hpa && hx < 1.2 && hz < 1.2 && !hpa.isOverheadClear(wx, wz, rad + 0.10)) return false;
+
+      const walkMargin = 0.12;
       for (let i = 0; i < statics.length; i++) {
         const o = statics[i];
-        if (o.type === 'box' && typeof o.minX === 'number') {
+        if (o.type === 'box') {
           if (wx + hx + walkMargin > o.minX && wx - hx - walkMargin < o.maxX &&
               wz + hz + walkMargin > o.minZ && wz - hz - walkMargin < o.maxZ) return false;
         } else {
           if (Math.hypot(wx - o.x, wz - o.z) < (o.r || 0.6) + rad + walkMargin) return false;
         }
       }
+      const soft = 0.72;
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         if (it.uid === ignoreUid) continue;
         const m = it.meta;
-        const r2 = (m.colType === 'box' ? Math.max(m.hx, m.hz) : m.r) * currentDecorScale * 0.92;
-        if (Math.hypot(wx - it.group.position.x, wz - it.group.position.z) < rad + r2 + 0.25) return false;
+        const c2 = Math.abs(Math.cos(it.group.rotation.y || 0)), s2 = Math.abs(Math.sin(it.group.rotation.y || 0));
+        const hx2 = (m.colType === 'box' ? (m.hx * c2 + m.hz * s2) : m.r) * currentDecorScale * soft;
+        const hz2 = (m.colType === 'box' ? (m.hx * s2 + m.hz * c2) : m.r) * currentDecorScale * soft;
+        if (Math.abs(wx - it.group.position.x) < hx * 0.82 + hx2 &&
+            Math.abs(wz - it.group.position.z) < hz * 0.82 + hz2) return false;
       }
       return true;
     }
@@ -861,7 +927,13 @@ window.DecorSystem = (function () {
     let nextUid = 1;
 
     function getMeta(type) {
-      return CATALOG.find((c) => c.id === type) || CATALOG[0];
+      const found = CATALOG.find((c) => c.id === type);
+      if (found) return found;
+      if (window.FurnitureDecoupler && window.FurnitureDecoupler.getDecorMeta) {
+        const decMeta = window.FurnitureDecoupler.getDecorMeta(type);
+        if (decMeta) return decMeta;
+      }
+      return CATALOG[0];
     }
 
     function snapshotLayout() {
@@ -869,7 +941,8 @@ window.DecorSystem = (function () {
         type: it.type,
         x: Number(it.group.position.x.toFixed(2)),
         z: Number(it.group.position.z.toFixed(2)),
-        rotY: Number(it.group.rotation.y.toFixed(3))
+        rotY: Number(it.group.rotation.y.toFixed(3)),
+        exact: true
       }));
     }
 
@@ -905,6 +978,7 @@ window.DecorSystem = (function () {
       if (hpa) {
         const decorOnly = room.obstacles.slice((room.staticObstacles || []).length);
         hpa.updateDynamicObstacles(decorOnly, 0.24 * (currentDecorScale / 1.25));
+        if (hpa.setDynamicPerchMeshes) hpa.setDynamicPerchMeshes(getPickableMeshes());
       }
     }
 
@@ -914,13 +988,16 @@ window.DecorSystem = (function () {
       } catch (e) {}
     }
 
-    function addItem(type, x, z, rotY, skipUndo) {
+    function addItem(type, x, z, rotY, skipUndo, exactPos) {
       if (!skipUndo) pushUndo();
       const meta = getMeta(type);
       const built = createItemMesh(type, currentDecorScale);
-      const free = findNearestFreeCell(x, z, meta, rotY || 0);
-      const gx = free.x;
-      const gz = free.z;
+      let gx = x, gz = z;
+      if (!exactPos) {
+        const free = findNearestFreeCell(x, z, meta, rotY || 0);
+        gx = free.x;
+        gz = free.z;
+      }
       const gy = hpa ? Math.max(0, hpa.sampleHeight(gx, gz) - 0.004) : 0;
       built.group.position.set(gx, gy, gz);
       built.group.rotation.y = rotY || 0;
@@ -973,6 +1050,7 @@ window.DecorSystem = (function () {
         selectedItem.group.position.y = hpa ? Math.max(0, hpa.sampleHeight(sx, sz) - 0.004) : 0;
         selectedItem.lastValidX = sx;
         selectedItem.lastValidZ = sz;
+        selectedItem.group.updateMatrixWorld(true);
         selectionRing.group.position.copy(selectedItem.group.position);
         syncObstacles();
       } else {
@@ -991,6 +1069,7 @@ window.DecorSystem = (function () {
       if (!selectedItem) return;
       pushUndo();
       selectedItem.group.rotation.y += (deltaRad || Math.PI / 4);
+      selectedItem.group.updateMatrixWorld(true);
       selectionRing.group.rotation.y = selectedItem.group.rotation.y;
       syncObstacles();
       saveToStorage();
@@ -1007,13 +1086,32 @@ window.DecorSystem = (function () {
       saveToStorage();
     }
 
+    function clearAllItems(skipUndo) {
+      if (!skipUndo) pushUndo();
+      selectItem(null);
+      while (items.length) { const it = items.pop(); itemsGroup.remove(it.group); }
+      syncObstacles();
+      saveToStorage();
+    }
+    function replaceLayout(list, skipUndo) {
+      if (!skipUndo) pushUndo();
+      loadLayout(list || []);
+      saveToStorage();
+    }
+    function getAllPlaceableCatalog() {
+      if (window.FurnitureDecoupler && window.FurnitureDecoupler.getAllPlaceableDecorMeta) {
+        return window.FurnitureDecoupler.getAllPlaceableDecorMeta();
+      }
+      return CATALOG;
+    }
+
     function loadLayout(list) {
       while (items.length) {
         const it = items.pop();
         itemsGroup.remove(it.group);
       }
       selectItem(null);
-      (list || DEFAULT_LAYOUT).forEach((d) => addItem(d.type, d.x, d.z, d.rotY, true));
+      (list || DEFAULT_LAYOUT).forEach((d) => addItem(d.type, d.x, d.z, d.rotY, true, Boolean(d && d.exact)));
       syncObstacles();
     }
 
@@ -1166,6 +1264,11 @@ window.DecorSystem = (function () {
       getSelected: function () { return selectedItem; },
       GRID_STEP,
       setGridVisible,
+      rebuildFloorGrid,
+      getGridStats: function () { return lastGridStats; },
+      clearAllItems,
+      replaceLayout,
+      getAllPlaceableCatalog,
       commitDragSelected,
       moveSelectedTo,
       rotateSelected,
