@@ -49,6 +49,9 @@ window.PhotoAlbumData = (function () {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve) => {
       if (typeof indexedDB === 'undefined') { resolve(null); return; }
+      let settled = false;
+      const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+      const timer = setTimeout(() => done(null), 1000);
       try {
         const req = indexedDB.open(DB_NAME, 1);
         req.onupgradeneeded = function (e) {
@@ -57,10 +60,12 @@ window.PhotoAlbumData = (function () {
             db.createObjectStore(STORE_NAME, { keyPath: 'index' });
           }
         };
-        req.onsuccess = function (e) { resolve(e.target.result); };
-        req.onerror = function () { resolve(null); };
+        req.onsuccess = function (e) { clearTimeout(timer); done(e.target.result); };
+        req.onerror = function () { clearTimeout(timer); done(null); };
+        req.onblocked = function () { clearTimeout(timer); done(null); };
       } catch (e) {
-        resolve(null);
+        clearTimeout(timer);
+        done(null);
       }
     });
     return dbPromise;
@@ -103,6 +108,9 @@ window.PhotoAlbumData = (function () {
     const db = await openDB();
     if (db) {
       await new Promise((resolve) => {
+        let settled = false;
+        const done = () => { if (!settled) { settled = true; resolve(); } };
+        const timer = setTimeout(done, 1200);
         try {
           const tx = db.transaction(STORE_NAME, 'readwrite');
           tx.objectStore(STORE_NAME).put({
@@ -112,49 +120,119 @@ window.PhotoAlbumData = (function () {
             date: statePhotos[index].date || '',
             note: statePhotos[index].note || ''
           });
-          tx.oncomplete = function () { resolve(); };
-          tx.onerror = function () { resolve(); };
+          tx.oncomplete = function () { clearTimeout(timer); done(); };
+          tx.onerror = function () { clearTimeout(timer); done(); };
+          tx.onabort = function () { clearTimeout(timer); done(); };
         } catch (e) {
-          resolve();
+          clearTimeout(timer);
+          done();
         }
       });
     }
     return statePhotos[index];
   }
 
-  function compressImageFile(file, maxSide, quality) {
+  function drawBitmapOrImgToDataUrl(source, srcW, srcH, maxSide, quality) {
+    const limit = maxSide || 640;
+    let w = srcW || 640;
+    let h = srcH || 640;
+    if (w > limit || h > limit) {
+      const s = limit / Math.max(w, h);
+      w = Math.max(1, Math.round(w * s));
+      h = Math.max(1, Math.round(h * s));
+    }
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(source, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', quality || 0.84);
+  }
+
+  function loadImgAndCompress(url, maxSide, quality) {
     return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const out = drawBitmapOrImgToDataUrl(img, img.naturalWidth || img.width, img.naturalHeight || img.height, maxSide, quality);
+          resolve(out);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => reject(new Error('decode_failed'));
+      img.src = url;
+    });
+  }
+
+  async function compressImageFile(file, maxSide, quality) {
+    const limit = maxSide || 640;
+    const q = quality || 0.84;
+
+    // 1) 首选 createImageBitmap（Android 大图最省内存、直接硬件缩放不卡死）
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(file);
+        try {
+          const out = drawBitmapOrImgToDataUrl(bmp, bmp.width, bmp.height, limit, q);
+          return out;
+        } finally {
+          if (typeof bmp.close === 'function') bmp.close();
+        }
+      } catch (e) {}
+    }
+
+    // 2) 降级 ObjectURL（避免 FileReader 生成超大 Base64 字符串导致手机内存溢出）
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      let objUrl = '';
+      try {
+        objUrl = URL.createObjectURL(file);
+        return await loadImgAndCompress(objUrl, limit, q);
+      } catch (e) {
+      } finally {
+        if (objUrl && typeof URL.revokeObjectURL === 'function') {
+          try { URL.revokeObjectURL(objUrl); } catch (e) {}
+        }
+      }
+    }
+
+    // 3) 最终兜底 FileReader.readAsDataURL
+    return await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('read_failed'));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('decode_failed'));
-        img.onload = () => {
-          const limit = maxSide || 640;
-          let w = img.naturalWidth || img.width;
-          let h = img.naturalHeight || img.height;
-          if (w > limit || h > limit) {
-            const s = limit / Math.max(w, h);
-            w = Math.max(1, Math.round(w * s));
-            h = Math.max(1, Math.round(h * s));
+      reader.onload = async () => {
+        try {
+          const out = await loadImgAndCompress(reader.result, limit, q);
+          resolve(out);
+        } catch (err) {
+          if (typeof reader.result === 'string' && reader.result.startsWith('data:image/') && reader.result.length < 1800000) {
+            resolve(reader.result);
+          } else {
+            reject(err);
           }
-          const c = document.createElement('canvas');
-          c.width = w;
-          c.height = h;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(c.toDataURL('image/jpeg', quality || 0.84));
-        };
-        img.src = reader.result;
+        }
       };
       reader.readAsDataURL(file);
     });
   }
 
+  function isLikelyImageFile(f) {
+    if (!f) return false;
+    const t = (f.type || '').toLowerCase();
+    if (t.startsWith('image/')) return true;
+    // Android content:// 相册经常返回空 type 或 application/octet-stream
+    if (!t || t === 'application/octet-stream') {
+      const name = (f.name || '').toLowerCase();
+      if (!name || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/.test(name)) return true;
+      return f.size > 0;
+    }
+    return false;
+  }
+
   async function importFiles(fileList, startIndex, onEach) {
-    const files = Array.from(fileList || []).filter((f) => f && /^image\//i.test(f.type || 'image/'));
+    const files = Array.from(fileList || []).filter(isLikelyImageFile);
     if (!files.length) return 0;
     let count = 0;
     const base = Math.max(0, Math.min(TOTAL_PHOTOS - 1, startIndex || 0));
@@ -170,7 +248,9 @@ window.PhotoAlbumData = (function () {
         await savePhoto(targetIdx, patch);
         count++;
         if (typeof onEach === 'function') onEach(targetIdx, statePhotos[targetIdx], count, files.length);
-      } catch (e) {}
+      } catch (e) {
+        console.warn('[PhotoAlbumData] importFiles failed for', files[i] && files[i].name, e);
+      }
     }
     return count;
   }

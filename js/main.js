@@ -1059,23 +1059,45 @@
   if (btnPwEditNote) btnPwEditNote.addEventListener('click', function () {
     if (focusedPhotoIdx >= 0) openPhotoNoteModal(focusedPhotoIdx);
   });
+  let pwReplaceSingle = false;
   if (btnPwImportAll) btnPwImportAll.addEventListener('click', function () {
     pwImportStartIdx = 0;
-    if (pwFileInput) { pwFileInput.multiple = true; pwFileInput.value = ''; pwFileInput.click(); }
+    pwReplaceSingle = false;
+    if (pwFileInput) {
+      pwFileInput.accept = 'image/*';
+      pwFileInput.multiple = true;
+      pwFileInput.value = '';
+      pwFileInput.click();
+    }
   });
   if (btnPwReplaceOne) btnPwReplaceOne.addEventListener('click', function () {
     pwImportStartIdx = Math.max(0, focusedPhotoIdx);
-    if (pwFileInput) { pwFileInput.multiple = true; pwFileInput.value = ''; pwFileInput.click(); }
+    pwReplaceSingle = true;
+    if (pwFileInput) {
+      pwFileInput.accept = 'image/*';
+      pwFileInput.multiple = false;
+      pwFileInput.value = '';
+      pwFileInput.click();
+    }
   });
   if (pwFileInput) pwFileInput.addEventListener('change', async function () {
-    if (!pwFileInput.files || !pwFileInput.files.length || !window.PhotoAlbumData) return;
-    if (pwSubEl) pwSubEl.textContent = '⏳ 正在压缩并贴上墙壁相册（共 ' + pwFileInput.files.length + ' 张）...';
-    const imported = await window.PhotoAlbumData.importFiles(pwFileInput.files, pwImportStartIdx, function (idx, _photo, done, total) {
+    const pickedFiles = Array.from(pwFileInput.files || []);
+    try { pwFileInput.value = ''; } catch (e) {}
+    if (!pickedFiles.length || !window.PhotoAlbumData) return;
+    if (pwSubEl) pwSubEl.textContent = '⏳ 正在处理手机相册图片（共 ' + pickedFiles.length + ' 张）...';
+    const imported = await window.PhotoAlbumData.importFiles(pickedFiles, pwImportStartIdx, function (idx, _photo, done, total) {
       if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(idx);
       if (pwSubEl) pwSubEl.textContent = '⏳ 正在贴上墙面：' + done + ' / ' + total + ' 张...';
     });
+    if (imported > 0 && pwReplaceSingle && activePhotoWallCtrl && focusedPhotoIdx >= 0) {
+      activePhotoWallCtrl.setCardFlipped(focusedPhotoIdx, false);
+    }
     syncPhotoWallHud();
-    if (pwSubEl) pwSubEl.textContent = '✅ 已成功导入 ' + imported + ' 张照片并离线保存！轻点照片可翻转看背面字';
+    if (pwSubEl) {
+      pwSubEl.textContent = imported > 0
+        ? ('✅ 已成功换上 ' + imported + ' 张照片！轻点照片可翻转看背面留言')
+        : '⚠️ 换图失败：所选图片格式暂不支持或解码失败，请换一张 JPG/PNG/WebP 重试';
+    }
   });
   if (btnPwModalClose) btnPwModalClose.addEventListener('click', function () { pwModal.classList.add('hidden'); });
   if (btnPwModalCancel) btnPwModalCancel.addEventListener('click', function () { pwModal.classList.add('hidden'); });

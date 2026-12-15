@@ -521,7 +521,7 @@ window.PhotoWallSystem = (function () {
       // 更新正面照片
       if (photo.src) {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
+        if (/^https?:/i.test(photo.src)) img.crossOrigin = 'anonymous';
         img.onload = function () {
           const fTex = makeCanvasTexture(renderFrontCanvas(photo, img));
           if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
