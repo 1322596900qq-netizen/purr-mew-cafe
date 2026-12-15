@@ -24,7 +24,11 @@ window.CatPersonality = (function () {
       initCraving: 34,
       cravingRate: 0.95,
       initToilet: 26,
-      toiletRate: 0.88
+      toiletRate: 0.88,
+      initSleepy: 38,
+      sleepyRate: 1.00,
+      initPlay: 42,
+      playRate: 1.00
     },
     naiyou: {
       key: 'naiyou',
@@ -41,7 +45,11 @@ window.CatPersonality = (function () {
       initCraving: 44,
       cravingRate: 1.02,
       initToilet: 32,
-      toiletRate: 0.96
+      toiletRate: 0.96,
+      initSleepy: 30,
+      sleepyRate: 0.90,
+      initPlay: 58,
+      playRate: 1.25
     },
     coco: {
       key: 'coco',
@@ -58,7 +66,11 @@ window.CatPersonality = (function () {
       initCraving: 24,
       cravingRate: 0.82,
       initToilet: 22,
-      toiletRate: 0.80
+      toiletRate: 0.80,
+      initSleepy: 54,
+      sleepyRate: 1.25,
+      initPlay: 28,
+      playRate: 0.72
     },
     mashu: {
       key: 'mashu',
@@ -75,7 +87,11 @@ window.CatPersonality = (function () {
       initCraving: 52,
       cravingRate: 1.22,
       initToilet: 38,
-      toiletRate: 1.15
+      toiletRate: 1.15,
+      initSleepy: 26,
+      sleepyRate: 0.85,
+      initPlay: 64,
+      playRate: 1.35
     }
   };
 
@@ -125,6 +141,22 @@ window.CatPersonality = (function () {
     return              { value: v, level: 'relaxed', emoji: '✨', label: '轻松舒适', color: '#34d399' };
   }
 
+  function getSleepyInfo(sleepyVal) {
+    const v = Math.max(0, Math.min(100, Math.round(typeof sleepyVal === 'number' ? sleepyVal : 35)));
+    if (v >= 78) return { value: v, level: 'exhausted', emoji: '😴', label: '困极了·马上想睡', color: '#818cf8' };
+    if (v >= 55) return { value: v, level: 'sleepy',    emoji: '🥱', label: '困困的·想钻猫窝', color: '#a78bfa' };
+    if (v >= 35) return { value: v, level: 'drowsy',    emoji: '😪', label: '有点犯困', color: '#c084fc' };
+    return              { value: v, level: 'awake',     emoji: '✨', label: '精神饱满', color: '#60a5fa' };
+  }
+
+  function getPlayInfo(playVal) {
+    const v = Math.max(0, Math.min(100, Math.round(typeof playVal === 'number' ? playVal : 40)));
+    if (v >= 78) return { value: v, level: 'hyper',   emoji: '🧶', label: '超想玩耍·精力满满', color: '#f472b6' };
+    if (v >= 55) return { value: v, level: 'playful', emoji: '🐾', label: '手痒想玩球', color: '#fb923c' };
+    if (v >= 35) return { value: v, level: 'bored',   emoji: '👀', label: '有点无聊想玩', color: '#facc15' };
+    return              { value: v, level: 'content', emoji: '✨', label: '玩够啦很满足', color: '#34d399' };
+  }
+
   function getActivityLabel(cat, task, isPerched, isJumping, isHeld) {
     if (isHeld) return '😳 被提起来啦';
     if (isJumping) return '🦘 跳来跳去';
@@ -157,6 +189,8 @@ window.CatPersonality = (function () {
     getProfile,
     getCravingInfo,
     getToiletInfo,
+    getSleepyInfo,
+    getPlayInfo,
     getActivityLabel
   };
 })();

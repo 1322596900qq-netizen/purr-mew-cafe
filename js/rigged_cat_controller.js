@@ -739,6 +739,10 @@ window.RiggedCatController = (function () {
       cravingRate: (typeof opts.cravingRate === 'number') ? opts.cravingRate : 1.0,
       toilet: (typeof opts.initToilet === 'number') ? opts.initToilet : 25,
       toiletRate: (typeof opts.toiletRate === 'number') ? opts.toiletRate : 1.0,
+      sleepy: (typeof opts.initSleepy === 'number') ? opts.initSleepy : 35,
+      sleepyRate: (typeof opts.sleepyRate === 'number') ? opts.sleepyRate : 1.0,
+      play: (typeof opts.initPlay === 'number') ? opts.initPlay : 42,
+      playRate: (typeof opts.playRate === 'number') ? opts.playRate : 1.0,
       targetPos: new THREE.Vector3(
         (opts.startPos && typeof opts.startPos.x === 'number') ? opts.startPos.x : 0,
         0.008,
@@ -829,6 +833,14 @@ window.RiggedCatController = (function () {
 
     function addToilet(delta) {
       state.toilet = Math.max(0, Math.min(100, state.toilet + delta));
+    }
+
+    function addSleepy(delta) {
+      state.sleepy = Math.max(0, Math.min(100, state.sleepy + delta));
+    }
+
+    function addPlay(delta) {
+      state.play = Math.max(0, Math.min(100, state.play + delta));
     }
 
     function getCravingInfo() {
@@ -1071,6 +1083,21 @@ window.RiggedCatController = (function () {
       // v10.6: 想上厕所度自然缓慢增长
       const toiletAct = (state.mode === 'sleep' || state.mode === 'loaf') ? 0.65 : 1.0;
       addToilet(safeDt * 0.36 * (state.toiletRate || 1.0) * toiletAct);
+      // v10.8: 困困（睡觉需求）与想玩（玩耍需求）自然演化
+      if (state.mode === 'sleep') {
+        addSleepy(-safeDt * 4.5);
+        addPlay(safeDt * 0.16 * (state.playRate || 1.0));
+      } else if (state.mode === 'loaf') {
+        addSleepy(-safeDt * 1.1);
+        addPlay(safeDt * 0.30 * (state.playRate || 1.0));
+      } else if (state.mode === 'scratch' || state.mode === 'scratch_post' || state.mode === 'scratch_flat' || state.mode === 'scratch_low') {
+        addPlay(-safeDt * 4.8);
+        addSleepy(safeDt * 0.85 * (state.sleepyRate || 1.0));
+      } else {
+        const sleepyAct = (state.mode === 'walk') ? 1.25 : 0.85;
+        addSleepy(safeDt * 0.42 * (state.sleepyRate || 1.0) * sleepyAct);
+        addPlay(safeDt * 0.48 * (state.playRate || 1.0));
+      }
       resetTargets();
 
       state.earTwitchTimer -= safeDt;

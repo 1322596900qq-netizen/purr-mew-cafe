@@ -29,6 +29,7 @@
     curious:  { emoji: '👀',   cls: 'bubble-happy' },
     sleepy:   { emoji: '😴',   cls: 'bubble-happy' },
     lifted:   { emoji: '😳',   cls: 'bubble-dizzy' },
+    toilet:   { emoji: '🚽',   cls: 'bubble-hungry' },
     burp:     { emoji: '嗝',   cls: 'bubble-burp', isCuteText: true },
     peek:     { emoji: '👀',   cls: 'bubble-peek' }
   };
@@ -223,23 +224,35 @@
   const qiqi = window.RiggedCatController.createRiggedCat(scene, {
     key: 'qiqi', name: '七七', bowlLabel: '七七', scale: 1.25,
     initCraving: getCatProf('qiqi').initCraving, cravingRate: getCatProf('qiqi').cravingRate,
+    initToilet: getCatProf('qiqi').initToilet, toiletRate: getCatProf('qiqi').toiletRate,
+    initSleepy: getCatProf('qiqi').initSleepy, sleepyRate: getCatProf('qiqi').sleepyRate,
+    initPlay: getCatProf('qiqi').initPlay, playRate: getCatProf('qiqi').playRate,
     startPos: { x: -0.6, z: -0.5 }, startYaw: 0.52
   });
   const naiyou = window.RiggedCatController.createRiggedCat(scene, {
     key: 'naiyou', name: '奶油', bowlLabel: '奶油', scale: 1.25,
     initCraving: getCatProf('naiyou').initCraving, cravingRate: getCatProf('naiyou').cravingRate,
+    initToilet: getCatProf('naiyou').initToilet, toiletRate: getCatProf('naiyou').toiletRate,
+    initSleepy: getCatProf('naiyou').initSleepy, sleepyRate: getCatProf('naiyou').sleepyRate,
+    initPlay: getCatProf('naiyou').initPlay, playRate: getCatProf('naiyou').playRate,
     skin: window.NAIYOU_SKIN_DATA || null,
     startPos: { x:  1.1, z: -1.1 }, startYaw: 0.36
   });
   const coco = window.RiggedCatController.createRiggedCat(scene, {
     key: 'coco', name: 'coco', bowlLabel: 'coco', scale: 1.25,
     initCraving: getCatProf('coco').initCraving, cravingRate: getCatProf('coco').cravingRate,
+    initToilet: getCatProf('coco').initToilet, toiletRate: getCatProf('coco').toiletRate,
+    initSleepy: getCatProf('coco').initSleepy, sleepyRate: getCatProf('coco').sleepyRate,
+    initPlay: getCatProf('coco').initPlay, playRate: getCatProf('coco').playRate,
     skin: window.COCO_SKIN_DATA || null,
     startPos: { x:  1.2, z:  1.2 }, startYaw: 0.25
   });
   const mashu = window.RiggedCatController.createRiggedCat(scene, {
     key: 'mashu', name: '麻薯', bowlLabel: '麻薯', scale: 0.95,
     initCraving: getCatProf('mashu').initCraving, cravingRate: getCatProf('mashu').cravingRate,
+    initToilet: getCatProf('mashu').initToilet, toiletRate: getCatProf('mashu').toiletRate,
+    initSleepy: getCatProf('mashu').initSleepy, sleepyRate: getCatProf('mashu').sleepyRate,
+    initPlay: getCatProf('mashu').initPlay, playRate: getCatProf('mashu').playRate,
     skin: window.MASHU_SKIN_DATA || null,
     startPos: { x: -0.5, z:  1.4 }, startYaw: 0.45
   });
@@ -1359,7 +1372,10 @@
         }
       } else if (holdState.lifted && holdState.cat) {
         const c = holdState.cat;
-        if (holdState.dropMode === 'perch') {
+        const rawDropX = (holdState.dropMode === 'perch') ? holdState.perchX : c.root.position.x;
+        const rawDropZ = (holdState.dropMode === 'perch') ? holdState.perchZ : c.root.position.z;
+        const nearDropTarget = findDroppedNearFacilityTarget(c, rawDropX, rawDropZ);
+        if (holdState.dropMode === 'perch' && !nearDropTarget) {
           const py = holdState.perchY + 0.008;
           c.root.position.set(holdState.perchX, py, holdState.perchZ);
           if (c.state && c.state.pos) c.state.pos.set(holdState.perchX, py, holdState.perchZ);
@@ -1371,10 +1387,10 @@
           dropRingGroup.visible = false;
           setStatus('🛋️ 已把「' + c.name + '」放到高处台面啦～它待会儿会自己决定跳下来还是继续躺着');
         } else {
-          let dx = c.root.position.x, dz = c.root.position.z;
+          let dx = rawDropX, dz = rawDropZ;
           if (!canDropCatAt(c, dx, dz)) {
-            const snap = hpa.findNearestWalkable(dx, dz, 8);
-            if (snap && canDropCatAt(c, snap.x, snap.z)) {
+            const snap = hpa.findNearestWalkable(dx, dz, 14);
+            if (snap && (canDropCatAt(c, snap.x, snap.z) || nearDropTarget)) {
               dx = snap.x; dz = snap.z;
             } else {
               dx = holdState.lastValidX; dz = holdState.lastValidZ;
@@ -1385,10 +1401,17 @@
           if (c.state && c.state.pos) c.state.pos.set(dx, gy, dz);
           perchedCats.delete(c);
           c.setMode('idle');
-          if (c.playPurr) c.playPurr();
           controls.enabled = true;
           dropRingGroup.visible = false;
-          setStatus('🐾 已把「' + c.name + '」轻轻放到新位置啦～');
+          // v10.8.3: 必须先清除 holdState.lifted/cat 再调用 handleCatDroppedNearFurniture，
+          // 否则内部 assignFacilityTask 会误判猫仍在被拎起状态而直接 return false！
+          holdState.active = false;
+          holdState.lifted = false;
+          holdState.cat = null;
+          if (!handleCatDroppedNearFurniture(c, rawDropX, rawDropZ)) {
+            if (c.playPurr) c.playPurr();
+            setStatus('🐾 已把「' + c.name + '」轻轻放到新位置啦～');
+          }
         }
       }
       holdState.active = false;
@@ -1721,6 +1744,157 @@
     return out;
   }
 
+  // v10.8: 让猫猫从指定点转身小跑溜走（没需求或被其他猫占坑时触发）
+  function startCatFleeAwayFrom(c, fx, fz) {
+    if (!c || !hpa) return false;
+    const cx = c.root.position.x, cz = c.root.position.z;
+    const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+    let baseAng = Math.atan2(cz - fz, cx - fx);
+    if (Math.hypot(cx - fx, cz - fz) < 0.08) baseAng = Math.random() * Math.PI * 2;
+    const dists = [2.6 * sr, 2.0 * sr, 1.5 * sr];
+    const angOffsets = [0, 0.55, -0.55, 1.1, -1.1, 1.8, -1.8, Math.PI];
+    for (let di = 0; di < dists.length; di++) {
+      for (let ai = 0; ai < angOffsets.length; ai++) {
+        const a = baseAng + angOffsets[ai];
+        const tx = cx + Math.cos(a) * dists[di];
+        const tz = cz + Math.sin(a) * dists[di];
+        const near = hpa.findNearestWalkable(tx, tz, 4);
+        if (!near || Math.hypot(near.x - fx, near.z - fz) < 0.9 * sr) continue;
+        const path = hpa.findPath(cx, cz, near.x, near.z, { goalSnapRings: 2 });
+        if (path && path.length) {
+          clearCatTask(c);
+          wanderPaths.set(c, { path, wpIdx: 0, stallTimer: 0, lx: cx, lz: cz, speedBoost: 1.42 });
+          c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+          if (c.state) c.state.externalWalk = true;
+          const st = catAutoState.get(c);
+          if (st) { st.activeKind = 'walk'; st.activeTimer = 0; st.activeDur = 4.5; }
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  const DROP_FACILITY_MAP = {
+    cat_bed:       { kind: 'sleep',  statKey: 'sleepy',  needName: '困困', label: '猫窝',     noNeedMsg: '现在不困，才不要进猫窝呢，扭头跑走啦～' },
+    litter_box:    { kind: 'litter', statKey: 'toilet',  needName: '如厕', label: '猫砂盆',   noNeedMsg: '现在不想上厕所，转身溜走啦～' },
+    scratch_ball:  { kind: 'play',   statKey: 'play',    needName: '想玩', label: '玩具球',   noNeedMsg: '现在不想玩球，扭头跑走啦～' },
+    cat_tree:      { kind: 'play',   statKey: 'play',    needName: '想玩', label: '猫爬架',   noNeedMsg: '现在不想爬架玩耍，扭头跑走啦～' },
+    scratch_board: { kind: 'play',   statKey: 'play',    needName: '想玩', label: '猫抓板',   noNeedMsg: '现在不想挠抓板，扭头跑走啦～' },
+    food_bowl:     { kind: 'eat',    statKey: 'craving', needName: '馋度', label: '猫粮盆',   noNeedMsg: '现在还不饿，闻了闻就跑走啦～' }
+  };
+
+  function findDroppedNearFacilityTarget(c, dx, dz) {
+    if (!c || !decor || !decor.items) return null;
+    const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+    const DETECT_MARGIN = 1.30 * sr;
+    let best = null;
+    for (let i = 0; i < decor.items.length; i++) {
+      const it = decor.items[i];
+      if (!it || !it.group || !DROP_FACILITY_MAP[it.type]) continue;
+      const ix = it.group.position.x, iz = it.group.position.z;
+      const sc = it.group.scale ? (it.group.scale.x || 1) : 1;
+      const meta = it.meta || {};
+      const furnR = (typeof meta.r === 'number' ? meta.r : Math.max(meta.hx || 0.30, meta.hz || 0.30)) * sc;
+      const distCenter = Math.hypot(dx - ix, dz - iz);
+      const edgeDist = Math.max(0, distCenter - furnR);
+      if (edgeDist <= DETECT_MARGIN) {
+        if (!best || edgeDist < best.edgeDist) {
+          best = { item: it, spec: DROP_FACILITY_MAP[it.type], ix, iz, furnR, edgeDist };
+        }
+      }
+    }
+    return best;
+  }
+
+  // v10.8.2: 放下猫猫时检测周围 1.3m 吸附半径内是否有猫窝 / 猫砂盆 / 玩具球 / 猫粮盆（需求 >= 50% 触发）
+  function handleCatDroppedNearFurniture(c, dx, dz) {
+    if (!c || !decor || !decor.items || !c.state) return false;
+    const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+    const NEED_THRESHOLD = 50;
+    const best = findDroppedNearFacilityTarget(c, dx, dz);
+    if (!best) return false;
+
+    // 1) 判断是否已有其他猫猫占用或正在该家具附近 -> 晕乎乎并溜走！
+    const usedByOther = getUsedSlotsForItem(best.item, c).size > 0;
+    let crowdedByOther = false;
+    for (let i = 0; i < cats.length; i++) {
+      const o = cats[i];
+      if (o === c || (holdState.lifted && holdState.cat === o)) continue;
+      const dOther = Math.hypot(o.root.position.x - best.ix, o.root.position.z - best.iz);
+      if (dOther <= best.furnR + 0.50 * sr) { crowdedByOther = true; break; }
+    }
+    if (usedByOther || crowdedByOther) {
+      showCatBubble(c, 'dizzy', 3.0);
+      startCatFleeAwayFrom(c, best.ix, best.iz);
+      setStatus('😵‍💫 ' + best.spec.label + ' 旁边已经有其他猫猫啦，「' + c.name + '」晕乎乎地跑走啦～');
+      return true;
+    }
+
+    // 2) 判断该猫猫是否真的有这项需求（< 35 表示没需求 -> 直接跑走！）
+    const needVal = Math.round(c.state[best.spec.statKey] || 0);
+    if (needVal < NEED_THRESHOLD) {
+      showCatBubble(c, 'mischief', 2.6);
+      startCatFleeAwayFrom(c, best.ix, best.iz);
+      setStatus('😏 「' + c.name + '」' + best.spec.needName + '仅 ' + needVal + '%（需≥50%），' + best.spec.noNeedMsg);
+      return true;
+    }
+
+    // 3) 检查设施前置条件（饭盆没粮 / 砂盆已满）
+    if (best.spec.kind === 'eat' && (!best.item.foodCtrl || best.item.foodCtrl.foodLevel <= 0.05)) {
+      showCatBubble(c, 'hungry', 3.0);
+      setStatus('🐟 「' + c.name + '」凑近一看猫粮盆空啦！快点「🥣 倒猫粮」吧～');
+      return true;
+    }
+    if (best.spec.kind === 'litter' && best.item.litterCtrl && best.item.litterCtrl.hasRoomForClump && !best.item.litterCtrl.hasRoomForClump()) {
+      showCatBubble(c, 'toilet', 3.0);
+      setStatus('🚽 猫砂盆已经满啦（3/3坨），快点「🧹 铲屎」清理后再让「' + c.name + '」上厕所吧～');
+      return true;
+    }
+
+    // 4) 有需求且无冲突 -> 立刻尝试前去执行！
+    let ok = assignFacilityTask(c, best.spec.kind, best.item);
+    // v10.8.3: 若玩家直接放在猫窝/猫砂盆正上方（红圈碰撞），即使 HPA 寻路临时未连通也直接平滑步入设施中心
+    if (!ok && (best.spec.kind === 'sleep' || best.spec.kind === 'litter') && !(best.item && best.item.isBuiltInBed) && best.edgeDist <= 0.55 * sr) {
+      wanderPaths.delete(c);
+      c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+      if (c.state) c.state.externalWalk = true;
+      catTasks.set(c, {
+        kind: best.spec.kind, item: best.item, slotIdx: 0,
+        phase: 'enter_facility', timer: 0, stallTimer: 0,
+        lastCheckX: c.root.position.x, lastCheckZ: c.root.position.z,
+        path: [], wpIdx: 0, tx: best.ix, tz: best.iz, ix: best.ix, iz: best.iz
+      });
+      ok = true;
+    }
+    if (ok) {
+      const task = catTasks.get(c);
+      if (task) task.playerDirected = true;
+      if (task && best.spec.kind === 'sleep') task.forceSleep = true;
+      // v10.8.2: 放在猫窝/猫砂盆正上方或紧邻（<=0.55m）时直接平滑步入中心；0.55m~1.3m 内则自然寻路走过去再步入中心
+      if (task && (best.spec.kind === 'sleep' || best.spec.kind === 'litter') && !(best.item && best.item.isBuiltInBed) && best.edgeDist <= 0.55 * sr) {
+        const dIn = Math.hypot(best.ix - c.root.position.x, best.iz - c.root.position.z);
+        task.phase = 'enter_facility';
+        task.timer = 0;
+        task.enterDur = Math.max(0.45, Math.min(0.95, dIn / (1.35 * sr)));
+        task.enterStartX = c.root.position.x;
+        task.enterStartZ = c.root.position.z;
+        task.enterYaw = Math.atan2(best.ix - c.root.position.x, best.iz - c.root.position.z);
+      }
+      const bubbleMap = { sleep: 'sleepy', litter: 'toilet', play: 'scratch', eat: 'hungry' };
+      showCatBubble(c, bubbleMap[best.spec.kind] || 'happy', 2.6);
+      const actMsg = {
+        sleep: '正好困困（' + needVal + '），乖乖跑去猫窝睡觉啦～',
+        litter: '正好想上厕所（' + needVal + '），赶紧钻进猫砂盆啦～',
+        play: '正好手痒想玩（' + needVal + '），开心地扑向' + (best.spec.label || '玩具球') + '啦～',
+        eat: '正好嘴馋（' + needVal + '），立刻凑到猫粮盆干饭啦～'
+      };
+      setStatus('🐾 「' + c.name + '」' + actMsg[best.spec.kind]);
+      return true;
+    }
+    return true;
+  }
+
   function assignBestFacilityTask(c, kind, types, filterFn, showDizzyOnFail) {
     if (c && c._walkCooldown > 0) return { ok: false, reason: 'cooldown', item: null };
     const list = findCandidateItems(types, filterFn);
@@ -1794,6 +1968,38 @@
     return { approachX: near.x, approachZ: near.z, finalX: near.x, finalZ: near.z };
   }
 
+  // v10.8.4: 玩具类（猫抓球/猫爬架/猫抓板）槽位 360° 多角度候选（24 方向 × 4 半径），按离猫距离排序
+  function computePlaySlotCandidates(item, sr, cx, cz) {
+    const ix = item.group.position.x, iz = item.group.position.z;
+    const distScales = [0.74, 0.94, 1.14, 1.32];
+    const N = 24;
+    const otherPts = [];
+    catTasks.forEach((t) => { if (t.item === item) otherPts.push({ x: t.tx, z: t.tz }); });
+    const out = [];
+    for (let di = 0; di < distScales.length; di++) {
+      const d = distScales[di] * sr;
+      for (let k = 0; k < N; k++) {
+        const a = (k / N) * Math.PI * 2;
+        const px = ix + Math.sin(a) * d;
+        const pz = iz + Math.cos(a) * d;
+        if (!hpa.isWalkable(px, pz)) continue;
+        if (otherPts.some((p) => Math.hypot(px - p.x, pz - p.z) < 0.75 * sr)) continue;
+        out.push({ x: px, z: pz, score: Math.hypot(px - cx, pz - cz) + di * 0.20 * sr });
+      }
+    }
+    out.sort((a, b) => a.score - b.score);
+    return out;
+  }
+
+  function measurePathLen(sx, sz, path) {
+    let len = 0, lx = sx, lz = sz;
+    for (let i = 0; i < path.length; i++) {
+      len += Math.hypot(path[i].x - lx, path[i].z - lz);
+      lx = path[i].x; lz = path[i].z;
+    }
+    return len;
+  }
+
   function assignFacilityTask(c, kind, item) {
     if (!item || (holdState.lifted && holdState.cat === c) || activeJumps.has(c)) return false;
     if (c && c._walkCooldown > 0) return false;
@@ -1807,11 +2013,31 @@
     if (slotIdx === -1) return false; // 该设施已满员，不扎堆穿模！
 
     const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
-    const slotPt = computeSlotPoint(kind, item, slotIdx, sr);
-    if (!slotPt) return false;
-
     const cx = c.root.position.x, cz = c.root.position.z;
-    const path = hpa.findPath(cx, cz, slotPt.approachX, slotPt.approachZ, { goalSnapRings: 2 });
+    let slotPt = null, path = null;
+    if (kind === 'play') {
+      // v10.8.4: 以前玩具槽位固定按角度顺序挑第一个可走点，猫被放到球的另一侧（如 Bruno 茶几角）时
+      // 会被派去绕整张茶几走一大圈，途中被防原地踏步看门狗静默取消 →「走到球旁停住不玩」。
+      // 现在 360° 选离猫最近、且寻路不绕远的槽位。
+      const cands = computePlaySlotCandidates(item, sr, cx, cz);
+      let bestLen = Infinity;
+      for (let i = 0; i < cands.length && i < 10; i++) {
+        const pth = hpa.findPath(cx, cz, cands[i].x, cands[i].z, { goalSnapRings: 2 });
+        if (!pth || !pth.length) continue;
+        const len = measurePathLen(cx, cz, pth);
+        if (len < bestLen) {
+          bestLen = len;
+          slotPt = { approachX: cands[i].x, approachZ: cands[i].z, finalX: cands[i].x, finalZ: cands[i].z };
+          path = pth;
+        }
+        if (len <= Math.hypot(cands[i].x - cx, cands[i].z - cz) * 1.6 + 1.2 * sr) break;
+      }
+    }
+    if (!slotPt) {
+      slotPt = computeSlotPoint(kind, item, slotIdx, sr);
+      if (!slotPt) return false;
+      path = hpa.findPath(cx, cz, slotPt.approachX, slotPt.approachZ, { goalSnapRings: 2 });
+    }
     if (!path || !path.length) {
       // HPA* 判定不可达：立刻放弃并头顶冒出晕表情气泡！
       logHpaDiag('hpa_no_path', c, {
@@ -1907,6 +2133,83 @@
     return { reachedWp: false, dx, dz, dist };
   }
 
+  // v10.8.4: 进入 playing 前，沿玩具外圈弧线平滑走到选中站位（代替旧版直接瞬移到站位）
+  function beginToyPlay(c, t) {
+    const yaw = Math.atan2(t.propX - c.root.position.x, t.propZ - c.root.position.z);
+    c.root.rotation.y = yaw; if (c.state) { c.state.facingYaw = yaw; c.state.externalWalk = false; }
+    t.phase = 'playing';
+    t.timer = 0;
+    if (t.playMode === 'scratch_post') {
+      c.setMode('scratch_post', { externalPropPos: new THREE.Vector3(t.propX, 0, t.propZ), duration: t.duration });
+      showCatBubble(c, 'scratch', 3.0);
+      setStatus('🪵 ' + c.name + ' 扒着原木猫爬架柱子，站起身拉长身子疯狂磨爪～');
+    } else {
+      c.setMode('scratch', { externalPropPos: new THREE.Vector3(t.propX, 0, t.propZ), duration: t.duration });
+      showCatBubble(c, 'happy', 3.0);
+      setStatus('🧶 ' + c.name + ' 贴近剑麻猫抓球，双爪交替拍打滚球玩耍中～');
+    }
+  }
+
+  // v10.8.4: 绕玩具弧线可达性：顺/逆时针各取 7 个采样点，返回被家具/墙挡得更少的方向（并列取更短弧）
+  function playArcInfo(propX, propZ, x0, z0, x1, z1, liveRatio) {
+    const a0 = Math.atan2(x0 - propX, z0 - propZ);
+    const a1 = Math.atan2(x1 - propX, z1 - propZ);
+    const r0 = Math.hypot(x0 - propX, z0 - propZ);
+    const r1 = Math.hypot(x1 - propX, z1 - propZ);
+    let dA = a1 - a0;
+    while (dA > Math.PI) dA -= Math.PI * 2;
+    while (dA < -Math.PI) dA += Math.PI * 2;
+    const obsL = (room && room.obstacles) || [];
+    const b = room && room.bounds;
+    const inflate = 0.15 * liveRatio;
+    const blockedAt = function (qx, qz) {
+      if (b && (qx < b.minX + 0.3 * liveRatio || qx > b.maxX - 0.3 * liveRatio || qz < b.minZ + 0.3 * liveRatio || qz > b.maxZ - 0.3 * liveRatio)) return true;
+      for (let oi = 0; oi < obsL.length; oi++) {
+        const o = obsL[oi];
+        if (typeof o.surfaceY === 'number' && o.surfaceY < 0.12) continue;
+        if (o.type === 'circle' && typeof o.r === 'number') { if (Math.hypot(qx - o.x, qz - o.z) < o.r + inflate) return true; }
+        else if (typeof o.minX === 'number') { if (qx > o.minX - inflate && qx < o.maxX + inflate && qz > o.minZ - inflate && qz < o.maxZ + inflate) return true; }
+      }
+      return false;
+    };
+    const countBlocked = function (dAng) {
+      let n = 0;
+      for (let i = 1; i < 8; i++) {
+        const f = i / 8;
+        const a = a0 + dAng * f, r = r0 + (r1 - r0) * f;
+        if (blockedAt(propX + Math.sin(a) * r, propZ + Math.cos(a) * r)) n++;
+      }
+      return n;
+    };
+    if (Math.abs(dA) < 1e-3) return { dA: dA, n: 0, a0: a0, r0: r0, r1: r1 };
+    const dAlt = dA > 0 ? dA - Math.PI * 2 : dA + Math.PI * 2;
+    const nMain = countBlocked(dA), nAlt = countBlocked(dAlt);
+    return (nAlt < nMain) ? { dA: dAlt, n: nAlt, a0: a0, r0: r0, r1: r1 } : { dA: dA, n: nMain, a0: a0, r0: r0, r1: r1 };
+  }
+
+  function startPlayReposition(c, t, spot, propX, propZ, playMode) {
+    t.propX = propX; t.propZ = propZ; t.playMode = playMode; t.playSpotHow = spot.how;
+    t.playSpotX = spot.x; t.playSpotZ = spot.z;
+    const liveRatio = Math.max(0.8, (c.root.scale.x || 1.25) / 1.25);
+    const x0 = c.root.position.x, z0 = c.root.position.z;
+    const moveD = Math.hypot(spot.x - x0, spot.z - z0);
+    if (moveD <= 0.12 * liveRatio) {
+      c.root.position.x = spot.x;
+      c.root.position.z = spot.z;
+      beginToyPlay(c, t);
+      return;
+    }
+    const arcInfo = playArcInfo(propX, propZ, x0, z0, spot.x, spot.z, liveRatio);
+    const dUse = arcInfo.dA, a0 = arcInfo.a0, r0 = arcInfo.r0, r1 = arcInfo.r1;
+    const arcLen = Math.abs(dUse) * Math.max(r0, r1) + Math.abs(r1 - r0);
+    t.phase = 'play_reposition';
+    t.timer = 0;
+    t.repA0 = a0; t.repDA = dUse; t.repR0 = r0; t.repR1 = r1;
+    t.repDur = Math.max(0.3, Math.min(3.2, arcLen / (1.05 * liveRatio)));
+    c.setMode('walk', { obstacles: [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+    if (c.state) c.state.externalWalk = true;
+  }
+
   function updateCatTasks(dt) {
     catTasks.forEach((t, c) => {
       const liveRatio = Math.max(0.8, (c.root.scale.x || 1.25) / 1.25);
@@ -1958,10 +2261,16 @@
               if (c.state) c.state.facingYaw = faceYaw;
             }
             t.timer = 0;
-            if (t.kind === 'litter') {
-              t.phase = 'squat';
-              c.setMode('sleep');
-              setStatus('🚽 ' + c.name + ' 正在砂盆里认真蹲姿拉臭臭...');
+            const isFloorBoxOrBed = (t.kind === 'litter') || (t.kind === 'sleep' && !(t.item && (t.item.isBuiltInBed || t.item.type === 'sofa_walnut' || t.item.type === 'sofa_cream')));
+            if (isFloorBoxOrBed) {
+              // v10.8.1: 平滑步入猫砂盆 / 奶油软猫窝正中心，绝不在外面拉屎或地上睡觉！
+              t.phase = 'enter_facility';
+              t.enterDur = 0.48;
+              t.enterStartX = c.root.position.x;
+              t.enterStartZ = c.root.position.z;
+              t.enterYaw = Math.atan2(t.ix - c.root.position.x, t.iz - c.root.position.z);
+              c.setMode('walk', { obstacles: [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+              if (c.state) c.state.externalWalk = true;
             } else if (t.kind === 'eat') {
               t.phase = 'eating';
               t.duration = 4.6;
@@ -1970,8 +2279,8 @@
               setStatus('😋 ' + c.name + ' 跑到猫粮盆前，趴低小脑袋吧唧吧唧干饭中～');
             } else if (t.kind === 'sleep') {
               const isCoco = (c.state && c.state.catKey === 'coco') || c.name === 'coco';
-              const doCozyLoaf = isCoco ? (Math.random() < 0.62) : (Math.random() < 0.18);
-              const doCozyGroom = !doCozyLoaf && isCoco && Math.random() < 0.68;
+              const doCozyLoaf = t.forceSleep ? false : (isCoco ? (Math.random() < 0.62) : (Math.random() < 0.18));
+              const doCozyGroom = t.forceSleep ? false : (!doCozyLoaf && isCoco && Math.random() < 0.68);
               t.cozyLoaf = doCozyLoaf;
               t.cozyGroom = doCozyGroom;
               t.duration = (doCozyLoaf ? (22 + Math.random() * 16) : (10 + Math.random() * 20)) * (isCoco ? 1.2 : 1.0);
@@ -2026,32 +2335,64 @@
                 }
                 return true;
               };
+              // v10.8.4: 360° 多角度（24 方向 × 2 半径）站位搜索：挑离猫最近且不碰茶几/墙体的有效站位；
+              // 都不满足净空时退而取最近的 HPA 可行走点（仍在家具外，不穿模）。axisPenalty 用于优先剑麻球木架敞开面。
+              const pickPlayStandSpot = function (cxT, czT, standD, axisYaw, axisPenalty) {
+                const px0 = c.root.position.x, pz0 = c.root.position.z;
+                const N = 24;
+                const radii = [standD, standD * 1.12];
+                let best = null, bestScore = Infinity, bestW = null, bestWScore = Infinity;
+                // 猫身体净空（猫身半径约 0.30 * sr）：站位离茶几/柜子等盒体 >= 0.30 * sr，离圆柱体 >= r + 0.22 * sr，优先采用
+                const obsB = (room && room.obstacles) || [];
+                const bodyClear = function (qx, qz) {
+                  for (let oi = 0; oi < obsB.length; oi++) {
+                    const o = obsB[oi];
+                    if (typeof o.surfaceY === 'number' && o.surfaceY < 0.12) continue;
+                    if (o.type === 'circle' && typeof o.r === 'number') {
+                      if (Math.hypot(qx - o.x, qz - o.z) < o.r + 0.22 * sr) return false;
+                    } else if (typeof o.minX === 'number') {
+                      const ex = Math.max(o.minX - qx, 0, qx - o.maxX), ez = Math.max(o.minZ - qz, 0, qz - o.maxZ);
+                      if (Math.hypot(ex, ez) < 0.30 * sr) return false;
+                    }
+                  }
+                  return true;
+                };
+                for (let ri = 0; ri < radii.length; ri++) {
+                  for (let k = 0; k < N; k++) {
+                    const a = (k / N) * Math.PI * 2;
+                    const qx = cxT + Math.sin(a) * radii[ri];
+                    const qz = czT + Math.cos(a) * radii[ri];
+                    const dCat = Math.hypot(qx - px0, qz - pz0);
+                    let score = dCat + ri * 0.15 * sr;
+                    if (axisPenalty) { const sOff = Math.abs(Math.sin(a - axisYaw)); score += sOff > 0.72 ? axisPenalty * 6.5 : axisPenalty * sOff; }
+                    if (isPlaySpotClear(qx, qz)) {
+                      if (!bodyClear(qx, qz)) score += 50;
+                      if (dCat > 0.12 * sr) score += playArcInfo(cxT, czT, px0, pz0, qx, qz, sr).n * 3.0 * sr;
+                      if (score < bestScore) { bestScore = score; best = { x: qx, z: qz, how: 'clear' }; }
+                    } else if (hpa && hpa.isWalkable && hpa.isWalkable(qx, qz)) {
+                      if (score < bestWScore) { bestWScore = score; bestW = { x: qx, z: qz, how: 'walkable' }; }
+                    }
+                  }
+                }
+                if (best) return best;
+                if (bestW) return bestW;
+                // 兜底：猫已在玩具旁（物理已保证不在家具内）就原地开玩；否则取玩具旁最近可行走点
+                if (Math.hypot(px0 - cxT, pz0 - czT) <= standD * 1.8) return { x: px0, z: pz0, how: 'stay' };
+                const nw = hpa && hpa.findNearestWalkable ? hpa.findNearestWalkable(cxT, czT, 8) : null;
+                if (nw) return { x: nw.x, z: nw.z, how: 'nearest_walkable' };
+                return t.playerDirected ? { x: px0, z: pz0, how: 'stay' } : null;
+              };
               if (t.item && t.item.type === 'cat_tree') {
                 // v10.7.0: 精准贴近猫爬架主立柱且绕开副柱/周围固体障碍物，杜绝抓柱穿模
                 const post = (decor.getCatTreePostWorldPos && decor.getCatTreePostWorldPos(t.item)) || { x: t.ix, z: t.iz, r: 0.1 };
-                const baseAng = Math.atan2(c.root.position.z - post.z, c.root.position.x - post.x);
                 const standD = post.r + 0.30 * sr;
-                const angOffsets = [0, 0.65, -0.65, 1.3, -1.3, 2.0, -2.0, Math.PI];
-                let pickedX = null, pickedZ = null;
-                for (let ai = 0; ai < angOffsets.length; ai++) {
-                  const a = baseAng + angOffsets[ai];
-                  const cxP = post.x + Math.cos(a) * standD;
-                  const czP = post.z + Math.sin(a) * standD;
-                  if (isPlaySpotClear(cxP, czP)) {
-                    pickedX = cxP; pickedZ = czP; break;
-                  }
-                }
-                if (pickedX === null) {
+                const spot = pickPlayStandSpot(post.x, post.z, standD, 0, 0);
+                if (!spot) {
                   clearCatTask(c);
                   c.setMode('idle');
+                  setStatus('🐾 ' + c.name + ' 发现猫爬架周围太挤，换个地方玩～');
                 } else {
-                  c.root.position.x = pickedX;
-                  c.root.position.z = pickedZ;
-                  const yaw = Math.atan2(post.x - c.root.position.x, post.z - c.root.position.z);
-                  c.root.rotation.y = yaw; if (c.state) c.state.facingYaw = yaw;
-                  c.setMode('scratch_post', { externalPropPos: new THREE.Vector3(post.x, 0, post.z), duration: t.duration });
-                  showCatBubble(c, 'scratch', 3.0);
-                  setStatus('🪵 ' + c.name + ' 扒着原木猫爬架柱子，站起身拉长身子疯狂磨爪～');
+                  startPlayReposition(c, t, spot, post.x, post.z, 'scratch_post');
                 }
               } else if (t.item && t.item.type === 'scratch_board') {
                 // 爬到猫抓板上方（前半身/整个身体压在瓦楞板上），面向板身前段抓挠
@@ -2070,35 +2411,16 @@
                 // v10.2.3: 正对剑麻球木架敞开面（+Z/-Z 轴向，避开左右木柱），笔直正着抓球！
                 const ry = (t.item && t.item.group) ? (t.item.group.rotation.y || 0) : 0;
                 const fx = Math.sin(ry), fz = Math.cos(ry);
-                const dot = (c.root.position.x - t.ix) * fx + (c.root.position.z - t.iz) * fz;
-                let sign = dot >= 0 ? 1 : -1;
                 const standD = 0.72 * sr;
-                let sx = t.ix + fx * sign * standD;
-                let sz = t.iz + fz * sign * standD;
-                const b = room && room.bounds;
-                if (b && (sx < b.minX + 0.8 || sx > b.maxX - 0.8 || sz < b.minZ + 0.8 || sz > b.maxZ - 0.8)) {
-                  sign = -sign;
-                  sx = t.ix + fx * sign * standD;
-                  sz = t.iz + fz * sign * standD;
-                }
-                if (!isPlaySpotClear(sx, sz)) {
-                  const sxAlt = t.ix - fx * sign * standD;
-                  const szAlt = t.iz - fz * sign * standD;
-                  if (isPlaySpotClear(sxAlt, szAlt)) { sx = sxAlt; sz = szAlt; }
-                  else if (isPlaySpotClear(c.root.position.x, c.root.position.z)) { sx = c.root.position.x; sz = c.root.position.z; }
-                  else { sx = null; }
-                }
-                if (sx === null) {
+                // v10.8.4: 原来只试「当前侧 + 对侧 + 原地」3 个点，球紧挨茶几/墙时 sx = null 静默取消玩耍；
+                // 现改为 360° 搜索，敞开面（±Z 轴向）优先，左右木柱侧作为备选。
+                const spot = pickPlayStandSpot(t.ix, t.iz, standD, ry, 0.6 * sr); // 敞开面 ±46° 内按距离挑，木柱侧仅在敞开面全被挡时启用
+                if (!spot) {
                   clearCatTask(c);
                   c.setMode('idle');
+                  setStatus('🐾 ' + c.name + ' 发现玩具球周围太挤，换个地方玩～');
                 } else {
-                  c.root.position.x = sx;
-                  c.root.position.z = sz;
-                  const yaw = Math.atan2(t.ix - c.root.position.x, t.iz - c.root.position.z);
-                  c.root.rotation.y = yaw; if (c.state) c.state.facingYaw = yaw;
-                  c.setMode('scratch', { externalPropPos: new THREE.Vector3(t.ix, 0, t.iz), duration: t.duration });
-                  showCatBubble(c, 'happy', 3.0);
-                  setStatus('🧶 ' + c.name + ' 贴近剑麻猫抓球，双爪交替拍打滚球玩耍中～');
+                  startPlayReposition(c, t, spot, t.ix, t.iz, 'scratch');
                 }
               }
             } else if (t.kind === 'scratch_furniture') {
@@ -2248,6 +2570,59 @@
             }
           }
         }
+      } else if (t.phase === 'play_reposition') {
+        t.timer += dt;
+        const p = Math.min(1, t.timer / (t.repDur || 0.5));
+        const ease = p * (2 - p);
+        const a = t.repA0 + t.repDA * ease;
+        const r = t.repR0 + (t.repR1 - t.repR0) * ease;
+        const nx = t.propX + Math.sin(a) * r;
+        const nz = t.propZ + Math.cos(a) * r;
+        const mdx = nx - c.root.position.x, mdz = nz - c.root.position.z;
+        if (Math.hypot(mdx, mdz) > 1e-4) {
+          const yawM = Math.atan2(mdx, mdz);
+          c.root.rotation.y = yawM; if (c.state) c.state.facingYaw = yawM;
+        }
+        c.root.position.x = nx;
+        c.root.position.z = nz;
+        if (p >= 1) {
+          c.root.position.x = t.playSpotX;
+          c.root.position.z = t.playSpotZ;
+          beginToyPlay(c, t);
+        }
+      } else if (t.phase === 'enter_facility') {
+        t.timer += dt;
+        const p = Math.min(1, t.timer / (t.enterDur || 0.48));
+        const ease = p * (2 - p);
+        c.root.position.x = t.enterStartX + (t.ix - t.enterStartX) * ease;
+        c.root.position.z = t.enterStartZ + (t.iz - t.enterStartZ) * ease;
+        if (Math.hypot(t.ix - t.enterStartX, t.iz - t.enterStartZ) > 0.04) {
+          c.root.rotation.y = t.enterYaw;
+          if (c.state) c.state.facingYaw = t.enterYaw;
+        }
+        if (p >= 1) {
+          c.root.position.x = t.ix;
+          c.root.position.z = t.iz;
+          if (c.state) c.state.externalWalk = false;
+          t.timer = 0;
+          if (t.kind === 'litter') {
+            t.phase = 'squat';
+            c.setMode('sleep');
+            setStatus('🚽 ' + c.name + ' 走进猫砂盆里认真蹲姿拉臭臭...');
+          } else {
+            const isCoco = (c.state && c.state.catKey === 'coco') || c.name === 'coco';
+            const doCozyLoaf = t.forceSleep ? false : (isCoco ? (Math.random() < 0.62) : (Math.random() < 0.18));
+            const doCozyGroom = t.forceSleep ? false : (!doCozyLoaf && isCoco && Math.random() < 0.68);
+            t.cozyLoaf = doCozyLoaf;
+            t.cozyGroom = doCozyGroom;
+            t.duration = (doCozyLoaf ? (22 + Math.random() * 16) : (10 + Math.random() * 20)) * (isCoco ? 1.2 : 1.0);
+            const cozyMode = doCozyLoaf ? 'loaf' : (doCozyGroom ? 'groom' : 'sleep');
+            t.phase = 'sleeping';
+            c.setMode(cozyMode, { duration: t.duration });
+            showCatBubble(c, doCozyGroom ? 'happy' : 'sleepy', 3.2);
+            setStatus((doCozyGroom ? '✨ ' : '😴 ') + c.name + ' 钻进奶油软猫窝，' + (doCozyGroom ? '乖乖窝在里面安静舔毛～' : '蜷成一团香香睡着啦～'));
+          }
+        }
       } else if (t.phase === 'eating') {
         t.timer += dt;
         if (c.state) {
@@ -2257,7 +2632,7 @@
         if (t.timer >= (t.duration || 4.6) || (c.state && c.state.craving <= 1.0 && t.timer >= 2.2)) {
           const ctrl = t.item.foodCtrl;
           const left = ctrl ? ctrl.consume(0.32) : 0;
-          if (c.state) { c.state.craving = Math.max(0, (c.state.craving || 0) - 25); c.state.toilet = Math.min(100, (c.state.toilet || 0) + 26); }
+          if (c.state) { c.state.craving = Math.max(0, (c.state.craving || 0) - 25); c.state.toilet = Math.min(100, (c.state.toilet || 0) + 26); c.state.sleepy = Math.min(100, (c.state.sleepy || 0) + 10); }
           clearCatTask(c);
           scheduleNextAutoIdle(c);
           // v10.5: 吃完饭可爱小抖一下打饱嗝，冒出圆润可爱「嗝」气泡！
@@ -2273,8 +2648,12 @@
         }
       } else if (t.phase === 'sleeping') {
         t.timer += dt;
-        if (c.state) c.state.mood = Math.min(100, c.state.mood + dt * 2.2);
+        if (c.state) {
+          c.state.mood = Math.min(100, c.state.mood + dt * 2.2);
+          c.state.sleepy = Math.max(0, (c.state.sleepy || 0) - dt * 5.2);
+        }
         if (t.timer >= (t.duration || 16.0)) {
+          if (c.state) c.state.sleepy = Math.max(0, (c.state.sleepy || 0) - 15);
           const wasBuiltIn = t.item && t.item.isBuiltInBed;
           clearCatTask(c);
           scheduleNextAutoIdle(c);
@@ -2289,8 +2668,13 @@
       } else if (t.phase === 'playing') {
         t.timer += dt;
         if (t.item && t.item.toyCtrl && Math.random() < dt * 4.5) t.item.toyCtrl.spin(9.5);
-        if (c.state) c.state.mood = Math.min(100, c.state.mood + dt * 2.6);
+        if (c.state) {
+          c.state.mood = Math.min(100, c.state.mood + dt * 2.6);
+          c.state.play = Math.max(0, (c.state.play || 0) - dt * 5.8);
+          c.state.sleepy = Math.min(100, (c.state.sleepy || 0) + dt * 1.1);
+        }
         if (t.timer >= (t.duration || 18.0)) {
+          if (c.state) c.state.play = Math.max(0, (c.state.play || 0) - 15);
           const tName = (t.item && t.item.meta) ? t.item.meta.name : '猫玩具';
           clearCatTask(c);
           scheduleNextAutoIdle(c);
@@ -2325,8 +2709,11 @@
           t.clumpIdx = ctrl.activateOneClump ? ctrl.activateOneClump(false) : -1;
         }
         if (t.timer >= 2.2) {
-          t.phase = 'bury'; t.timer = 0; c.setMode('groom');
-          setStatus('🐾 ' + c.name + ' 拉完 1 坨啦！正在前爪认真刨猫砂埋起来～');
+          t.phase = 'bury'; t.timer = 0;
+          const aimX = t.ix + Math.sin(c.root.rotation.y || 0) * 0.22;
+          const aimZ = t.iz + Math.cos(c.root.rotation.y || 0) * 0.22;
+          c.setMode('scratch_flat', { externalPropPos: new THREE.Vector3(aimX, 0.08, aimZ), duration: 2.3 });
+          setStatus('🐾 ' + c.name + ' 拉完 1 坨啦！正在用前爪认真刨猫砂埋起来～');
         }
       } else if (t.phase === 'bury') {
         t.timer += dt;
@@ -2413,7 +2800,7 @@
       }
       if (wp) {
         const liveRatio = Math.max(0.8, (c.root.scale.x || 1.25) / 1.25);
-        const res = stepAlongPath(c, wp.path, wp.wpIdx, 0.56 * liveRatio, dt);
+        const res = stepAlongPath(c, wp.path, wp.wpIdx, 0.56 * liveRatio * (wp.speedBoost || 1.0), dt);
         wp.stallTimer += dt;
         if (wp.stallTimer >= 0.8) {
           if (Math.hypot(c.root.position.x - wp.lx, c.root.position.z - wp.lz) < 0.06) {
@@ -2646,7 +3033,7 @@
             if (holdState.lifted && holdState.cat === c) return false;
             if (activeJumps.has(c)) return false;
             const t = catTasks.get(c);
-            if (t && (t.kind === 'eat' || t.kind === 'litter')) return false;
+            if (t && (t.kind === 'eat' || t.kind === 'litter' || t.playerDirected)) return false;
             return true;
           })
           .sort((a, b) => (b.state.craving || 0) - (a.state.craving || 0));
@@ -2756,12 +3143,22 @@
       if (idlePick && !catBubbles.has(idlePick) && !(holdState.lifted && holdState.cat === idlePick)) {
         const m = idlePick.state ? idlePick.state.mood : 65;
         const cr = idlePick.state ? (idlePick.state.craving || 0) : 30;
+        const tl = idlePick.state ? (idlePick.state.toilet || 0) : 25;
+        const sl = idlePick.state ? (idlePick.state.sleepy || 0) : 35;
+        const pl = idlePick.state ? (idlePick.state.play || 0) : 40;
         const fullBowl = decor.findFoodBowl(true);
         const bowlEmpty = !fullBowl || !fullBowl.foodCtrl || fullBowl.foodCtrl.foodLevel <= 0.05;
-        if (cr >= 50 || (bowlEmpty && cr >= 38)) {
-          showCatBubble(idlePick, 'hungry', 2.8);
-        } else if (m < 40 || (decor.hasDirtyLitter && decor.hasDirtyLitter())) {
+        // v10.8: 修复满心情猫猫因砂盆有1坨屎就流泪(🥹)的 Bug —— 🥹 仅在真实低心情(m < 40)时出现！
+        if (m < 40) {
           showCatBubble(idlePick, 'sad', 2.8);
+        } else if (cr >= 50 || (bowlEmpty && cr >= 38)) {
+          showCatBubble(idlePick, 'hungry', 2.8);
+        } else if (tl >= 68) {
+          showCatBubble(idlePick, 'toilet', 2.8);
+        } else if (sl >= 74) {
+          showCatBubble(idlePick, 'sleepy', 2.8);
+        } else if (pl >= 76) {
+          showCatBubble(idlePick, 'scratch', 2.6);
         } else if (m >= 80) {
           showCatBubble(idlePick, Math.random() < 0.45 ? 'melt' : 'happy', 2.5);
         } else {
@@ -2801,6 +3198,25 @@
       // 发呆间隔（按性格缩放：麻薯减半为 5~15s）
       st.cooldown -= dt;
       if (st.cooldown > 0) continue;
+
+      // v10.8: 高困困(>=75)主动找猫窝睡觉，高想玩(>=75)主动找玩具球/猫抓板玩耍
+      if (c.state && (c.state.sleepy || 0) >= 75) {
+        const resSl = assignBestFacilityTask(c, 'sleep', ['cat_bed', 'sofa_walnut', 'sofa_cream'], null, false);
+        if (resSl && resSl.ok) {
+          const tk = catTasks.get(c);
+          if (tk) tk.forceSleep = true;
+          showCatBubble(c, 'sleepy', 2.6);
+          continue;
+        }
+      }
+      if (c.state && (c.state.play || 0) >= 75) {
+        const toyTypesP = hasScratchBoard ? ['scratch_ball', 'scratch_board', 'cat_tree'] : ['scratch_ball', 'cat_tree'];
+        const resPl = assignBestFacilityTask(c, 'play', toyTypesP, null, false);
+        if (resPl && resPl.ok) {
+          showCatBubble(c, 'scratch', 2.6);
+          continue;
+        }
+      }
 
       // coco (ISFP · 乖乖安静)：一半时间都在沙发、床、猫窝或桌上乖乖揣手手！
       if (prof.key === 'coco' && Math.random() < 0.50) {
@@ -3163,6 +3579,12 @@
   const toiletEmojiEl   = document.getElementById('toilet-emoji');
   const toiletValEl     = document.getElementById('toilet-val');
   const toiletFillEl    = document.getElementById('toilet-fill');
+  const sleepyEmojiEl   = document.getElementById('sleepy-emoji');
+  const sleepyValEl     = document.getElementById('sleepy-val');
+  const sleepyFillEl    = document.getElementById('sleepy-fill');
+  const playEmojiEl     = document.getElementById('play-emoji');
+  const playValEl       = document.getElementById('play-val');
+  const playFillEl      = document.getElementById('play-fill');
   const personalityPanel= document.getElementById('personality-panel');
   const personalityList = document.getElementById('personality-list');
   const ppTitleEl       = document.getElementById('pp-title');
@@ -3234,6 +3656,8 @@
       const m = Math.round(c.state.mood);
       const crInfo = window.CatPersonality.getCravingInfo(c.state.craving);
       const tlInfo = window.CatPersonality.getToiletInfo ? window.CatPersonality.getToiletInfo(c.state.toilet) : { value: Math.round(c.state.toilet || 0), emoji: '🚽' };
+      const slInfo = window.CatPersonality.getSleepyInfo ? window.CatPersonality.getSleepyInfo(c.state.sleepy) : { value: Math.round(c.state.sleepy || 35), emoji: '😴' };
+      const plInfo = window.CatPersonality.getPlayInfo ? window.CatPersonality.getPlayInfo(c.state.play) : { value: Math.round(c.state.play || 40), emoji: '🧶' };
       const act = window.CatPersonality.getActivityLabel(c, catTasks.get(c), perchedCats.has(c), activeJumps.has(c), holdState.lifted && holdState.cat === c);
       const selCls = (hudCat === c) ? ' selected' : '';
       return '<div class="pp-card' + selCls + '" data-cat-key="' + prof.key + '">' +
@@ -3250,6 +3674,8 @@
             '<div class="stat-mini-row"><span class="stat-ico">' + (m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥹') + '</span><span class="stat-k">心情</span><div class="mood-track"><div class="mood-fill" style="width:' + m + '%"></div></div><span class="mood-val">' + m + '</span></div>' +
             '<div class="stat-mini-row"><span class="stat-ico">' + crInfo.emoji + '</span><span class="stat-k">馋度</span><div class="mood-track"><div class="craving-fill" style="width:' + crInfo.value + '%"></div></div><span class="mood-val">' + crInfo.value + '</span></div>' +
             '<div class="stat-mini-row"><span class="stat-ico">' + tlInfo.emoji + '</span><span class="stat-k">如厕</span><div class="mood-track"><div class="toilet-fill" style="width:' + tlInfo.value + '%"></div></div><span class="mood-val">' + tlInfo.value + '</span></div>' +
+            '<div class="stat-mini-row"><span class="stat-ico">' + slInfo.emoji + '</span><span class="stat-k">困困</span><div class="mood-track"><div class="sleepy-fill" style="width:' + slInfo.value + '%"></div></div><span class="mood-val">' + slInfo.value + '</span></div>' +
+            '<div class="stat-mini-row"><span class="stat-ico">' + plInfo.emoji + '</span><span class="stat-k">想玩</span><div class="mood-track"><div class="play-fill" style="width:' + plInfo.value + '%"></div></div><span class="mood-val">' + plInfo.value + '</span></div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -3278,7 +3704,9 @@
       ? window.CatPersonality.getCravingInfo(hudCat.state.craving)
       : { value: Math.round(hudCat.state.craving || 35), emoji: '😋' };
     const tlInfo = (window.CatPersonality && window.CatPersonality.getToiletInfo) ? window.CatPersonality.getToiletInfo(hudCat.state.toilet) : { value: Math.round(hudCat.state.toilet || 0), emoji: '🚽' };
-    const key = hudCat.name + ':' + m + ':' + crInfo.value + ':' + tlInfo.value;
+    const slInfo = (window.CatPersonality && window.CatPersonality.getSleepyInfo) ? window.CatPersonality.getSleepyInfo(hudCat.state.sleepy) : { value: Math.round(hudCat.state.sleepy || 35), emoji: '😴' };
+    const plInfo = (window.CatPersonality && window.CatPersonality.getPlayInfo) ? window.CatPersonality.getPlayInfo(hudCat.state.play) : { value: Math.round(hudCat.state.play || 40), emoji: '🧶' };
+    const key = hudCat.name + ':' + m + ':' + crInfo.value + ':' + tlInfo.value + ':' + slInfo.value + ':' + plInfo.value;
     if (key !== _lastHudKey) {
       _lastHudKey = key;
       if (moodAvatarEl && prof.avatar && moodAvatarEl.src !== prof.avatar) {
@@ -3297,6 +3725,12 @@
       if (toiletValEl) toiletValEl.textContent = String(tlInfo.value);
       if (toiletFillEl) toiletFillEl.style.width = tlInfo.value + '%';
       if (toiletEmojiEl) toiletEmojiEl.textContent = tlInfo.emoji || '🚽';
+      if (sleepyValEl) sleepyValEl.textContent = String(slInfo.value);
+      if (sleepyFillEl) sleepyFillEl.style.width = slInfo.value + '%';
+      if (sleepyEmojiEl) sleepyEmojiEl.textContent = slInfo.emoji || '😴';
+      if (playValEl) playValEl.textContent = String(plInfo.value);
+      if (playFillEl) playFillEl.style.width = plInfo.value + '%';
+      if (playEmojiEl) playEmojiEl.textContent = plInfo.emoji || '🧶';
     }
     if (isPersonalityOpen) updatePersonalityPanel();
   }
@@ -3320,7 +3754,7 @@
     const catR = 0.28 * liveRatio;
     let x = c.root.position.x, z = c.root.position.z;
 
-    const inFacility = task && (task.phase === 'sleeping' || task.phase === 'squat' || task.phase === 'bury');
+    const inFacility = task && (task.phase === 'enter_facility' || task.phase === 'sleeping' || task.phase === 'squat' || task.phase === 'bury' || task.phase === 'exit');
 
     // v9.8.5: 静态家具与猫-猫碰撞统一由 CatCollision.resolveAllCollisions + 切向滑移处理，避免双重硬推打架导致原地卡死
 
@@ -3372,7 +3806,7 @@
 
     // v10.7.0: 所有地面抓挠状态碰撞后距离/穿模统一复检（涵盖家具抓挠与猫爬架/猫抓球/猫抓板）
     const curMode = c.state ? c.state.mode : 'idle';
-    const isScratchingFloor = (curMode === 'scratch' || curMode === 'scratch_post' || curMode === 'scratch_low' || curMode === 'scratch_flat') && !perchedCats.has(c);
+    const isScratchingFloor = (curMode === 'scratch' || curMode === 'scratch_post' || curMode === 'scratch_low' || curMode === 'scratch_flat') && !perchedCats.has(c) && !inFacility;
     if (isScratchingFloor) {
       let badScratch = false;
       if (task && task.kind === 'scratch_furniture' && !task.onDeskSurface && task.item && typeof task.item.hx === 'number') {
@@ -3558,7 +3992,7 @@
         const c = cats[i];
         if ((holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) continue;
         const t = catTasks.get(c);
-        if (t && (t.phase === 'sleeping' || t.phase === 'squat' || t.phase === 'bury')) continue;
+        if (t && (t.phase === 'enter_facility' || t.phase === 'sleeping' || t.phase === 'squat' || t.phase === 'bury' || t.phase === 'exit')) continue;
         _movableCats.push(c);
       }
       window.CatCollision.resolveAllCollisions(_movableCats, room.obstacles || [], room.bounds || null, 6);
@@ -3988,6 +4422,92 @@
       return decor.addItem('scratch_board', x, z, rotY || 0, true, true);
     },
     showBubble: function (catIdx, type, dur) { const c = cats[catIdx || 0]; if (c) showCatBubble(c, type || 'mischief', dur || 99); },
+    setCatNeeds: function (catIdx, patch) {
+      const c = cats[catIdx || 0];
+      if (!c || !c.state || !patch) return null;
+      Object.assign(c.state, patch);
+      _lastHudKey = ''; _lastPanelKey = '';
+      updateMoodHUD();
+      return { name: c.name, mood: c.state.mood, craving: c.state.craving, toilet: c.state.toilet, sleepy: c.state.sleepy, play: c.state.play };
+    },
+    simulateRealLiftDrop: function (catIdx, furnType, offsetX, offsetZ) {
+      const c = cats[catIdx || 0];
+      if (!c || !decor || !decor.items) return { ok: false };
+      const it = decor.items.find((x) => x && x.type === furnType);
+      if (!it) return { ok: false };
+      const ix = it.group.position.x, iz = it.group.position.z;
+      const wx = ix + (offsetX || 0), wz = iz + (offsetZ || 0);
+      const sr = c.scaleRatio || 1.0;
+      clearCatTask(c); wanderPaths.delete(c); perchedCats.delete(c);
+      holdState.active = true;
+      holdState.lifted = true;
+      holdState.cat = c;
+      holdState.dropMode = 'floor';
+      holdState.lastValidX = 0;
+      holdState.lastValidZ = 0;
+      c.root.position.set(wx, hpa.sampleHeight(wx, wz) + 0.72 * sr, wz);
+      const isRedRing = !canDropCatAt(c, wx, wz);
+      finishPointerUp({ clientX: 0, clientY: 0 });
+      const tk = catTasks.get(c);
+      return {
+        isRedRing,
+        holdLiftedAfter: holdState.lifted,
+        taskKind: tk ? tk.kind : null,
+        taskPhase: tk ? tk.phase : null,
+        playerDirected: tk ? !!tk.playerDirected : false,
+        itemX: ix, itemZ: iz,
+        status: statusEl ? statusEl.textContent : ''
+      };
+    },
+    dropCatOnTop: function (catIdx, furnType) {
+      const c = cats[catIdx || 0];
+      if (!c || !decor || !decor.items) return { ok: false };
+      const it = decor.items.find((x) => x && x.type === furnType);
+      if (!it) return { ok: false };
+      const ix = it.group.position.x, iz = it.group.position.z;
+      const snap = hpa.findNearestWalkable(ix, iz, 8) || { x: ix + 0.6, z: iz };
+      clearCatTask(c); wanderPaths.delete(c); perchedCats.delete(c);
+      c.root.position.set(snap.x, hpa.sampleHeight(snap.x, snap.z) + 0.008, snap.z);
+      if (c.state && c.state.pos) c.state.pos.copy(c.root.position);
+      const handled = handleCatDroppedNearFurniture(c, ix, iz);
+      const tk = catTasks.get(c);
+      return { handled, taskKind: tk ? tk.kind : null, itemX: ix, itemZ: iz, status: statusEl ? statusEl.textContent : '' };
+    },
+    getCatPosAndMode: function (catIdx) {
+      const c = cats[catIdx || 0];
+      const tk = catTasks.get(c);
+      return {
+        x: c.root.position.x, y: c.root.position.y, z: c.root.position.z,
+        mode: c.state ? c.state.mode : null,
+        phase: tk ? tk.phase : null,
+        ix: tk ? tk.ix : null, iz: tk ? tk.iz : null
+      };
+    },
+    dropCatNear: function (catIdx, furnType) {
+      const c = cats[catIdx || 0];
+      if (!c || !decor || !decor.items) return { ok: false, reason: 'no_cat' };
+      const it = decor.items.find((x) => x && x.type === furnType);
+      if (!it) return { ok: false, reason: 'no_furn' };
+      const sr = Math.max(0.85, (c.root.scale.x || 1.25) / 1.25);
+      const ix = it.group.position.x, iz = it.group.position.z;
+      const sc = it.group.scale ? (it.group.scale.x || 1) : 1;
+      const furnR = (typeof it.meta.r === 'number' ? it.meta.r : Math.max(it.meta.hx || 0.3, it.meta.hz || 0.3)) * sc;
+      const near = hpa.findNearestWalkable(ix + furnR + 0.25 * sr, iz + 0.1 * sr, 4) || { x: ix + furnR + 0.25 * sr, z: iz };
+      clearCatTask(c); wanderPaths.delete(c); perchedCats.delete(c);
+      c.root.position.set(near.x, hpa.sampleHeight(near.x, near.z) + 0.008, near.z);
+      if (c.state && c.state.pos) c.state.pos.copy(c.root.position);
+      const handled = handleCatDroppedNearFurniture(c, near.x, near.z);
+      const tk = catTasks.get(c);
+      const bub = catBubbles.get(c);
+      const wp = wanderPaths.get(c);
+      return {
+        handled,
+        taskKind: tk ? tk.kind : null,
+        fleeing: !!(wp && wp.speedBoost),
+        bubble: bub ? bub.type : null,
+        status: statusEl ? statusEl.textContent : ''
+      };
+    },
     scratchFurniture: function (catIdx) {
       const c = cats[catIdx || 0];
       return c ? assignFurnitureScratchTask(c) : false;
