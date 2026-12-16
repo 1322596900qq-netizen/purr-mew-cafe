@@ -140,6 +140,20 @@
   const petBanner      = document.getElementById('pet-banner');
   const petExitBtn     = document.getElementById('btn-pet-exit');
   const petHandOverlay = document.getElementById('pet-hand-overlay');
+  const pourBanner     = document.getElementById('pour-banner');
+  const pourBannerText = document.getElementById('pour-banner-text');
+  const pourExitBtn    = document.getElementById('btn-pour-exit');
+  const snapSaveModal  = document.getElementById('snap-save-modal');
+  const snapSavePreview = document.getElementById('snap-save-preview');
+  const btnSnapSave    = document.getElementById('btn-snap-save');
+  const btnSnapDiscard = document.getElementById('btn-snap-discard');
+  const snapAlbumModal = document.getElementById('snap-album-modal');
+  const snapAlbumGrid  = document.getElementById('snap-album-grid');
+  const snapAlbumCount = document.getElementById('snap-album-count');
+  const snapAlbumEmpty = document.getElementById('snap-album-empty');
+  const snapAlbumFoot  = document.getElementById('snap-album-foot');
+  const btnSnapAlbumClose = document.getElementById('btn-snap-album-close');
+  const btnSnapToWall  = document.getElementById('btn-snap-to-wall');
   const petHandSvg     = petHandOverlay ? petHandOverlay.querySelector('.pet-hand-svg') : null;
   const followBanner     = document.getElementById('follow-banner');
   const followBannerText = document.getElementById('follow-banner-text');
@@ -150,7 +164,7 @@
 
   function setStatus(msg) { if (statusEl) statusEl.textContent = msg; }
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
@@ -427,6 +441,7 @@
   function enterPetMode() {
     if (isDecorMode) setDecorMode(false);
     exitScoopMode(false);
+    exitPourMode(false);
     exitPetMode(false);
     stopFollowCat(false);
     isPetMode = true;
@@ -446,6 +461,238 @@
     exitPetMode(true);
     setStatus('已退出抚摸模式');
   });
+
+  // v10.9.2 倒猫粮模式（与铲屎/摸头一致：顶部提示条 + ✕ 退出，退出时镜头推回）
+  let isPourMode = false;
+  let pendingSnapDataUrl = null;
+
+  function exitPourMode(glideBack) {
+    if (!isPourMode) return;
+    isPourMode = false;
+    if (pourBanner) pourBanner.classList.add('hidden');
+    if (glideBack) glideCameraTo(DEFAULT_CAM, DEFAULT_TGT, 0.65);
+  }
+
+  function enterPourMode() {
+    if (isDecorMode) setDecorMode(false);
+    exitScoopMode(false);
+    exitPetMode(false);
+    stopFollowCat(false);
+    const bowls = (decor && decor.findItemsByType) ? decor.findItemsByType('food_bowl') : [];
+    if (!bowls.length) {
+      setStatus('🥣 房间里还没有猫粮盆哦！点右上角「🛋️ 装修 → 🐾 猫咪」摆一个再倒猫粮～');
+      setActiveBtn('');
+      return false;
+    }
+    isPourMode = true;
+    setActiveBtn('pour_food');
+    if (pourBannerText) pourBannerText.textContent = '🥣 倒猫粮模式：点击猫粮盆倒满粮（✕ 退出推回镜头）';
+    if (pourBanner) pourBanner.classList.remove('hidden');
+    const preferEmpty = bowls.find((b) => b.foodCtrl && b.foodCtrl.foodLevel <= 0.05) || bowls[0];
+    const bx = preferEmpty.group.position.x, bz = preferEmpty.group.position.z;
+    const sr = Math.max(1.0, (qiqi.root.scale.x || 1.25) / 1.25);
+    const vd = getOpenCornerDir();
+    glideCameraTo(clampCamPos(new THREE.Vector3(bx + vd.x * 2.9 * sr, 1.9 * sr, bz + vd.z * 2.9 * sr)), new THREE.Vector3(bx, 0.25, bz), 0.65);
+    setStatus('🥣 已进入倒猫粮模式！点击猫粮盆倒满粮，点「✕ 退出」推回镜头～');
+    return true;
+  }
+
+  function pourIntoBowl(bowl) {
+    if (!bowl || !bowl.foodCtrl) return false;
+    bowl.foodCtrl.pourFood();
+    foodWaveActive = true;
+    foodServeTimer = 2.6;
+    const bx = bowl.group.position.x, bz = bowl.group.position.z;
+    const sr = Math.max(1.0, (qiqi.root.scale.x || 1.25) / 1.25);
+    const vd = getOpenCornerDir();
+    glideCameraTo(clampCamPos(new THREE.Vector3(bx + vd.x * 2.9 * sr, 1.9 * sr, bz + vd.z * 2.9 * sr)), new THREE.Vector3(bx, 0.25, bz), 0.55);
+    const sorted = getActiveCats()
+      .filter((c) => c.state && (c.state.craving || 0) >= 10 && !(holdState.lifted && holdState.cat === c) && !activeJumps.has(c))
+      .sort((a, b) => (b.state.craving || 0) - (a.state.craving || 0));
+    const picked = [];
+    for (let i = 0; i < sorted.length && picked.length < 1; i++) {
+      const c = sorted[i];
+      if (!isCatRoaming(c) && (c.state.craving || 0) < 50) continue;
+      clearCatTask(c);
+      wanderPaths.delete(c);
+      const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
+      if (res.ok) {
+        picked.push(c.name);
+        showCatBubble(c, 'yummy', 2.5);
+      }
+    }
+    setStatus(picked.length
+      ? '🥣 倒满啦！「' + picked.join('、') + '」跑来干饭～ 再点其他盆可继续倒，或点「✕ 退出」'
+      : '🥣 已倒满这个猫粮盆～ 再点其他盆可继续倒，或点「✕ 退出」推回镜头');
+    return true;
+  }
+
+  if (pourExitBtn) pourExitBtn.addEventListener('click', () => {
+    exitPourMode(true);
+    setActiveBtn('');
+    setStatus('已退出倒猫粮模式');
+  });
+
+  function hideSnapSaveModal() {
+    pendingSnapDataUrl = null;
+    if (snapSaveModal) snapSaveModal.classList.add('hidden');
+  }
+
+  function showSnapSaveModal(dataUrl) {
+    pendingSnapDataUrl = dataUrl;
+    if (snapSavePreview) snapSavePreview.src = dataUrl;
+    if (snapSaveModal) snapSaveModal.classList.remove('hidden');
+  }
+
+  async function takeSnapshotPhoto() {
+    try {
+      renderer.render(scene, camera);
+      const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.82);
+      if (!dataUrl || dataUrl.length < 100) {
+        setStatus('📷 拍照失败了，请再试一次～');
+        return;
+      }
+      showSnapSaveModal(dataUrl);
+      setStatus('📷 已拍好！可以选择保存到首页拍照相册');
+    } catch (err) {
+      setStatus('📷 拍照失败：' + (err && err.message ? err.message : 'unknown'));
+    }
+  }
+
+  if (btnSnapDiscard) btnSnapDiscard.addEventListener('click', () => {
+    hideSnapSaveModal();
+    setActiveBtn('');
+    setStatus('已取消保存这张拍照');
+  });
+  if (btnSnapSave) btnSnapSave.addEventListener('click', async () => {
+    if (!pendingSnapDataUrl || !window.SnapshotAlbum) {
+      hideSnapSaveModal();
+      return;
+    }
+    const res = await window.SnapshotAlbum.add(pendingSnapDataUrl, {
+      title: '小屋拍照',
+      room: window.__ACTIVE_ROOM || ''
+    });
+    hideSnapSaveModal();
+    setActiveBtn('');
+    if (!res.ok && res.reason === 'full') {
+      setStatus('📷 拍照相册已满 100 张，请先在首页相册里删几张再拍～');
+    } else if (res.ok) {
+      setStatus('📷 已保存到拍照相册（' + res.count + '/' + res.max + '），可在首页「进入」旁打开');
+    } else {
+      setStatus('📷 保存失败，请再试一次');
+    }
+  });
+
+  async function refreshSnapAlbumModal() {
+    if (!window.SnapshotAlbum) return;
+    const list = await window.SnapshotAlbum.getAll();
+    const max = window.SnapshotAlbum.getMax();
+    if (snapAlbumCount) snapAlbumCount.textContent = list.length + ' / ' + max;
+    if (snapAlbumGrid) snapAlbumGrid.innerHTML = '';
+    if (!list.length) {
+      if (snapAlbumEmpty) snapAlbumEmpty.classList.remove('hidden');
+      if (snapAlbumFoot) snapAlbumFoot.classList.add('hidden');
+      return;
+    }
+    if (snapAlbumEmpty) snapAlbumEmpty.classList.add('hidden');
+    const farewellDone = window.PhotoAlbumData && window.PhotoAlbumData.isMemoryMode
+      ? !window.PhotoAlbumData.isMemoryMode()
+      : !!(window.FarewellFlow && window.FarewellFlow.isDone && window.FarewellFlow.isDone());
+    if (snapAlbumFoot) {
+      if (farewellDone) snapAlbumFoot.classList.remove('hidden');
+      else snapAlbumFoot.classList.add('hidden');
+    }
+    list.forEach((shot) => {
+      const cell = document.createElement('div');
+      cell.className = 'snap-album-cell';
+      const img = document.createElement('img');
+      img.src = shot.src;
+      img.alt = shot.title || '拍照';
+      // v10.9.2：竖向列表，点一张看详情
+      const meta = document.createElement('div');
+      meta.className = 'snap-album-meta';
+      const mt = document.createElement('div');
+      mt.className = 'snap-album-meta-title';
+      mt.textContent = shot.title || '拍照';
+      const mdate = document.createElement('div');
+      mdate.className = 'snap-album-meta-date';
+      mdate.textContent = shot.date || '';
+      meta.appendChild(mt);
+      meta.appendChild(mdate);
+      cell.addEventListener('click', () => openSnapDetail(shot));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'snap-del';
+      del.textContent = '✕';
+      del.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        await window.SnapshotAlbum.remove(shot.id);
+        refreshSnapAlbumModal();
+      });
+      cell.appendChild(img);
+      cell.appendChild(meta);
+      cell.appendChild(del);
+      if (snapAlbumGrid) snapAlbumGrid.appendChild(cell);
+    });
+  }
+
+  async function openSnapAlbumModal() {
+    if (snapAlbumModal) snapAlbumModal.classList.remove('hidden');
+    await refreshSnapAlbumModal();
+  }
+  function closeSnapAlbumModal() {
+    if (snapAlbumModal) snapAlbumModal.classList.add('hidden');
+  }
+  if (btnSnapAlbumClose) btnSnapAlbumClose.addEventListener('click', closeSnapAlbumModal);
+  if (btnSnapToWall) btnSnapToWall.addEventListener('click', async () => {
+    if (!window.SnapshotAlbum) return;
+    if (window.PhotoAlbumData && window.PhotoAlbumData.isMemoryMode && window.PhotoAlbumData.isMemoryMode()) {
+      setStatus('还在回忆模式里，分手完成后才可以把拍照贴到墙上～');
+      return;
+    }
+    const res = await window.SnapshotAlbum.applyToWallAlbum({ newestFirst: true });
+    if (res.reason === 'empty') setStatus('拍照相册是空的，先拍几张再贴墙～');
+    else if (res.added > 0) setStatus('🖼️ 已把 ' + res.added + ' 张拍照贴到墙上空白相框' + (res.skipped ? '（还有 ' + res.skipped + ' 张墙位不够）' : ''));
+    else setStatus('墙上暂时没有空相框可以贴了');
+    closeSnapAlbumModal();
+  });
+
+  // v10.9.2 拍照详情
+  const snapDetailModal = document.getElementById('snap-detail-modal');
+  const snapDetailImg   = document.getElementById('snap-detail-img');
+  const snapDetailTitle = document.getElementById('snap-detail-title');
+  const snapDetailDate  = document.getElementById('snap-detail-date');
+  const btnSnapDetailClose = document.getElementById('btn-snap-detail-close');
+  const btnSnapDetailDel   = document.getElementById('btn-snap-detail-del');
+  let detailShotId = null;
+  function openSnapDetail(shot) {
+    if (!snapDetailModal || !shot) return;
+    detailShotId = shot.id;
+    if (snapDetailImg) snapDetailImg.src = shot.src;
+    if (snapDetailTitle) snapDetailTitle.textContent = shot.title || '拍照';
+    if (snapDetailDate) snapDetailDate.textContent = shot.date || '';
+    snapDetailModal.classList.remove('hidden');
+  }
+  function closeSnapDetail() {
+    detailShotId = null;
+    if (snapDetailModal) snapDetailModal.classList.add('hidden');
+  }
+  if (btnSnapDetailClose) btnSnapDetailClose.addEventListener('click', closeSnapDetail);
+  if (snapDetailModal) snapDetailModal.addEventListener('click', (e) => { if (e.target === snapDetailModal) closeSnapDetail(); });
+  if (btnSnapDetailDel) btnSnapDetailDel.addEventListener('click', async () => {
+    if (detailShotId && window.SnapshotAlbum) await window.SnapshotAlbum.remove(detailShotId);
+    closeSnapDetail();
+    refreshSnapAlbumModal();
+  });
+
+  // 给首页 farewell 标题页调用
+  window.__openSnapAlbumModal = openSnapAlbumModal;
+  window.__applySnapshotsToWall = async function () {
+    if (!window.SnapshotAlbum) return { added: 0, reason: 'missing' };
+    return window.SnapshotAlbum.applyToWallAlbum({ newestFirst: true });
+  };
+
 
   function startSingleCatHandPet(c) {
     if (!c || activeJumps.has(c) || (holdState.lifted && holdState.cat === c)) return false;
@@ -1101,6 +1348,8 @@
   function enterPhotoWallMode(ctrl) {
     if (!ctrl) return;
     if (isScoopMode) exitScoopMode(false);
+    exitPourMode(false);
+    exitPetMode(false);
     isPhotoWallMode = true;
     activePhotoWallCtrl = ctrl;
     focusedPhotoIdx = -1;
@@ -1319,6 +1568,20 @@
       if (hits.length) {
         const picked = decor.pickItemByMesh(hits[0].object);
         if (picked) { decor.selectItem(picked); isDraggingItem = true; controls.enabled = false; updateFloatBar(); }
+      }
+      return;
+    }
+
+    // B0) 倒猫粮模式：点击猫粮盆倒满
+    if (isPourMode) {
+      const hits = raycaster.intersectObjects(decor.getPickableMeshes(), false);
+      if (hits.length) {
+        const picked = decor.pickItemByMesh(hits[0].object);
+        if (picked && picked.type === 'food_bowl') {
+          pourIntoBowl(picked);
+        } else {
+          setStatus('🥣 请点击猫粮盆倒粮（或点「✕ 退出」推回镜头）');
+        }
       }
       return;
     }
@@ -3554,6 +3817,7 @@
     if (isDecorMode) setDecorMode(false);
     if (action !== 'scoop') exitScoopMode(false);
     if (action !== 'pet') exitPetMode(false);
+    if (action !== 'pour_food') exitPourMode(false);
 
     if (action === 'pet') {
       if (isPetMode) {
@@ -3566,39 +3830,19 @@
     }
 
     if (action === 'pour_food') {
-      setActiveBtn('pour_food');
-      const cnt = decor.refillAllFood();
-      if (cnt === 0) {
-        setStatus('🥣 房间里还没有猫粮盆哦！点右上角「🛋️ 装修 → 🐾 猫咪」摆一个再倒猫粮～');
-        return;
+      if (isPourMode) {
+        exitPourMode(true);
+        setActiveBtn('');
+        setStatus('已退出倒猫粮模式');
+      } else {
+        enterPourMode();
       }
-      const bowl = decor.findFoodBowl(true);
-      if (bowl) {
-        const bx = bowl.group.position.x, bz = bowl.group.position.z;
-        const sr = Math.max(1.0, (qiqi.root.scale.x || 1.25) / 1.25);
-        const vd = getOpenCornerDir(); glideCameraTo(clampCamPos(new THREE.Vector3(bx + vd.x * 2.9 * sr, 1.9 * sr, bz + vd.z * 2.9 * sr)), new THREE.Vector3(bx, 0.25, bz), 0.65);
-        foodWaveActive = true;
-        foodServeTimer = 2.6;
-        // 时间驱动按最饿优先抽取：优先让最饿的游离猫（或馋度>=50被打断的猫）先来吃，吃完由计时器顺次叫下一只！
-        const sorted = getActiveCats()
-          .filter((c) => c.state && (c.state.craving || 0) >= 10 && !(holdState.lifted && holdState.cat === c) && !activeJumps.has(c))
-          .sort((a, b) => (b.state.craving || 0) - (a.state.craving || 0));
-        const picked = [];
-        for (let i = 0; i < sorted.length && picked.length < cnt; i++) {
-          const c = sorted[i];
-          if (!isCatRoaming(c) && (c.state.craving || 0) < 50) continue;
-          clearCatTask(c);
-          wanderPaths.delete(c);
-          const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
-          if (res.ok) {
-            picked.push(c.name);
-            showCatBubble(c, 'yummy', 2.5);
-          }
-        }
-        setStatus(picked.length
-          ? '🥣 倒满猫粮啦！最饿的「' + picked.join('、') + '」率先跑来干饭，其余游离小猫将按馋度排队来吃～'
-          : '🥣 已倒满 ' + cnt + ' 个猫粮盆，等小猫肚子馋了就会自己来吃啦～');
-      }
+      return;
+    }
+
+    if (action === 'photo') {
+      setActiveBtn('photo');
+      takeSnapshotPhoto();
       return;
     }
 
@@ -4721,7 +4965,8 @@
   window._photoWallDebug = {
     enter: function () {
       let pw = decor && decor.findPhotoWall ? decor.findPhotoWall() : null;
-      if (!pw && decor && decor.addItem) {
+      const noPwRoom = room && (room.id === 'sakura' || room.id === 'apt_kitchen');
+      if (!pw && decor && decor.addItem && !noPwRoom) {
         decor.addItem('photo_wall', 0, -4, 0, true, false);
         pw = decor.findPhotoWall();
       }

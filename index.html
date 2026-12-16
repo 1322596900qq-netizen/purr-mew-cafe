@@ -8,6 +8,48 @@
   <link rel="stylesheet" href="css/farewell.css">
 </head>
 <body>
+  <!-- v10.9.2 静态首页：HTML 一解析就直接显示主页面，不等 52MB 脚本加载完，避免先闪出游戏界面/加载 -->
+  <div id="fw-boot" class="fw-root fw-white-mode" data-step="boot_title">
+    <div class="fw-epilogue-stage fw-epi-show" id="fw-boot-stage">
+      <div class="fw-title-paw" aria-hidden="true">🐾</div>
+      <h1 class="fw-title-name">呼噜喵语馆</h1>
+      <p class="fw-title-sub">温暖的小屋与猫咪，一直在这里等你</p>
+      <div class="fw-title-actions">
+        <button type="button" class="fw-enter-btn" id="fw-boot-enter">进入</button>
+        <button type="button" class="fw-album-btn" id="fw-boot-album">📷 拍照相册</button>
+      </div>
+    </div>
+  </div>
+  <!-- v10.9.2 拍照相册：点一张看详情 -->
+  <div id="snap-detail-modal" class="snap-modal snap-detail-modal hidden" role="dialog" aria-modal="true">
+    <div class="snap-detail-sheet">
+      <div class="snap-album-head">
+        <div>
+          <div id="snap-detail-title" class="snap-album-title">拍照</div>
+          <div id="snap-detail-date" class="snap-album-count"></div>
+        </div>
+        <button type="button" id="btn-snap-detail-close" class="snap-btn ghost">✕ 返回</button>
+      </div>
+      <img id="snap-detail-img" class="snap-detail-img" alt="拍照详情" />
+      <div class="snap-album-foot">
+        <button type="button" id="btn-snap-detail-del" class="snap-btn ghost">删除这张</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 脚本尚未加载完时的点击先记下来，首页脚本就绪后立即执行
+    window.__fwBootPending = [];
+    (function () {
+      var boot = document.getElementById('fw-boot');
+      if (!boot) return;
+      boot.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!b) return;
+        window.__fwBootPending.push(b.id === 'fw-boot-album' ? 'album' : (b.id === 'fw-boot-enter' ? 'enter' : ''));
+      });
+    })();
+  </script>
   <div id="loading-overlay" style="display:none">
     <div class="load-badge" id="load-title">🐾 呼噜喵语馆 v10.9.1</div>
     <div id="load-sub" class="load-sub">正在离线解压 11 大 3D 治愈空间...</div>
@@ -147,6 +189,12 @@
     <button id="btn-pet-exit" class="scoop-exit-btn">✕ 退出</button>
   </div>
   <!-- v10.5.2 点击猫猫标签持续镜头跟随提示条 -->
+
+  <!-- v10.9.2 倒猫粮模式提示条（与铲屎/摸头一致的「退出」） -->
+  <div id="pour-banner" class="pour-banner hidden">
+    <span id="pour-banner-text">🥣 倒猫粮模式：点击猫粮盆倒满粮</span>
+    <button id="btn-pour-exit" class="scoop-exit-btn">✕ 退出</button>
+  </div>
   <div id="follow-banner" class="follow-banner hidden">
     <span id="follow-banner-text">🎯 镜头跟随中：coco</span>
     <button id="btn-follow-exit" class="follow-exit-btn">❌ 取消跟随 coco</button>
@@ -245,6 +293,7 @@
       <button class="action-btn" data-action="pour_food">🥣 倒猫粮</button>
       <button class="action-btn" data-action="scoop">🧹 铲屎</button>
       <button class="action-btn" data-action="pet">🖐️ 摸头</button>
+      <button class="action-btn" data-action="photo">📷 拍照</button>
     </div>
   </div>
 
@@ -261,6 +310,38 @@
   </div>
 
   <!-- 全部本地依赖，零外链 CDN、零 Draco WASM、100% 离线 -->
+
+
+  <!-- v10.9.2 拍照后：是否保存到首页拍照相册 -->
+  <div id="snap-save-modal" class="snap-modal hidden" role="dialog" aria-modal="true">
+    <div class="snap-modal-card">
+      <div class="snap-modal-title">要保存到拍照相册吗？</div>
+      <div class="snap-modal-sub">相册在首页「进入」旁，最多 100 张，与墙上回忆相册独立</div>
+      <img id="snap-save-preview" class="snap-modal-preview" alt="拍照预览" />
+      <div class="snap-modal-actions">
+        <button type="button" id="btn-snap-discard" class="snap-btn ghost">不保存</button>
+        <button type="button" id="btn-snap-save" class="snap-btn primary">保存到相册</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v10.9.2 首页/游戏内：拍照相册浏览器 -->
+  <div id="snap-album-modal" class="snap-modal hidden" role="dialog" aria-modal="true">
+    <div class="snap-album-sheet">
+      <div class="snap-album-head">
+        <div>
+          <div class="snap-album-title">📷 拍照相册</div>
+          <div id="snap-album-count" class="snap-album-count">0 / 100</div>
+        </div>
+        <button type="button" id="btn-snap-album-close" class="snap-btn ghost">✕ 关闭</button>
+      </div>
+      <div id="snap-album-grid" class="snap-album-grid"></div>
+      <div id="snap-album-empty" class="snap-album-empty hidden">还没有照片，进小屋点「📷 拍照」吧～</div>
+      <div id="snap-album-foot" class="snap-album-foot hidden">
+        <button type="button" id="btn-snap-to-wall" class="snap-btn primary">把拍照贴到墙上</button>
+      </div>
+    </div>
+  </div>
 
   <div id="catalog-modal" class="catalog-modal hidden">
     <div class="catalog-sheet">
@@ -323,6 +404,7 @@
   <script src="js/room_renovation.js"></script>
   <script src="js/memories_data.js"></script>
   <script src="js/farewell_flow.js"></script>
+  <script src="js/snapshot_album.js"></script>
   <script src="js/photo_album_data.js"></script>
   <script src="js/photo_wall_system.js"></script>
   <script src="js/decor_system.js"></script>

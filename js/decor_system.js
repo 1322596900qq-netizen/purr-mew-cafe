@@ -1009,8 +1009,19 @@ window.DecorSystem = (function () {
         wallY: 5.75,
         wallScale: 0.90,
         defaultPos: { x: -5.62, y: 5.75, z: 2.78, rotY: Math.PI * 0.5 }
+      },
+      // v10.9.2：红色圣诞小屋（christmas 圣诞阁楼）补上相册墙，挂在阁楼后墙（内墙面 z=-3.0）上，配合略微抬高的默认视角能直接看到
+      christmas: {
+        wallZ: { axis: 'z', fixed: -2.96, rotY: 0, min: -1.6, max: 1.6 },
+        wallX: { axis: 'x', fixed: 2.96, rotY: -Math.PI * 0.5, min: -1.2, max: 2.0 },
+        wallY: 4.10,
+        wallScale: 0.80,
+        defaultPos: { x: 0.90, y: 4.10, z: -2.96, rotY: 0 }
       }
     };
+
+    // v10.9.2：不放相册墙的房间（公寓厨房、樱花庭院）
+    const NO_PHOTO_WALL_ROOMS = { apt_kitchen: true, sakura: true };
 
     function getBackWalls(meta) {
       const spec = ROOM_WALL_SPECS[currentRoomId];
@@ -1539,9 +1550,9 @@ window.DecorSystem = (function () {
           if (Array.isArray(parsed)) { layout = parsed; hasSaved = true; }
         }
       } catch (e) {}
-      if (currentRoomId === 'apt_kitchen' && Array.isArray(layout)) {
+      if (NO_PHOTO_WALL_ROOMS[currentRoomId] && Array.isArray(layout)) {
         layout = layout.filter((d) => !(d && d.type === 'photo_wall'));
-      } else if (!hasSaved && Array.isArray(layout) && !layout.some((d) => d && d.type === 'photo_wall')) {
+      } else if ((!hasSaved || currentRoomId === 'christmas') && Array.isArray(layout) && !layout.some((d) => d && d.type === 'photo_wall')) {
         const spec = ROOM_WALL_SPECS[currentRoomId];
         if (spec && spec.defaultPos) {
           layout = layout.concat([{

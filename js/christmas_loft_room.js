@@ -461,7 +461,8 @@ window.ChristmasLoftRoom = (function () {
       obstacles: staticObstacles.slice(),
       camPortrait: new THREE.Vector3(-1.2, 5.4, 9.8),
       camLandscape: new THREE.Vector3(-0.6, 4.6, 8.2),
-      target: new THREE.Vector3(0.35, 1.55, -0.55),
+      // v10.9.2：默认视角略微抬高，让阁楼后墙上的回忆相册完整出现在画面里
+      target: new THREE.Vector3(0.9, 3.9, -0.55),
       catScale: [catScale0, 1.25],
       spawns: [
         { x: -0.8, z: 1.8 }, { x: 0.4, z: 2.2 },

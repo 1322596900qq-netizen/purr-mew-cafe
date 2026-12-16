@@ -675,6 +675,14 @@ window.FarewellFlow = (function () {
     if (running) return false;
     welcomeEnterCb = typeof onEnterCb === 'function' ? onEnterCb : null;
     showTitleScreen(null);
+    // v10.9.2：脚本加载期间在静态首页上点过的按钮，这里补执行
+    const pending = Array.isArray(window.__fwBootPending) ? window.__fwBootPending.splice(0) : [];
+    if (pending.indexOf('album') >= 0 && typeof window.__openSnapAlbumModal === 'function') {
+      window.__openSnapAlbumModal();
+    } else if (pending.indexOf('enter') >= 0) {
+      const eb = rootEl && rootEl.querySelector('#fw-btn-enter');
+      if (eb) eb.click();
+    }
     return true;
   }
 
@@ -687,20 +695,89 @@ window.FarewellFlow = (function () {
     transitioning = false;
     root.className = 'fw-root fw-white-mode';
     root.setAttribute('data-step', 'epilogue_title');
+
+    // 分手完成后：若拍照相册有照片，提供「贴到墙上」选择（与墙上回忆相册独立）
+    const afterFarewell = !!(state && state.done);
+    const wallChoiceHtml = afterFarewell
+      ? ('<div class="fw-wall-choice" id="fw-wall-choice">' +
+           '<div class="fw-wall-choice-title">要把拍照相册里的照片贴到墙上吗？</div>' +
+           '<div class="fw-wall-choice-sub" id="fw-wall-choice-sub">分手后墙上是空白相框，可把小屋里拍的照片加进去</div>' +
+           '<div class="fw-wall-choice-actions">' +
+             '<button type="button" class="fw-album-btn" id="fw-btn-wall-skip">先不用</button>' +
+             '<button type="button" class="fw-enter-btn" id="fw-btn-wall-apply" style="min-width:150px;min-height:44px;padding:10px 18px;font-size:14px;letter-spacing:1px">贴到墙上</button>' +
+           '</div>' +
+         '</div>')
+      : '';
+
     root.innerHTML =
       '<div class="fw-epilogue-stage" id="fw-title-stage">' +
         '<div class="fw-title-paw" aria-hidden="true">🐾</div>' +
         '<h1 class="fw-title-name">呼噜喵语馆</h1>' +
         '<p class="fw-title-sub">温暖的小屋与猫咪，一直在这里等你</p>' +
-        '<button type="button" class="fw-enter-btn" id="fw-btn-enter">进入</button>' +
+        '<div class="fw-title-actions">' +
+          '<button type="button" class="fw-enter-btn" id="fw-btn-enter">进入</button>' +
+          '<button type="button" class="fw-album-btn" id="fw-btn-snap-album">📷 拍照相册</button>' +
+        '</div>' +
+        wallChoiceHtml +
       '</div>';
 
     const stage = root.querySelector('#fw-title-stage');
     const enterBtn = root.querySelector('#fw-btn-enter');
-    later(function () {
-      if (mySeq !== stepSeq) return;
-      if (stage) stage.classList.add('fw-epi-show');
-    }, 180);
+    const albumBtn = root.querySelector('#fw-btn-snap-album');
+    const wallChoice = root.querySelector('#fw-wall-choice');
+    const wallSkip = root.querySelector('#fw-btn-wall-skip');
+    const wallApply = root.querySelector('#fw-btn-wall-apply');
+    const wallSub = root.querySelector('#fw-wall-choice-sub');
+
+    // v10.9.2：首页直接显示，不再从透明慢慢淡入（原来 180ms 后开始、1.8s 淡入，看起来像闪一下再加载）
+    if (stage) stage.classList.add('fw-epi-show');
+    const bootEl = document.getElementById('fw-boot');
+    if (bootEl && bootEl.parentNode) bootEl.parentNode.removeChild(bootEl);
+
+    if (afterFarewell && wallChoice && window.SnapshotAlbum) {
+      window.SnapshotAlbum.count().then(function (n) {
+        if (mySeq !== stepSeq) return;
+        if (!n) {
+          wallChoice.style.display = 'none';
+        } else if (wallSub) {
+          wallSub.textContent = '拍照相册里有 ' + n + ' 张，可贴到墙上空白相框（与回忆相册独立）';
+        }
+      }).catch(function () {});
+    }
+
+    if (albumBtn) {
+      albumBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (typeof window.__openSnapAlbumModal === 'function') {
+          window.__openSnapAlbumModal();
+        }
+      });
+    }
+
+    if (wallSkip) {
+      wallSkip.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (wallChoice) wallChoice.style.display = 'none';
+      });
+    }
+    if (wallApply) {
+      wallApply.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const run = (typeof window.__applySnapshotsToWall === 'function')
+          ? window.__applySnapshotsToWall()
+          : (window.SnapshotAlbum ? window.SnapshotAlbum.applyToWallAlbum({ newestFirst: true }) : Promise.resolve({ added: 0 }));
+        Promise.resolve(run).then(function (res) {
+          if (wallSub) {
+            if (res && res.added > 0) wallSub.textContent = '已贴上 ' + res.added + ' 张～ 进入小屋后可在墙上看到';
+            else if (res && res.reason === 'empty') wallSub.textContent = '拍照相册还是空的';
+            else wallSub.textContent = '没有可贴的空相框，或尚未加载相册数据';
+          }
+          if (wallApply) { wallApply.disabled = true; wallApply.textContent = '已处理'; }
+        }).catch(function () {
+          if (wallSub) wallSub.textContent = '贴墙时出了点问题，进入后再试';
+        });
+      });
+    }
 
     if (enterBtn) {
       enterBtn.addEventListener('click', function (e) {
@@ -713,7 +790,6 @@ window.FarewellFlow = (function () {
     }
   }
 
-  // 点击【进入】后弹出佩戴耳机提示（后续用于解锁音频上下文：日常轻音乐、猫咪叫声、分手阶段配乐）
   function showHeadphoneTip(state) {
     clearTimers();
     const mySeq = ++stepSeq;

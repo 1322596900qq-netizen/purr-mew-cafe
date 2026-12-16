@@ -1171,3 +1171,58 @@
 .fw-hp-btn:active {
   transform: translateY(1.5px) scale(0.98);
 }
+
+
+/* v10.9.2 首页：拍照相册入口 + 分手后贴墙选择 */
+.fw-title-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(84vw, 280px);
+}
+.fw-album-btn {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  min-width: 196px;
+  min-height: 44px;
+  padding: 11px 28px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #6d4a38;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1.5px rgba(212, 160, 120, 0.55), 0 4px 14px rgba(120, 80, 50, 0.08);
+  cursor: pointer;
+  font-family: inherit;
+  touch-action: manipulation;
+}
+.fw-album-btn:active { transform: translateY(1px) scale(0.98); }
+.fw-wall-choice {
+  margin-top: 8px;
+  width: min(88vw, 320px);
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: rgba(255, 252, 247, 0.92);
+  box-shadow: 0 10px 28px rgba(80, 50, 30, 0.10);
+  text-align: center;
+}
+.fw-wall-choice-title {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: #46352d;
+  margin-bottom: 6px;
+}
+.fw-wall-choice-sub {
+  font-size: 12px;
+  color: #8a7368;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+.fw-wall-choice-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
