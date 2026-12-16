@@ -1,6 +1,6 @@
 /**
  * 樱花庭院场景（sakura · v10.9.x）
- * - 来源：建模 bot 牢大 split_v3（63 独立 GLB + scene_layout.json）
+ * - 来源：建模 bot 牢大 split_v4（63 独立 GLB + scene_layout.json；小屋加深至约 3:2）
  * - 网页端：cherry_tree / 花丛已用 gltf-transform 减面，保留 COLOR_0 顶点色
  * - 地基+铺装不可移动；其余实例可在「解耦改建」后进入装修网格拖拽
  */
@@ -185,9 +185,9 @@ window.SakuraRoom = (function () {
   }
 
   async function buildSakura(scene) {
-    const pack = window.PACK_SAKURA_COURTYARD_V3;
+    const pack = window.PACK_SAKURA_COURTYARD_V4;
     if (!pack || !pack.glb || !pack.layout) {
-      throw new Error('PACK_SAKURA_COURTYARD_V3 missing');
+      throw new Error('PACK_SAKURA_COURTYARD_V4 missing');
     }
     const layout = pack.layout;
     const group = new THREE.Group();
