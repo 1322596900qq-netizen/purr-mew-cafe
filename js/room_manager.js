@@ -168,7 +168,9 @@ window.RoomManager = (function () {
     { id: 'sooah',       label: '💜 Sooah 紫房', short: 'Sooah 紫房' },
     { id: 'ivan',        label: '🌌 08 紫夜卧',  short: '08紫夜卧' },
     { id: 'anuj',        label: '🍑 13 暖橘屋',  short: '13暖橘屋' },
-    { id: 'sakura',      label: '🌸 樱花庭院',   short: '樱花庭院' }
+    { id: 'sakura',      label: '🌸 樱花庭院',   short: '樱花庭院' },
+    { id: 'christmas',   label: '🎄 圣诞阁楼',   short: '圣诞阁楼' },
+    { id: 'xmas_duplex', label: '🎅 圣诞双层小屋', short: '双层小屋' }
   ];
 
   function createManager(scene, lights) {
@@ -224,6 +226,8 @@ window.RoomManager = (function () {
           built = await window.SakuraRoom.buildSakura(scene);
         } else if (roomId === 'christmas') {
           built = await window.ChristmasLoftRoom.buildChristmas(scene);
+        } else if (roomId === 'xmas_duplex') {
+          built = await window.XmasDuplexRoom.buildXmasDuplex(scene);
         } else if (roomId === 'ivan' || roomId === 'anuj') {
           built = await window.ExtraRooms.buildRoom(roomId, scene);
         } else {
