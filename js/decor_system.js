@@ -1357,7 +1357,13 @@ window.DecorSystem = (function () {
         itemsGroup.remove(it.group);
       }
       selectItem(null);
-      (list || DEFAULT_LAYOUT).forEach((d) => addItem(d.type, d.x, d.z, d.rotY, true, Boolean(d && d.exact)));
+      (list || DEFAULT_LAYOUT).forEach((d) => {
+        const rec = addItem(d.type, d.x, d.z, d.rotY, true, Boolean(d && d.exact));
+        if (rec && d && typeof d.y === 'number' && isFinite(d.y)) {
+          rec.group.position.y = d.y;
+          rec.group.updateMatrixWorld(true);
+        }
+      });
       syncObstacles();
     }
 

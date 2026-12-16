@@ -93,6 +93,7 @@ window.HPAPathfinder = (function () {
       rootGroup.updateMatrixWorld(true);
       rootGroup.traverse((obj) => {
         if (!obj.isMesh || !obj.visible) return;
+        if (obj.userData && obj.userData.hpaIgnore) return;
         const name = (obj.name || '').toLowerCase();
         // 忽略纯玻璃、水面、蒸汽、阴影贴片等非实体网格
         if (name.includes('glass') || name.includes('water') || name.includes('steam') ||

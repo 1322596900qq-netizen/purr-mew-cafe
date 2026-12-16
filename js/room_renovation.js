@@ -17,7 +17,8 @@ window.RoomRenovation = (function () {
     apt_kitchen: { floor: 0xd8d3c9, wall: 0xf4f5f7 },
     sooah:       { floor: 0xa67cb8, wall: 0xefe3f5 },
     ivan:        { floor: 0x52426e, wall: 0x6f5d8f },
-    anuj:        { floor: 0xd9a882, wall: 0xf0c9ab }
+    anuj:        { floor: 0xd9a882, wall: 0xf0c9ab },
+    sakura:      { floor: 0x7fae6a, wall: 0xd9c3a5 }
   };
 
   function buildFallbackShell(room) {
