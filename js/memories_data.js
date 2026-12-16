@@ -1,0 +1,36 @@
+/**
+ * v10.9.0 写死的「与小陈的回忆」相册数据（只读）
+ * ------------------------------------------------------------------
+ * - 每个房间一个数组，每一项是一张照片：
+ *     { src: 'memories/bruno/001.jpg', title: '标题', date: '2025.05.20', note: '背面留言' }
+ * - src 写相对路径（放在 memories/<房间id>/ 下），node build_standalone.js 打包时
+ *   会自动把这些图片转成 base64 内嵌进 index_standalone.html，手机单文件直接能看。
+ * - 每个相册面板一页放 10 张大照片，超过 10 张自动分页（上一页 / 下一页）。
+ * - 房间 id：bruno / at / gpt6 / apt_living / apt_kitchen / sooah / ivan / anuj
+ *   以后新增房间，只要在 rooms 里加一个同名 id 的数组即可。
+ * - 数组为空时，相册显示「回忆待放入」占位卡片。
+ * - 详细放照片流程见 memories/README_放照片说明.md
+ */
+window.MEMORIES_DATA = {
+  version: 1,
+  perPage: 10,
+
+  // 相册底部留言条（只读），按房间写；没写的房间用 defaultWallNote
+  defaultWallNote: { text: '这里的每一张，都是我们一起走过的日子。', author: '小陈' },
+  wallNotes: {
+    // bruno: { text: '……', author: '小陈' },
+  },
+
+  rooms: {
+    bruno: [
+      // { src: 'memories/bruno/001.jpg', title: '第一次见面', date: '2024.03.14', note: '那天……' },
+    ],
+    at: [],
+    gpt6: [],
+    apt_living: [],
+    apt_kitchen: [],
+    sooah: [],
+    ivan: [],
+    anuj: []
+  }
+};

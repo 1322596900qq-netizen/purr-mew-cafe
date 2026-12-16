@@ -7,18 +7,20 @@
 window.PhotoWallSystem = (function () {
   'use strict';
 
-  const TOTAL_PHOTOS = 24;
-  const ROWS = 4;
-  const COLS = 6;
+  // v10.9.0：每个面板 10 张大照片（2 排 × 5 列），超过 10 张分页
+  const TOTAL_PHOTOS = 10;
+  const PER_PAGE = 10;
+  const ROWS = 2;
+  const COLS = 5;
   const BOARD_W = 2.68;
   const BOARD_H = 1.98;
   const BOARD_D = 0.044;
-  const CARD_W = 0.365;
-  const CARD_H = 0.336;
-  const CARD_T = 0.009;
-  const STEP_X = 0.415;
-  const STEP_Y = 0.365;
-  const GRID_TOP_Y = 0.695;
+  const CARD_W = 0.48;
+  const CARD_H = 0.66;
+  const CARD_T = 0.010;
+  const STEP_X = 0.51;
+  const STEP_Y = 0.74;
+  const GRID_TOP_Y = 0.515;
   const NOTE_STRIP_W = 2.44;
   const NOTE_STRIP_H = 0.245;
   const NOTE_STRIP_Y = -0.775;
@@ -39,20 +41,22 @@ window.PhotoWallSystem = (function () {
     ctx.closePath();
   }
 
-  function renderFrontCanvas(photo, loadedImg) {
+  function renderFrontCanvas(photo, loadedImg, total) {
+    // v10.9.0：大照片竖版拍立得（每页 10 张）
     const c = document.createElement('canvas');
-    c.width = 320;
-    c.height = 310;
+    c.width = 384;
+    c.height = 528;
     const ctx = c.getContext('2d');
+    const totalN = total || TOTAL_PHOTOS;
 
     // 温暖拍立得纸边
     ctx.fillStyle = '#fcf9f3';
     ctx.fillRect(0, 0, c.width, c.height);
 
-    // 照片内框区域
-    const px = 14, py = 14, pw = c.width - 28, ph = c.height - 28;
+    // 照片内框区域（底部留出拍立得写字边）
+    const px = 16, py = 16, pw = c.width - 32, ph = c.height - 32 - 58;
     ctx.save();
-    drawRoundedRect(ctx, px, py, pw, ph, 4);
+    drawRoundedRect(ctx, px, py, pw, ph, 5);
     ctx.clip();
 
     if (loadedImg && loadedImg.width > 0) {
@@ -64,7 +68,7 @@ window.PhotoWallSystem = (function () {
       const dh = ih * scale;
       ctx.drawImage(loadedImg, px + (pw - dw) * 0.5, py + (ph - dh) * 0.5, dw, dh);
     } else {
-      // 高颜值温柔渐变占位插画
+      // 温柔渐变占位卡片
       const pal = (photo && photo.palette) || ['#f6d5c4', '#e8a88a', '#7c4d3a'];
       const grad = ctx.createLinearGradient(px, py, px + pw, py + ph);
       grad.addColorStop(0, pal[0]);
@@ -72,29 +76,47 @@ window.PhotoWallSystem = (function () {
       ctx.fillStyle = grad;
       ctx.fillRect(px, py, pw, ph);
 
-      // 柔和太阳/山丘/猫爪剪影装饰
-      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      // 柔光圆 + 山丘剪影
+      ctx.fillStyle = 'rgba(255,255,255,0.40)';
       ctx.beginPath();
-      ctx.arc(px + pw * 0.72, py + ph * 0.30, 34, 0, Math.PI * 2);
+      ctx.arc(px + pw * 0.72, py + ph * 0.24, 38, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       ctx.beginPath();
       ctx.moveTo(px, py + ph);
-      ctx.quadraticCurveTo(px + pw * 0.28, py + ph * 0.56, px + pw * 0.60, py + ph * 0.80);
-      ctx.quadraticCurveTo(px + pw * 0.82, py + ph * 0.62, px + pw, py + ph * 0.86);
+      ctx.quadraticCurveTo(px + pw * 0.28, py + ph * 0.62, px + pw * 0.60, py + ph * 0.84);
+      ctx.quadraticCurveTo(px + pw * 0.82, py + ph * 0.70, px + pw, py + ph * 0.88);
       ctx.lineTo(px + pw, py + ph);
       ctx.closePath();
       ctx.fill();
 
-      // 编号水印
-      const num = String((photo ? photo.index : 0) + 1).padStart(2, '0');
-      ctx.fillStyle = pal[2];
-      ctx.globalAlpha = 0.72;
-      ctx.font = 'bold 42px "PingFang SC", "Microsoft YaHei", sans-serif';
+      // 虚线内框 + 中心文字
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 3;
+      drawRoundedRect(ctx, px + 22, py + 22, pw - 44, ph - 44, 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('#' + num, px + pw * 0.5, py + ph * 0.48);
+      ctx.fillStyle = pal[2];
+      ctx.globalAlpha = 0.85;
+      if (photo && photo.placeholder) {
+        ctx.font = '46px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+        ctx.fillText('💌', px + pw * 0.5, py + ph * 0.42);
+        ctx.font = 'bold 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('回忆待放入', px + pw * 0.5, py + ph * 0.58);
+      } else if (photo && photo.blank) {
+        ctx.font = 'bold 64px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('＋', px + pw * 0.5, py + ph * 0.42);
+        ctx.font = 'bold 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('放入你的照片', px + pw * 0.5, py + ph * 0.58);
+      } else {
+        const num = String((photo ? photo.index : 0) + 1).padStart(2, '0');
+        ctx.font = 'bold 48px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('#' + num, px + pw * 0.5, py + ph * 0.5);
+      }
       ctx.globalAlpha = 1.0;
     }
     ctx.restore();
@@ -102,22 +124,22 @@ window.PhotoWallSystem = (function () {
     // 照片框极细内阴影边
     ctx.strokeStyle = 'rgba(60,40,25,0.12)';
     ctx.lineWidth = 2;
-    drawRoundedRect(ctx, px, py, pw, ph, 4);
+    drawRoundedRect(ctx, px, py, pw, ph, 5);
     ctx.stroke();
 
     // 底部拍立得手写标题与序号
     const idxNum = String((photo ? photo.index : 0) + 1).padStart(2, '0');
     const title = (photo && photo.title) || ('回忆 #' + idxNum);
     ctx.fillStyle = '#4a3a2e';
-    ctx.font = '600 18px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = '600 24px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title.slice(0, 12), 18, c.height - 26);
+    ctx.fillText(title.slice(0, 10), 20, c.height - 36);
 
     ctx.fillStyle = '#a08c7a';
-    ctx.font = '600 15px monospace';
+    ctx.font = '600 17px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(idxNum + '/24', c.width - 18, c.height - 26);
+    ctx.fillText(idxNum + '/' + totalN, c.width - 18, c.height - 36);
 
     return c;
   }
@@ -146,7 +168,7 @@ window.PhotoWallSystem = (function () {
     return lines.slice(0, maxLines);
   }
 
-  function renderBackCanvas(photo) {
+  function renderBackCanvas(photo, total) {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 496;
@@ -182,7 +204,7 @@ window.PhotoWallSystem = (function () {
     ctx.font = 'bold 20px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('#' + idxNum + '/24', c.width - 86, 56);
+    ctx.fillText('#' + idxNum + '/' + (total || TOTAL_PHOTOS), c.width - 86, 56);
     ctx.restore();
 
     ctx.fillStyle = '#9c836c';
@@ -204,7 +226,7 @@ window.PhotoWallSystem = (function () {
     }
 
     // 背面手写正文
-    const noteText = (photo && photo.note) || '这张照片背后还没有写字，点击「写背面字」写下当时的心情吧～';
+    const noteText = (photo && photo.note) || (photo && photo.memory ? '这一格还在等一张我们的照片。' : '这张照片背后还没有写字，点击「写背面字」写下当时的心情吧～');
     ctx.fillStyle = '#3b2c22';
     ctx.font = '500 24px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
@@ -255,7 +277,7 @@ window.PhotoWallSystem = (function () {
     ctx.fillText('墙面留言条', 113, 64);
 
     // 中间留言正文
-    const txt = (msg && msg.text) ? msg.text : '欢迎来到四猫暖光小屋，点这里写下你的专属留言条～';
+    const txt = (msg && msg.text) ? msg.text : '这是一面新的相册墙，点这里写下你想写的话～';
     const author = (msg && msg.author) ? (' — ' + msg.author) : '';
     const full = txt + author;
     ctx.fillStyle = '#4a3525';
@@ -282,7 +304,7 @@ window.PhotoWallSystem = (function () {
     ctx.fillStyle = '#8a5824';
     ctx.font = 'bold 24px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('点击留言 ▸', c.width - 112, 64);
+    ctx.fillText((msg && msg.readOnly) ? '只读回忆' : '点击留言 ▸', c.width - 112, 64);
 
     return c;
   }
@@ -378,7 +400,10 @@ window.PhotoWallSystem = (function () {
     const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
     const bodyGeo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_T);
     const clipGeo = new THREE.BoxGeometry(0.032, 0.044, 0.018);
-    const photos = window.PhotoAlbumData ? window.PhotoAlbumData.getPhotosSync() : [];
+    const PAD = window.PhotoAlbumData;
+    const albumTotal = () => (PAD && PAD.getTotal ? PAD.getTotal() : PER_PAGE);
+    const pageCount = () => Math.max(1, Math.ceil(albumTotal() / PER_PAGE));
+    let page = 0;
     const cards = [];
     const cardHitMeshes = [];
 
@@ -390,7 +415,7 @@ window.PhotoWallSystem = (function () {
 
       for (let col = 0; col < colsInRow && idx < TOTAL_PHOTOS; col++, idx++) {
         const cx = rowStartX + col * STEP_X;
-        const photo = photos[idx] || { index: idx, title: '回忆 #' + String(idx + 1).padStart(2, '0'), note: '' };
+        const photo = (PAD && PAD.getPhoto(idx)) || { index: idx, title: '回忆 #' + String(idx + 1).padStart(2, '0'), note: '' };
         const restTilt = (((idx * 7) % 5) - 2) * 0.012;
 
         const pivot = new THREE.Group();
@@ -402,7 +427,7 @@ window.PhotoWallSystem = (function () {
         clip.position.set(cx, cy + CARD_H * 0.48, BOARD_D + 0.018);
         group.add(clip);
 
-        const frontTex = makeCanvasTexture(renderFrontCanvas(photo, null));
+        const frontTex = makeCanvasTexture(renderFrontCanvas(photo, null, albumTotal()));
         const frontMat = new THREE.MeshStandardMaterial({
           map: frontTex,
           roughness: 0.62,
@@ -493,8 +518,8 @@ window.PhotoWallSystem = (function () {
 
     function ensureBackTexture(cardRec) {
       if (!cardRec || cardRec.backRendered) return;
-      const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(cardRec.index) : null;
-      const tex = makeCanvasTexture(renderBackCanvas(photo));
+      const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(page * PER_PAGE + cardRec.index) : null;
+      const tex = makeCanvasTexture(renderBackCanvas(photo, albumTotal()));
       if (cardRec.backMat.map) cardRec.backMat.map.dispose();
       cardRec.backMat.map = tex;
       cardRec.backMat.color.setHex(0xffffff);
@@ -502,15 +527,19 @@ window.PhotoWallSystem = (function () {
       cardRec.backRendered = true;
     }
 
+    // photoIndex 为相册全局序号（page * 10 + slot）；不在当前页则忽略
     function refreshCard(photoIndex) {
-      const cardRec = cards[photoIndex];
+      const slot = photoIndex - page * PER_PAGE;
+      const cardRec = cards[slot];
       if (!cardRec) return;
       const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(photoIndex) : null;
       if (!photo) return;
+      const totalN = albumTotal();
+      const token = (cardRec.loadToken = (cardRec.loadToken || 0) + 1);
 
       // 更新背面（若已渲染或正处于背面则立即刷新）
       if (cardRec.backRendered || cardRec.flipTarget > 0.5) {
-        const bTex = makeCanvasTexture(renderBackCanvas(photo));
+        const bTex = makeCanvasTexture(renderBackCanvas(photo, totalN));
         if (cardRec.backMat.map) cardRec.backMat.map.dispose();
         cardRec.backMat.map = bTex;
         cardRec.backMat.color.setHex(0xffffff);
@@ -523,20 +552,22 @@ window.PhotoWallSystem = (function () {
         const img = new Image();
         if (/^https?:/i.test(photo.src)) img.crossOrigin = 'anonymous';
         img.onload = function () {
-          const fTex = makeCanvasTexture(renderFrontCanvas(photo, img));
+          if (token !== cardRec.loadToken) return;
+          const fTex = makeCanvasTexture(renderFrontCanvas(photo, img, totalN));
           if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
           cardRec.frontMat.map = fTex;
           cardRec.frontMat.needsUpdate = true;
         };
         img.onerror = function () {
-          const fTex = makeCanvasTexture(renderFrontCanvas(photo, null));
+          if (token !== cardRec.loadToken) return;
+          const fTex = makeCanvasTexture(renderFrontCanvas(photo, null, totalN));
           if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
           cardRec.frontMat.map = fTex;
           cardRec.frontMat.needsUpdate = true;
         };
         img.src = photo.src;
       } else {
-        const fTex = makeCanvasTexture(renderFrontCanvas(photo, null));
+        const fTex = makeCanvasTexture(renderFrontCanvas(photo, null, totalN));
         if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
         cardRec.frontMat.map = fTex;
         cardRec.frontMat.needsUpdate = true;
@@ -544,8 +575,27 @@ window.PhotoWallSystem = (function () {
     }
 
     function refreshAll() {
-      for (let i = 0; i < cards.length; i++) refreshCard(i);
+      if (page > pageCount() - 1) page = pageCount() - 1;
+      if (page < 0) page = 0;
+      for (let i = 0; i < cards.length; i++) {
+        if (!cards[i].flipTarget) cards[i].backRendered = false;
+        refreshCard(page * PER_PAGE + i);
+      }
       refreshWallNote();
+    }
+
+    function setPage(p) {
+      const n = pageCount();
+      const next = ((p % n) + n) % n;
+      page = next;
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].flipTarget = 0;
+        cards[i].flipAngle = 0;
+        cards[i].isFocused = false;
+        cards[i].backRendered = false;
+      }
+      refreshAll();
+      return page;
     }
 
     function setCardFlipped(photoIndex, flipped) {
@@ -662,6 +712,11 @@ window.PhotoWallSystem = (function () {
       resetAllFlips,
       refreshCard,
       refreshAll,
+      setPage,
+      getPage: function () { return page; },
+      getPageCount: pageCount,
+      getTotal: albumTotal,
+      PER_PAGE,
       getWallCameraView,
       getCardCameraView,
       update,
@@ -698,6 +753,7 @@ window.PhotoWallSystem = (function () {
 
   return {
     TOTAL_PHOTOS,
+    PER_PAGE,
     BOARD_W,
     BOARD_H,
     createPhotoWallMesh,

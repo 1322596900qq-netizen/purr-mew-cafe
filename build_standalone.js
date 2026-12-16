@@ -22,5 +22,30 @@ html = html.replace(/<script\s+src="([^"]+)"><\/script>/g, (m, src) => {
   return `<script>\n${js}\n</script>`;
 });
 
+// 3. v10.9.0：把回忆照片（memories/...）与资源图片（assets/...）内嵌为 base64 dataURL
+//    匹配 JS/CSS/HTML 里以引号或括号包裹的相对路径，如 'memories/bruno/001.jpg'、"assets/farewell_suitcase.webp"
+const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+let embedCount = 0, embedBytes = 0;
+const missing = [];
+const embedCache = new Map();
+html = html.replace(/(["'(])((?:memories|assets)\/[^"'()\n\\]+?\.(?:jpe?g|png|webp))(["')])/gi, (m, q1, rel, q2, offset, whole) => {
+  // 注释里的示例路径（// ... 或 * ...）不处理
+  const lineStart = whole.lastIndexOf('\n', offset) + 1;
+  const before = whole.slice(lineStart, offset);
+  if (/^\s*(\/\/|\*)/.test(before) || before.includes('// ')) return m;
+  const abs = path.join(dir, rel);
+  if (!fs.existsSync(abs)) { missing.push(rel); return m; }
+  if (!embedCache.has(rel)) {
+    const buf = fs.readFileSync(abs);
+    const mime = MIME[path.extname(rel).toLowerCase()] || 'application/octet-stream';
+    embedCache.set(rel, 'data:' + mime + ';base64,' + buf.toString('base64'));
+    embedCount++;
+    embedBytes += buf.length;
+  }
+  return q1 + embedCache.get(rel) + q2;
+});
+if (embedCount) console.log('Embedded ' + embedCount + ' images (' + (embedBytes / 1024 / 1024).toFixed(2) + ' MB raw)');
+if (missing.length) console.warn('⚠️ 找不到以下图片（未内嵌，请检查文件名/路径）：\n  ' + Array.from(new Set(missing)).join('\n  '));
+
 fs.writeFileSync(path.join(dir, 'index_standalone.html'), html, 'utf8');
 console.log(`Built index_standalone.html (${(Buffer.byteLength(html, 'utf8') / 1024 / 1024).toFixed(2)} MB)`);

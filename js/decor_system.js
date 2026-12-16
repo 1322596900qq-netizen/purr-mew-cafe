@@ -24,7 +24,7 @@ window.DecorSystem = (function () {
     { id: 'plant_fiddle', name: '复古盆绿植', icon: '🪴', cat: 'light', colType: 'circle', r: 0.32 },
     { id: 'pastel_desk',  name: '紫粉电脑桌', icon: '💻', cat: 'furn',  colType: 'box',    hx: 0.66, hz: 0.36 },
     { id: 'neon_cat_lamp',name: '猫耳紫氛灯', icon: '💜', cat: 'light', colType: 'circle', r: 0.26 },
-    { id: 'photo_wall',   name: '24图相册墙', icon: '🖼️', cat: 'furn',  colType: 'box',    hx: 1.35, hz: 0.08, wallMounted: true }
+    { id: 'photo_wall',   name: '回忆相册墙', icon: '🖼️', cat: 'furn',  colType: 'box',    hx: 1.35, hz: 0.08, wallMounted: true }
   ];
 
   const DEFAULT_LAYOUT = [

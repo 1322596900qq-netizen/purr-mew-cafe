@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>四猫多场景互动小屋 v10.7.0 · 8场景性格养成版</title>
+  <title>四猫多场景互动小屋 v10.9.0 · 8场景性格养成版</title>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/farewell.css">
 </head>
 <body>
   <div id="loading-overlay">
-    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v10.7.0</div>
+    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v10.9.0</div>
     <div id="load-sub" class="load-sub">正在离线解压 8 大 3D 治愈空间...</div>
     <div class="load-progress-wrap">
       <div class="load-progress-track">
@@ -91,7 +92,7 @@
     </div>
   </div>
 
-  <!-- 猫咪性格档案面板（v10.7.0 默认单猫，底部按钮展开全部四猫） -->
+  <!-- 猫咪性格档案面板（v10.9.0 默认单猫，底部按钮展开全部四猫） -->
   <div class="personality-panel hidden" id="personality-panel">
     <div class="pp-header">
       <span class="pp-title" id="pp-title">🐾 猫咪档案</span>
@@ -177,16 +178,22 @@
   <div id="photo-wall-hud" class="photo-wall-hud hidden">
     <div class="pw-top-bar">
       <div class="pw-title-wrap">
-        <span class="pw-title" id="pw-title">🖼️ 墙壁相册集（4×6 · 24张）</span>
-        <span class="pw-sub" id="pw-sub">轻点照片看背面留言 · 点底部留言条可写留言</span>
+        <span class="pw-title" id="pw-title">🖼️ 回忆相册（每页 10 张）</span>
+        <span class="pw-sub" id="pw-sub">轻点照片放大，再点一下看背面留言</span>
       </div>
       <button id="btn-pw-exit" class="pw-exit-btn">✕ 返回房间</button>
     </div>
     <div class="pw-bottom-bar" id="pw-bar-wall">
-      <button id="btn-pw-import-all" class="pw-btn primary">📤 导入照片(最多24张)</button>
+      <div class="pw-pager" id="pw-pager" style="flex-basis:100%">
+        <button id="btn-pw-page-prev" class="pw-btn">‹ 上一页</button>
+        <span class="pw-page-label" id="pw-page-label">1 / 1</span>
+        <button id="btn-pw-page-next" class="pw-btn">下一页 ›</button>
+      </div>
+      <button id="btn-pw-import-all" class="pw-btn primary">📤 导入照片</button>
       <button id="btn-pw-wall-note" class="pw-btn">✍️ 写留言条</button>
       <button id="btn-pw-focus-first" class="pw-btn">🔍 逐张浏览</button>
       <button id="btn-pw-reset-flips" class="pw-btn">🔄 全部翻正面</button>
+      <button id="btn-farewell" class="pw-farewell-btn hidden" style="flex-basis:100%">只想要猫咖？不想要与小陈的回忆？</button>
     </div>
     <div class="pw-bottom-bar hidden" id="pw-bar-card">
       <button id="btn-pw-prev" class="pw-btn">‹ 上张</button>
@@ -221,9 +228,9 @@
   <input id="photo-wall-file-input" type="file" accept="image/*" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;" />
 
 
-  <!-- 互动模式底栏（v10.7.0 精简为 3 个人类可控动作按钮） -->
+  <!-- 互动模式底栏（v10.9.0 精简为 3 个人类可控动作按钮） -->
   <div class="bottom-dock" id="play-dock">
-    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.7.0...</div>
+    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.9.0...</div>
     <div class="action-bar">
       <button class="action-btn" data-action="pour_food">🥣 倒猫粮</button>
       <button class="action-btn" data-action="scoop">🧹 铲屎</button>
@@ -298,6 +305,8 @@
   <script src="js/original_glb_splitter.js"></script>
   <script src="js/furniture_decoupler.js"></script>
   <script src="js/room_renovation.js"></script>
+  <script src="js/memories_data.js"></script>
+  <script src="js/farewell_flow.js"></script>
   <script src="js/photo_album_data.js"></script>
   <script src="js/photo_wall_system.js"></script>
   <script src="js/decor_system.js"></script>

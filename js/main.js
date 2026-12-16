@@ -247,7 +247,11 @@
     skin: window.COCO_SKIN_DATA || null,
     startPos: { x:  1.2, z:  1.2 }, startYaw: 0.25
   });
-  const mashu = window.RiggedCatController.createRiggedCat(scene, {
+  // v10.9.0：告别流程选择「好的，分开吧...」或分支 B 后，麻薯被小陈带走 —— 永久不再创建
+  const FAREWELL_STATE = (window.PhotoAlbumData && window.PhotoAlbumData.getFarewellState)
+    ? window.PhotoAlbumData.getFarewellState() : { done: false, deleteMochi: false };
+  const MOCHI_GONE = !!(FAREWELL_STATE.done && FAREWELL_STATE.deleteMochi);
+  const mashu = MOCHI_GONE ? null : window.RiggedCatController.createRiggedCat(scene, {
     key: 'mashu', name: '麻薯', bowlLabel: '麻薯', scale: 0.95,
     initCraving: getCatProf('mashu').initCraving, cravingRate: getCatProf('mashu').cravingRate,
     initToilet: getCatProf('mashu').initToilet, toiletRate: getCatProf('mashu').toiletRate,
@@ -257,12 +261,20 @@
     startPos: { x: -0.5, z:  1.4 }, startYaw: 0.45
   });
 
-  const cats = [qiqi, naiyou, coco, mashu];
-  const catByKey = { qiqi, naiyou, coco, mashu };
+  const cats = mashu ? [qiqi, naiyou, coco, mashu] : [qiqi, naiyou, coco];
+  const catByKey = mashu ? { qiqi, naiyou, coco, mashu } : { qiqi, naiyou, coco };
+  if (!mashu) {
+    const mashuTab = document.querySelector('.cat-tab[data-cat="mashu"]');
+    if (mashuTab && mashuTab.parentNode) mashuTab.parentNode.removeChild(mashuTab);
+    const allTab = document.querySelector('.cat-tab[data-cat="all"]');
+    if (allTab) allTab.textContent = '🐾 三猫';
+    const moodLabelEl0 = document.getElementById('mood-label');
+    if (moodLabelEl0) moodLabelEl0.textContent = '七七';
+  }
   let colliderDebug = null;
 
   let selectedTarget = 'all';
-  let hudCat = mashu;
+  let hudCat = mashu || qiqi;
   let camGlide = null;
   let isCloseup = false;
   let isDecorMode = false;
@@ -307,7 +319,7 @@
   controls.addEventListener('start', function () { camGlide = null; });
 
   function getActiveCats() { return catByKey[selectedTarget] ? [catByKey[selectedTarget]] : cats; }
-  function getTargetLabel() { return catByKey[selectedTarget] ? catByKey[selectedTarget].name : '七七、奶油、coco 和麻薯'; }
+  function getTargetLabel() { return catByKey[selectedTarget] ? catByKey[selectedTarget].name : (mashu ? '七七、奶油、coco 和麻薯' : '七七、奶油和 coco'); }
 
   function getOpenCornerDir() {
     const v = DEFAULT_CAM.clone().sub(DEFAULT_TGT);
@@ -601,6 +613,10 @@
       window.__V95_READY = true;
       window.__V96_READY = true;
       window.__ACTIVE_ROOM = room.id;
+      // v10.9.0：回忆相册按房间分组，切房间后刷新墙上照片
+      if (window.PhotoWallSystem && window.PhotoWallSystem.refreshAllInstances) {
+        try { window.PhotoWallSystem.refreshAllInstances(); } catch (e) {}
+      }
     } catch (err) {
       isRoomBusy = false;
       console.error('Switch room failed:', err);
@@ -932,23 +948,77 @@
   let pwEntryTap = null;
   let pwImportStartIdx = 0;
 
+  // v10.9.0：相册分页（每页 10 张）+ 回忆模式只读 + 告别入口
+  const btnPwPagePrev   = document.getElementById('btn-pw-page-prev');
+  const btnPwPageNext   = document.getElementById('btn-pw-page-next');
+  const pwPagerEl       = document.getElementById('pw-pager');
+  const pwPageLabelEl   = document.getElementById('pw-page-label');
+  const btnFarewell     = document.getElementById('btn-farewell');
+  function isAlbumReadOnly() {
+    return !!(window.PhotoAlbumData && window.PhotoAlbumData.isMemoryMode && window.PhotoAlbumData.isMemoryMode());
+  }
+  function pwPerPage() { return (activePhotoWallCtrl && activePhotoWallCtrl.PER_PAGE) || 10; }
+  function pwCurPage() { return (activePhotoWallCtrl && activePhotoWallCtrl.getPage) ? activePhotoWallCtrl.getPage() : 0; }
+  function pwAlbumTotal() { return (activePhotoWallCtrl && activePhotoWallCtrl.getTotal) ? activePhotoWallCtrl.getTotal() : 10; }
+  // 当前聚焦卡片在整本相册中的全局序号
+  function pwGlobalIdx(slot) { return pwCurPage() * pwPerPage() + slot; }
+
   function syncPhotoWallHud() {
     if (!isPhotoWallMode || !activePhotoWallCtrl) return;
+    const readOnly = isAlbumReadOnly();
+    const total = pwAlbumTotal();
+    [btnPwImportAll, btnPwWallNote, btnPwEditNote, btnPwReplaceOne].forEach((b) => { if (b) b.classList.toggle('hidden', readOnly); });
+    if (btnFarewell) btnFarewell.classList.toggle('hidden', !readOnly || !window.FarewellFlow || window.FarewellFlow.isDone());
+    const pages = activePhotoWallCtrl.getPageCount ? activePhotoWallCtrl.getPageCount() : 1;
+    if (pwPageLabelEl) pwPageLabelEl.textContent = (pwCurPage() + 1) + ' / ' + pages + ' 页';
+    if (btnPwPagePrev) btnPwPagePrev.disabled = pages <= 1;
+    if (btnPwPageNext) btnPwPageNext.disabled = pages <= 1;
     if (focusedPhotoIdx >= 0) {
-      const p = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(focusedPhotoIdx) : null;
-      const num = String(focusedPhotoIdx + 1).padStart(2, '0');
+      const gi = pwGlobalIdx(focusedPhotoIdx);
+      const p = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(gi) : null;
+      const num = String(gi + 1).padStart(2, '0');
       const flipped = activePhotoWallCtrl.isCardFlipped(focusedPhotoIdx);
-      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/24 · ' + ((p && p.title) || ('回忆 #' + num));
-      if (pwSubEl) pwSubEl.textContent = flipped ? '当前：背面手写寄语（轻点照片可翻回正面）' : '当前：正面照片（轻点照片可翻转看背面字）';
+      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/' + total + ' · ' + ((p && p.title) || ('回忆 #' + num));
+      if (pwSubEl) pwSubEl.textContent = flipped ? '当前：背面留言（轻点照片可翻回正面）' : '当前：正面照片（轻点照片可翻转看背面）';
       if (btnPwFlip) btnPwFlip.textContent = flipped ? '🔄 翻回正面' : '🔄 翻转看背面';
       if (pwBarWall) pwBarWall.classList.add('hidden');
       if (pwBarCard) pwBarCard.classList.remove('hidden');
     } else {
-      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 墙壁相册集（4×6 · 共 24 张）';
-      if (pwSubEl) pwSubEl.textContent = '轻点照片放大翻转看背面留言 · 点击底部留言条可直接留言';
+      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 我们的回忆（共 ' + total + ' 格 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
+      if (pwSubEl) pwSubEl.textContent = readOnly ? '轻点照片放大，再点一下看背面留言' : '轻点照片放大翻转 · 可导入照片、写背面字和留言条';
       if (pwBarWall) pwBarWall.classList.remove('hidden');
       if (pwBarCard) pwBarCard.classList.add('hidden');
     }
+  }
+
+  function setPhotoWallPage(p) {
+    if (!activePhotoWallCtrl || !activePhotoWallCtrl.setPage) return;
+    activePhotoWallCtrl.setPage(p);
+    focusedPhotoIdx = -1;
+    syncPhotoWallHud();
+  }
+  if (btnPwPagePrev) btnPwPagePrev.addEventListener('click', function () { setPhotoWallPage(pwCurPage() - 1); });
+  if (btnPwPageNext) btnPwPageNext.addEventListener('click', function () { setPhotoWallPage(pwCurPage() + 1); });
+  if (btnFarewell) btnFarewell.addEventListener('click', function () {
+    if (window.FarewellFlow) window.FarewellFlow.start();
+  });
+
+  // 告别流程：昏暗场景（压暗灯光，配合 CSS 暗角遮罩）
+  const _fwBaseLight = {};
+  function dimSceneLights(k) {
+    ['hemi', 'sun', 'purple'].forEach((key) => {
+      const L = lights[key];
+      if (!L) return;
+      if (typeof _fwBaseLight[key] !== 'number') _fwBaseLight[key] = L.intensity;
+      L.intensity = _fwBaseLight[key] * k;
+      if (k >= 0.999) delete _fwBaseLight[key];
+    });
+  }
+  if (window.FarewellFlow) {
+    window.FarewellFlow.init({
+      dimScene: dimSceneLights,
+      onStart: function () { if (pwModal) pwModal.classList.add('hidden'); }
+    });
   }
 
   function enterPhotoWallMode(ctrl) {
@@ -983,8 +1053,16 @@
 
   function focusPhotoCard(idx, shouldFlip) {
     if (!isPhotoWallMode || !activePhotoWallCtrl) return;
-    const total = window.PhotoAlbumData ? window.PhotoAlbumData.TOTAL_PHOTOS : 24;
-    const safeIdx = ((idx % total) + total) % total;
+    // idx 为当前页内的卡片序号（0~9）；越界时自动翻到上一页 / 下一页
+    const per = pwPerPage();
+    if (idx < 0 || idx >= per) {
+      const total = pwAlbumTotal();
+      const gi = ((pwGlobalIdx(idx) % total) + total) % total;
+      const targetPage = Math.floor(gi / per);
+      if (targetPage !== pwCurPage() && activePhotoWallCtrl.setPage) activePhotoWallCtrl.setPage(targetPage);
+      idx = gi - targetPage * per;
+    }
+    const safeIdx = Math.max(0, Math.min(per - 1, idx));
     focusedPhotoIdx = safeIdx;
     activePhotoWallCtrl.setFocusedCard(safeIdx);
     if (shouldFlip === true) {
@@ -1025,7 +1103,8 @@
   }
 
   function openPhotoNoteModal(idx) {
-    if (!pwModal || !window.PhotoAlbumData) return;
+    if (!pwModal || !window.PhotoAlbumData || isAlbumReadOnly()) return;
+    idx = pwGlobalIdx(idx);
     pwModalMode = 'card';
     setModalLabels(false);
     const p = window.PhotoAlbumData.getPhoto(idx);
@@ -1040,6 +1119,10 @@
 
   function openWallNoteModal() {
     if (!pwModal || !window.PhotoAlbumData) return;
+    if (isAlbumReadOnly()) {
+      if (pwSubEl) pwSubEl.textContent = '💌 这是小陈留在相册上的话';
+      return;
+    }
     pwModalMode = 'wall';
     setModalLabels(true);
     const msg = window.PhotoAlbumData.getWallMessage ? window.PhotoAlbumData.getWallMessage() : { text: '', author: '' };
@@ -1058,10 +1141,10 @@
     if (activePhotoWallCtrl) { activePhotoWallCtrl.resetAllFlips(); syncPhotoWallHud(); }
   });
   if (btnPwPrev) btnPwPrev.addEventListener('click', function () {
-    focusPhotoCard((focusedPhotoIdx <= 0 ? 23 : focusedPhotoIdx - 1), false);
+    focusPhotoCard(focusedPhotoIdx - 1, false);
   });
   if (btnPwNext) btnPwNext.addEventListener('click', function () {
-    focusPhotoCard((focusedPhotoIdx + 1) % 24, false);
+    focusPhotoCard(focusedPhotoIdx + 1, false);
   });
   if (btnPwFlip) btnPwFlip.addEventListener('click', function () {
     if (activePhotoWallCtrl && focusedPhotoIdx >= 0) {
@@ -1074,7 +1157,8 @@
   });
   let pwReplaceSingle = false;
   if (btnPwImportAll) btnPwImportAll.addEventListener('click', function () {
-    pwImportStartIdx = 0;
+    if (isAlbumReadOnly()) return;
+    pwImportStartIdx = pwCurPage() * pwPerPage();
     pwReplaceSingle = false;
     if (pwFileInput) {
       pwFileInput.accept = 'image/*';
@@ -1084,7 +1168,8 @@
     }
   });
   if (btnPwReplaceOne) btnPwReplaceOne.addEventListener('click', function () {
-    pwImportStartIdx = Math.max(0, focusedPhotoIdx);
+    if (isAlbumReadOnly()) return;
+    pwImportStartIdx = pwGlobalIdx(Math.max(0, focusedPhotoIdx));
     pwReplaceSingle = true;
     if (pwFileInput) {
       pwFileInput.accept = 'image/*';
@@ -1096,7 +1181,7 @@
   if (pwFileInput) pwFileInput.addEventListener('change', async function () {
     const pickedFiles = Array.from(pwFileInput.files || []);
     try { pwFileInput.value = ''; } catch (e) {}
-    if (!pickedFiles.length || !window.PhotoAlbumData) return;
+    if (!pickedFiles.length || !window.PhotoAlbumData || isAlbumReadOnly()) return;
     if (pwSubEl) pwSubEl.textContent = '⏳ 正在处理手机相册图片（共 ' + pickedFiles.length + ' 张）...';
     const imported = await window.PhotoAlbumData.importFiles(pickedFiles, pwImportStartIdx, function (idx, _photo, done, total) {
       if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(idx);
@@ -1128,13 +1213,14 @@
       if (pwSubEl) pwSubEl.textContent = '✅ 墙面留言条已更新！';
       return;
     }
-    if (focusedPhotoIdx < 0) return;
-    await window.PhotoAlbumData.savePhoto(focusedPhotoIdx, {
-      title: (pwInputTitle && pwInputTitle.value.trim()) || ('回忆 #' + String(focusedPhotoIdx + 1).padStart(2, '0')),
+    if (focusedPhotoIdx < 0 || isAlbumReadOnly()) return;
+    const saveIdx = pwGlobalIdx(focusedPhotoIdx);
+    await window.PhotoAlbumData.savePhoto(saveIdx, {
+      title: (pwInputTitle && pwInputTitle.value.trim()) || ('照片 #' + String(saveIdx + 1).padStart(2, '0')),
       date: (pwInputDate && pwInputDate.value.trim()) || '',
       note: (pwInputNote && pwInputNote.value) || ''
     });
-    if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(focusedPhotoIdx);
+    if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(saveIdx);
     if (activePhotoWallCtrl) activePhotoWallCtrl.setCardFlipped(focusedPhotoIdx, true);
     pwModal.classList.add('hidden');
     syncPhotoWallHud();
@@ -3632,11 +3718,11 @@
     const displayCats = isPersonalityShowAll ? cats : (focusCat ? [focusCat] : cats);
     if (ppTitleEl) {
       ppTitleEl.textContent = isPersonalityShowAll
-        ? '🐾 四猫性格档案'
+        ? (mashu ? '🐾 四猫性格档案' : '🐾 三猫性格档案')
         : ('🐾 猫咪档案 · ' + (focusCat ? focusCat.name : ''));
     }
     if (btnPpExpandAll) {
-      btnPpExpandAll.textContent = isPersonalityShowAll ? '收起只看当前 ▲' : '展开全部四猫 ▼';
+      btnPpExpandAll.textContent = isPersonalityShowAll ? '收起只看当前 ▲' : (mashu ? '展开全部四猫 ▼' : '展开全部三猫 ▼');
     }
     const parts = [isPersonalityShowAll ? 'ALL' : 'ONE'];
     for (let i = 0; i < displayCats.length; i++) {
@@ -4388,6 +4474,22 @@
 
   window._behaviorDebug = {
     cats: function () { return cats; },
+    // v10.9.0 隐藏调试：恢复到告别前（不在 UI 暴露）
+    resetMemories: function (noReload) { return window.FarewellFlow ? window.FarewellFlow.debugReset(!!noReload) : false; },
+    farewellState: function () { return window.FarewellFlow ? window.FarewellFlow.getState() : null; },
+    catKeys: function () { return cats.map((c) => c.key || c.name); },
+    albumState: function () {
+      const pw = decor && decor.findPhotoWall ? decor.findPhotoWall() : null;
+      const ctrl = pw && pw.photoWallCtrl;
+      return {
+        memoryMode: isAlbumReadOnly(),
+        page: ctrl && ctrl.getPage ? ctrl.getPage() : null,
+        pages: ctrl && ctrl.getPageCount ? ctrl.getPageCount() : null,
+        cards: ctrl ? ctrl.cards.length : 0,
+        total: ctrl && ctrl.getTotal ? ctrl.getTotal() : null,
+        firstPhoto: window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(0) : null
+      };
+    },
     room: function () { return room; },
     decor: function () { return decor; },
     camera: function () { return camera; },

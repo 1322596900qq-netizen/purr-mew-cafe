@@ -1,12 +1,18 @@
 /**
- * 24 张（4×6）挂墙相册数据与墙面留言条与离线持久化存储（IndexedDB + 内存兜底）
+ * v10.9.0 相册数据层：两种模式
+ *   1) 回忆模式（默认）：只读展示 js/memories_data.js 里写死的「与小陈的回忆」，按房间分组，每页 10 张
+ *   2) 普通模式（告别流程完成后）：空白相框，可自己导入照片 / 写背面字 / 写留言条（IndexedDB 持久化）
+ * 旧注释：24 张（4×6）挂墙相册数据与墙面留言条与离线持久化存储（IndexedDB + 内存兜底）
  * - 支持直接将 47 张图片放入 DEFAULT_PHOTOS（填写本地相对路径如 "photos/01.jpg" 或 dataURL）
  * - 也支持在 App 内一键批量导入 1~24 张手机/电脑图片，以及在线编辑每张照片背面的手写文字
  */
 window.PhotoAlbumData = (function () {
   'use strict';
 
-  const TOTAL_PHOTOS = 24;
+  // v10.9.0：普通模式 3 页 × 每页 10 张大照片
+  const PER_PAGE = 10;
+  const TOTAL_PHOTOS = 30;
+  const FAREWELL_KEY = 'purr_mew_farewell_v1';
   const DB_NAME = 'cat_house_photo_album_v1';
   const STORE_NAME = 'photos';
 
@@ -37,9 +43,10 @@ window.PhotoAlbumData = (function () {
       index: i,
       // 如需随代码打包固定图片，可在此填入相对路径（如 'photos/01.jpg'）或 data:image/jpeg;base64,...
       src: '',
-      title: '回忆 #' + num,
-      date: '2026.' + String((i % 12) + 1).padStart(2, '0') + '.' + String(((i * 3) % 28) + 1).padStart(2, '0'),
-      note: SAMPLE_NOTES[i % SAMPLE_NOTES.length] + '\n（点击右下角「写背面字」可随时修改这段话）',
+      title: '空白相框 #' + num,
+      date: '',
+      note: '',
+      blank: true,
       palette: PALETTES[i % PALETTES.length]
     });
   }
@@ -103,6 +110,7 @@ window.PhotoAlbumData = (function () {
   }
 
   async function savePhoto(index, patch) {
+    if (isMemoryMode()) return null; // 回忆模式只读
     if (index < 0 || index >= TOTAL_PHOTOS) return null;
     Object.assign(statePhotos[index], patch, { index });
     const db = await openDB();
@@ -232,6 +240,7 @@ window.PhotoAlbumData = (function () {
   }
 
   async function importFiles(fileList, startIndex, onEach) {
+    if (isMemoryMode()) return 0; // 回忆模式只读
     const files = Array.from(fileList || []).filter(isLikelyImageFile);
     if (!files.length) return 0;
     let count = 0;
@@ -241,8 +250,8 @@ window.PhotoAlbumData = (function () {
       try {
         const dataUrl = await compressImageFile(files[i], 640, 0.84);
         const cleanName = (files[i].name || '').replace(/\.[^.]+$/, '').slice(0, 18);
-        const patch = { src: dataUrl };
-        if (cleanName && statePhotos[targetIdx].title.startsWith('回忆 #')) {
+        const patch = { src: dataUrl, blank: false };
+        if (cleanName && /^(回忆|空白相框) #/.test(statePhotos[targetIdx].title || '')) {
           patch.title = cleanName;
         }
         await savePhoto(targetIdx, patch);
@@ -255,21 +264,130 @@ window.PhotoAlbumData = (function () {
     return count;
   }
 
+  // ===================== v10.9.0 告别状态 & 回忆模式 =====================
+  function getFarewellState() {
+    try {
+      const raw = localStorage.getItem(FAREWELL_KEY);
+      if (raw) {
+        const st = JSON.parse(raw);
+        if (st && st.done) return st;
+      }
+    } catch (e) {}
+    return { done: false, deleteMochi: false, branch: null };
+  }
+
+  function setFarewellState(st) {
+    try { localStorage.setItem(FAREWELL_KEY, JSON.stringify(st)); return true; } catch (e) { return false; }
+  }
+
+  function isMemoryMode() {
+    return !getFarewellState().done;
+  }
+
+  function getRoomId() {
+    return window.__ACTIVE_ROOM || 'bruno';
+  }
+
+  function getMemoryList(roomId) {
+    const md = window.MEMORIES_DATA;
+    const list = md && md.rooms && md.rooms[roomId || getRoomId()];
+    return Array.isArray(list) ? list : [];
+  }
+
+  // 当前模式下的照片总格数（始终是 PER_PAGE 的整数倍）
+  function getTotal() {
+    if (!isMemoryMode()) return TOTAL_PHOTOS;
+    const n = getMemoryList().length;
+    return Math.max(PER_PAGE, Math.ceil(n / PER_PAGE) * PER_PAGE);
+  }
+
+  function getPageCount() {
+    return Math.max(1, Math.ceil(getTotal() / PER_PAGE));
+  }
+
+  function getMemoryPhoto(index) {
+    const list = getMemoryList();
+    const m = list[index];
+    if (m) {
+      return {
+        index,
+        src: m.src || '',
+        title: m.title || ('回忆 #' + String(index + 1).padStart(2, '0')),
+        date: m.date || '',
+        note: m.note || '',
+        memory: true,
+        palette: m.palette || PALETTES[index % PALETTES.length]
+      };
+    }
+    return {
+      index,
+      src: '',
+      title: '回忆待放入',
+      date: '',
+      note: '这一格还在等一张我们的照片。',
+      memory: true,
+      placeholder: true,
+      palette: ['#f7e3d3', '#efc3a8', '#7c4d3a']
+    };
+  }
+
   function getPhotosSync() {
+    if (isMemoryMode()) {
+      const out = [];
+      const total = getTotal();
+      for (let i = 0; i < total; i++) out.push(getMemoryPhoto(i));
+      return out;
+    }
     return statePhotos;
   }
 
   function getPhoto(index) {
+    if (isMemoryMode()) {
+      if (index < 0 || index >= getTotal()) return null;
+      return getMemoryPhoto(index);
+    }
     return statePhotos[index] || null;
+  }
+
+  // 告别完成后：清空普通相册里任何旧内容（IndexedDB + 留言条），换成全新的空白相框
+  async function clearUserAlbum() {
+    for (let i = 0; i < TOTAL_PHOTOS; i++) {
+      statePhotos[i] = Object.assign({}, DEFAULT_PHOTOS[i]);
+    }
+    try { localStorage.removeItem(WALL_NOTE_KEY); } catch (e) {}
+    const db = await openDB();
+    if (db) {
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => { if (!settled) { settled = true; resolve(); } };
+        const timer = setTimeout(done, 1500);
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).clear();
+          tx.oncomplete = function () { clearTimeout(timer); done(); };
+          tx.onerror = function () { clearTimeout(timer); done(); };
+          tx.onabort = function () { clearTimeout(timer); done(); };
+        } catch (e) { clearTimeout(timer); done(); }
+      });
+    }
+    loaded = true;
+    return true;
   }
 
   const WALL_NOTE_KEY = 'cat_house_photo_wall_note_v1';
   const DEFAULT_WALL_NOTE = {
-    text: '欢迎来到四猫暖光小屋，点这里写下你的专属留言条～',
-    author: '铲屎官'
+    text: '这是一面新的相册墙，点这里写下你想写的话～',
+    author: ''
   };
 
   function getWallMessage() {
+    if (isMemoryMode()) {
+      const md = window.MEMORIES_DATA || {};
+      const rn = md.wallNotes && md.wallNotes[getRoomId()];
+      const def = md.defaultWallNote || { text: '', author: '' };
+      const w = rn || def;
+      return { text: w.text || '', author: w.author || '', readOnly: true };
+    }
     try {
       const raw = localStorage.getItem(WALL_NOTE_KEY);
       if (raw) {
@@ -286,6 +404,7 @@ window.PhotoAlbumData = (function () {
   }
 
   function saveWallMessage(text, author) {
+    if (isMemoryMode()) return null; // 回忆模式只读
     const cleanText = String(text || '').trim() || DEFAULT_WALL_NOTE.text;
     const cleanAuthor = String(author || '').trim().slice(0, 18);
     const rec = { text: cleanText.slice(0, 120), author: cleanAuthor };
@@ -297,7 +416,16 @@ window.PhotoAlbumData = (function () {
 
   return {
     TOTAL_PHOTOS,
+    PER_PAGE,
+    FAREWELL_KEY,
     DEFAULT_PHOTOS,
+    getTotal,
+    getPageCount,
+    isMemoryMode,
+    getFarewellState,
+    setFarewellState,
+    getMemoryList,
+    clearUserAlbum,
     loadAll,
     savePhoto,
     importFiles,
