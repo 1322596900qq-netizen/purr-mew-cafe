@@ -41,11 +41,20 @@ window.ChristmasLoftRoom = (function () {
 
   function markHpaPolicy(node, assetId) {
     const ignoreAll = (
+      assetId === 'Floor' ||
+      assetId === 'Platform_Base' ||
       assetId === 'Loft_Deck' ||
+      assetId === 'Stair' ||
       assetId === 'Railing_Loft_Front' ||
       assetId === 'Railing_Walkway' ||
       assetId === 'Garland_Railing' ||
       assetId === 'String_Lights' ||
+      assetId === 'Wall_Back' ||
+      assetId === 'Wall_Right' ||
+      assetId === 'Bed' ||
+      assetId === 'Tent' ||
+      assetId === 'Shelf_Unit' ||
+      assetId === 'Curtains_Right_Upper' ||
       assetId.indexOf('Gift_') === 0 ||
       assetId.indexOf('Picture_') === 0 ||
       assetId === 'Candy_Cane' ||
@@ -73,24 +82,134 @@ window.ChristmasLoftRoom = (function () {
     });
   }
 
+  // Delivery bake wrote pure-black PNGs for wood/brick/plank/knit maps.
+  // Replace those maps at runtime with canvas textures / solid colors.
+  const TEX_CACHE = {};
+  function makeCanvasTex(drawFn, size) {
+    const s = size || 256;
+    const c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    const ctx = c.getContext('2d');
+    drawFn(ctx, s);
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+    if (THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  function woodTex(tone) {
+    const key = 'wood_' + tone;
+    if (TEX_CACHE[key]) return TEX_CACHE[key];
+    const pal = tone === 'dark'
+      ? { base: '#5c3a22', dark: '#3a2214', light: '#785032' }
+      : (tone === 'light'
+        ? { base: '#d2aa73', dark: '#aa7d4b', light: '#ebcd9b' }
+        : { base: '#c4965c', dark: '#96693a', light: '#dcb982' });
+    TEX_CACHE[key] = makeCanvasTex((ctx, s) => {
+      ctx.fillStyle = pal.base; ctx.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 2) {
+        const wob = ((x * 13) % 17) - 8;
+        for (let y = 0; y < s; y += 1) {
+          const n = ((x * 17 + y * 3) % 64) / 64;
+          if ((y + wob) % 40 < 2 || n > 0.78) ctx.fillStyle = pal.dark;
+          else if (n < 0.18) ctx.fillStyle = pal.light;
+          else ctx.fillStyle = pal.base;
+          ctx.fillRect(x, y, 2, 1);
+        }
+      }
+      ctx.strokeStyle = pal.dark; ctx.lineWidth = 2;
+      for (let x = 0; x < s; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, s); ctx.stroke(); }
+    }, 512);
+    return TEX_CACHE[key];
+  }
+  function brickTex() {
+    if (TEX_CACHE.brick) return TEX_CACHE.brick;
+    TEX_CACHE.brick = makeCanvasTex((ctx, s) => {
+      ctx.fillStyle = '#d2c8b9'; ctx.fillRect(0, 0, s, s);
+      const bh = 28, bw = 64;
+      let y = 0, row = 0;
+      while (y < s) {
+        const xoff = (row % 2) ? (bw / 2) : 0;
+        for (let x = -xoff; x < s; x += bw) {
+          const r = 110 + ((x * 7 + y * 3) % 50);
+          const g = 40 + ((x * 5 + y) % 30);
+          const b = 35 + ((x + y * 11) % 25);
+          ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+          ctx.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+        }
+        y += bh; row++;
+      }
+    }, 512);
+    return TEX_CACHE.brick;
+  }
+  function creamTex() {
+    if (TEX_CACHE.cream) return TEX_CACHE.cream;
+    TEX_CACHE.cream = makeCanvasTex((ctx, s) => {
+      ctx.fillStyle = '#e6dcc8'; ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 4000; i++) {
+        const x = (i * 47) % s, y = (i * 91) % s;
+        const d = ((i * 13) % 17) - 8;
+        ctx.fillStyle = 'rgb(' + (230 + d) + ',' + (220 + d) + ',' + (200 + d) + ')';
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }, 256);
+    return TEX_CACHE.cream;
+  }
+  function fixMat(mat) {
+    if (!mat) return;
+    const n = String(mat.name || '').toLowerCase();
+    const needsSwap = mat.map && (
+      n.indexOf('wood') >= 0 || n.indexOf('plank') >= 0 || n.indexOf('floor') >= 0 ||
+      n.indexOf('brick') >= 0 || n.indexOf('knit') >= 0 || n.indexOf('plaid') >= 0 ||
+      n.indexOf('sculta') >= 0 || n.indexOf('candy') >= 0
+    );
+    if (needsSwap) {
+      if (n.indexOf('brick') >= 0) {
+        mat.map = brickTex();
+        if (mat.color) mat.color.setRGB(1, 1, 1);
+      } else if (n.indexOf('knit') >= 0 || n.indexOf('cream') >= 0) {
+        mat.map = creamTex();
+        if (mat.color) mat.color.setRGB(1, 1, 1);
+      } else if (n.indexOf('plaid') >= 0) {
+        mat.map = creamTex();
+        if (mat.color) mat.color.setRGB(0.25, 0.45, 0.28);
+      } else if (n.indexOf('dark') >= 0) {
+        mat.map = woodTex('dark');
+        if (mat.color) mat.color.setRGB(1, 1, 1);
+      } else if (n.indexOf('light') >= 0 || n.indexOf('plank') >= 0 || n.indexOf('floor') >= 0) {
+        mat.map = woodTex('light');
+        if (mat.color) mat.color.setRGB(1, 1, 1);
+      } else {
+        mat.map = woodTex('honey');
+        if (mat.color) mat.color.setRGB(1, 1, 1);
+      }
+      mat.metalness = 0;
+      if (mat.roughness == null || mat.roughness < 0.4) mat.roughness = 0.7;
+    } else {
+      if (mat.map) {
+        if (THREE.sRGBEncoding !== undefined) mat.map.encoding = THREE.sRGBEncoding;
+        if (THREE.SRGBColorSpace !== undefined) mat.map.colorSpace = THREE.SRGBColorSpace;
+      }
+    }
+    if (mat.emissiveMap) {
+      if (THREE.sRGBEncoding !== undefined) mat.emissiveMap.encoding = THREE.sRGBEncoding;
+      if (THREE.SRGBColorSpace !== undefined) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    }
+    if (mat.emissive && mat.emissive.isColor && mat.emissive.getHex() > 0) {
+      if (!mat.emissiveIntensity || mat.emissiveIntensity < 0.6) mat.emissiveIntensity = 1.2;
+    }
+    mat.needsUpdate = true;
+  }
   function prepareMaterials(root) {
     root.traverse((obj) => {
       if (!obj.isMesh) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      mats.forEach((mat) => {
-        if (!mat) return;
-        if (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color) {
-          mat.vertexColors = true;
-        }
-        if (mat.map) mat.map.encoding = THREE.sRGBEncoding;
-        if (mat.emissiveMap) mat.emissiveMap.encoding = THREE.sRGBEncoding;
-        // Keep emissive glow visible even without KHR_materials_emissive_strength
-        if (mat.emissive && mat.emissive.isColor && mat.emissive.getHex() > 0) {
-          if (!mat.emissiveIntensity || mat.emissiveIntensity < 0.6) mat.emissiveIntensity = 1.2;
-        }
-        mat.needsUpdate = true;
-      });
-      obj.castShadow = true;
+      mats.forEach(fixMat);
+      const on = String(obj.name || '').toLowerCase();
+      const isFloorish = on.indexOf('floor') >= 0 || on.indexOf('plank') >= 0 || on.indexOf('platform') >= 0;
+      obj.castShadow = !isFloorish;
       obj.receiveShadow = true;
     });
   }
@@ -139,6 +258,9 @@ window.ChristmasLoftRoom = (function () {
     const name = (assetMeta && assetMeta.label_zh) || inst.asset;
     const asset = inst.asset;
 
+    // HPA box tests are XZ-only; loft props must not block the floor underneath.
+    if (y >= 1.2 && asset !== 'Stair' && asset.indexOf('Wall_') !== 0) return null;
+
     if (asset === 'Floor' || asset === 'Platform_Base' || asset === 'Rug') return null;
     if (asset.indexOf('Gift_') === 0) return null;
     if (asset.indexOf('Picture_') === 0) return null;
@@ -148,12 +270,13 @@ window.ChristmasLoftRoom = (function () {
     if (asset === 'Sofa_Pillow_Plaid' || asset === 'Sofa_Pillow_Snow') return null;
     if (asset === 'String_Lights' || asset === 'Garland_Railing' || asset === 'Wreath' || asset === 'Curtains_Right_Upper') return null;
     if (asset === 'Poinsettia' || asset === 'Mushroom_Lamp') return null;
+    if (asset === 'Floor_Lamp' || asset === 'Pouf' || asset === 'Nightstand' || asset === 'Small_Christmas_Tree') return null;
     if (asset === 'Window_Back' || asset === 'Window_Right_Lower' || asset === 'Window_Right_Upper') return null;
 
     if (asset === 'Big_Christmas_Tree') {
       return {
         type: 'circle', id: inst.id, name: name,
-        x: x, z: z, r: 0.55,
+        x: x, z: z, r: 0.42,
         minY: 0, maxY: 2.4,
         topY: 1.0, scratchX: x + 0.7, scratchZ: z, scratchY: 0.9
       };
@@ -162,18 +285,13 @@ window.ChristmasLoftRoom = (function () {
       return { type: 'circle', id: inst.id, name: name, x: x, z: z, r: 0.22, minY: y, maxY: y + h };
     }
     if (asset === 'Wall_Back' || asset === 'Wall_Right') {
-      const hx = Math.max(0.12, w * 0.5), hz = Math.max(0.12, d * 0.5);
-      return {
-        type: 'box', id: inst.id, name: name,
-        minX: x - hx, maxX: x + hx, minY: 0, maxY: Math.min(4.5, h),
-        minZ: z - hz, maxZ: z + hz, x: x, z: z, topY: Math.min(4.5, h)
-      };
+      return null;
     }
     if (asset === 'Stair') {
       return {
         type: 'box', id: inst.id, name: name,
-        minX: x - w * 0.28, maxX: x + w * 0.28, minY: 0, maxY: Math.min(3.0, h),
-        minZ: z - d * 0.28, maxZ: z + d * 0.28, x: x, z: z, topY: 1.4
+        minX: x - w * 0.22, maxX: x + w * 0.22, minY: 0, maxY: Math.min(3.0, h),
+        minZ: z - d * 0.18, maxZ: z + d * 0.18, x: x, z: z, topY: 1.4
       };
     }
     if (asset === 'Loft_Deck') {
@@ -182,18 +300,21 @@ window.ChristmasLoftRoom = (function () {
     if (asset === 'Sofa' || asset === 'Bed' || asset === 'Tent') {
       return {
         type: 'box', id: inst.id, name: name,
-        minX: x - w * 0.45, maxX: x + w * 0.45,
+        minX: x - w * 0.38, maxX: x + w * 0.38,
         minY: Math.max(0, y), maxY: y + Math.min(h, 1.6),
-        minZ: z - d * 0.45, maxZ: z + d * 0.45,
+        minZ: z - d * 0.38, maxZ: z + d * 0.38,
         x: x, z: z, topY: y + Math.min(h, 1.1) * 0.85
       };
     }
-    if (asset === 'Coffee_Table' || asset === 'TV_Cabinet' || asset === 'Nightstand' || asset === 'Pouf') {
+    if (asset === 'Coffee_Table') {
+      return { type: 'circle', id: inst.id, name: name, x: x, z: z, r: Math.max(0.28, Math.max(w, d) * 0.35), minY: 0, maxY: Math.max(0.45, h), topY: Math.max(0.4, h * 0.9) };
+    }
+    if (asset === 'TV_Cabinet') {
       return {
         type: 'box', id: inst.id, name: name,
-        minX: x - w * 0.45, maxX: x + w * 0.45,
+        minX: x - w * 0.35, maxX: x + w * 0.35,
         minY: Math.max(0, y), maxY: y + h,
-        minZ: z - d * 0.45, maxZ: z + d * 0.45,
+        minZ: z - d * 0.35, maxZ: z + d * 0.35,
         x: x, z: z, topY: y + h * 0.95
       };
     }
@@ -325,7 +446,7 @@ window.ChristmasLoftRoom = (function () {
 
     let nightTarget = 0;
     let nightCurr = 0;
-    const dayBg = new THREE.Color('#2a1828');
+    const dayBg = new THREE.Color('#3a2438');
     const nightBg = new THREE.Color('#100814');
 
     const room = {
@@ -335,12 +456,12 @@ window.ChristmasLoftRoom = (function () {
       floorPlane,
       _cleanShell: shellGroup,
       _origStaticObstacles: staticObstacles.map((o) => Object.assign({}, o)),
-      bounds: { minX: -3.4, maxX: 3.4, minZ: -3.4, maxZ: 3.4 },
+      bounds: { minX: -3.8, maxX: 3.8, minZ: -3.8, maxZ: 3.8 },
       staticObstacles: staticObstacles.slice(),
       obstacles: staticObstacles.slice(),
-      camPortrait: new THREE.Vector3(6.8, 5.2, 7.6),
-      camLandscape: new THREE.Vector3(5.8, 4.4, 6.4),
-      target: new THREE.Vector3(0.0, 1.7, -0.6),
+      camPortrait: new THREE.Vector3(-1.2, 5.4, 9.8),
+      camLandscape: new THREE.Vector3(-0.6, 4.6, 8.2),
+      target: new THREE.Vector3(0.35, 1.55, -0.55),
       catScale: [catScale0, 1.25],
       spawns: [
         { x: -0.8, z: 1.8 }, { x: 0.4, z: 2.2 },
@@ -352,7 +473,7 @@ window.ChristmasLoftRoom = (function () {
         { type: 'litter_box',   x: -2.8, z:  2.9, rotY: -0.20 },
         { type: 'scratch_ball', x:  0.2, z:  2.6, rotY:  0.00 }
       ],
-      bgDay: '#2a1828',
+      bgDay: '#3a2438',
       bgNight: '#100814',
       setDayNight(isNight) {
         nightTarget = isNight ? 1.0 : 0.0;
