@@ -222,6 +222,8 @@ window.RoomManager = (function () {
           });
         } else if (roomId === 'sakura') {
           built = await window.SakuraRoom.buildSakura(scene);
+        } else if (roomId === 'christmas') {
+          built = await window.ChristmasLoftRoom.buildChristmas(scene);
         } else if (roomId === 'ivan' || roomId === 'anuj') {
           built = await window.ExtraRooms.buildRoom(roomId, scene);
         } else {

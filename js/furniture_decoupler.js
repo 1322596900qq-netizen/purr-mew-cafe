@@ -23,7 +23,7 @@ window.FurnitureDecoupler = (function () {
   const ROOM_LABELS = {
     all: '全屋通用', bruno: 'Bruno 暖光房', at: 'AT 卧室',
     gpt6: 'GPT-6 书房', apt_living: '公寓客厅', apt_kitchen: '公寓厨房', sooah: 'Sooah 紫房',
-    ivan: '08 紫夜卧室', anuj: '13 暖橘小屋', sakura: '樱花庭院'
+    ivan: '08 紫夜卧室', anuj: '13 暖橘小屋', sakura: '樱花庭院', christmas: '圣诞阁楼'
   };
 
   const ENTRIES = [
@@ -278,6 +278,10 @@ window.FurnitureDecoupler = (function () {
   function getDecoupledRoomLayout(roomId) {
     if (roomId === 'sakura' && window.SakuraRoom && window.SakuraRoom.getDecoupledLayout) {
       const layout = window.SakuraRoom.getDecoupledLayout();
+      if (layout && layout.length) return layout.slice();
+    }
+    if (roomId === 'christmas' && window.ChristmasLoftRoom && window.ChristmasLoftRoom.getDecoupledLayout) {
+      const layout = window.ChristmasLoftRoom.getDecoupledLayout();
       if (layout && layout.length) return layout.slice();
     }
     if (window.OriginalGLBSplitter && window.OriginalGLBSplitter.getCachedSplit) {
