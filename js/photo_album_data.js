@@ -264,8 +264,15 @@ window.PhotoAlbumData = (function () {
     return count;
   }
 
-  // ===================== v10.9.0 告别状态 & 回忆模式 =====================
+  // ===================== v10.9.1 告别状态 & 回忆模式 =====================
+  // 统一委托给 FarewellFlow（测试版不读不写 localStorage；正式版走 localStorage；最终 Unity 版改为 Application.persistentDataPath 存档）
   function getFarewellState() {
+    if (window.FarewellFlow && typeof window.FarewellFlow.getState === 'function') {
+      return window.FarewellFlow.getState();
+    }
+    if (window.__PURR_MEW_TEST_BUILD__ === true) {
+      return { done: false, deleteMochi: false, branch: null, testMode: true };
+    }
     try {
       const raw = localStorage.getItem(FAREWELL_KEY);
       if (raw) {
@@ -277,6 +284,9 @@ window.PhotoAlbumData = (function () {
   }
 
   function setFarewellState(st) {
+    if (window.__PURR_MEW_TEST_BUILD__ === true || (window.FarewellFlow && window.FarewellFlow.isTestBuild && window.FarewellFlow.isTestBuild())) {
+      return false;
+    }
     try { localStorage.setItem(FAREWELL_KEY, JSON.stringify(st)); return true; } catch (e) { return false; }
   }
 

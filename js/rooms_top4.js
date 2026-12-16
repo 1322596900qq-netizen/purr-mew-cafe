@@ -616,7 +616,7 @@ window.Top4Rooms = (function () {
 
     return {
       id: 'gpt6',
-      name: 'Top 3 · GPT-6 软陶治愈书房',
+      name: 'Top 3 · 软陶治愈书房',
       rootGroup: group,
       floorPlane,
       obstacles: staticObstacles.slice(),

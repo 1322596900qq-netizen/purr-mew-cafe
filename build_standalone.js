@@ -6,7 +6,12 @@ const fs = require('fs');
 const path = require('path');
 
 const dir = __dirname;
+const isTest = process.argv.includes('--test');
 let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+if (isTest) {
+  // 测试包内置标志：确保安卓 content:// 打开也能可靠识别测试版，不读不写 localStorage
+  html = html.replace(/<head>/i, '<head>\n  <script>window.__PURR_MEW_TEST_BUILD__ = true;</script>');
+}
 
 // 1. 内联所有本地 <link rel="stylesheet" href="...">
 html = html.replace(/<link\s+rel="stylesheet"\s+href="([^"]+)"\s*\/?>/g, (m, href) => {
@@ -47,5 +52,6 @@ html = html.replace(/(["'(])((?:memories|assets)\/[^"'()\n\\]+?\.(?:jpe?g|png|we
 if (embedCount) console.log('Embedded ' + embedCount + ' images (' + (embedBytes / 1024 / 1024).toFixed(2) + ' MB raw)');
 if (missing.length) console.warn('⚠️ 找不到以下图片（未内嵌，请检查文件名/路径）：\n  ' + Array.from(new Set(missing)).join('\n  '));
 
-fs.writeFileSync(path.join(dir, 'index_standalone.html'), html, 'utf8');
-console.log(`Built index_standalone.html (${(Buffer.byteLength(html, 'utf8') / 1024 / 1024).toFixed(2)} MB)`);
+const outFile = isTest ? 'index_standalone_test.html' : 'index_standalone.html';
+fs.writeFileSync(path.join(dir, outFile), html, 'utf8');
+console.log(`Built ${outFile} (${(Buffer.byteLength(html, 'utf8') / 1024 / 1024).toFixed(2)} MB)${isTest ? ' [TEST BUILD: no persistence]' : ''}`);

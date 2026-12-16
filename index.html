@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>四猫多场景互动小屋 v10.9.0 · 8场景性格养成版</title>
+  <title>呼噜喵语馆 v10.9.1 · 四猫多场景互动小屋</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/farewell.css">
 </head>
 <body>
-  <div id="loading-overlay">
-    <div class="load-badge" id="load-title">🐾 四猫多场景互动小屋 v10.9.0</div>
-    <div id="load-sub" class="load-sub">正在离线解压 8 大 3D 治愈空间...</div>
+  <div id="loading-overlay" style="display:none">
+    <div class="load-badge" id="load-title">🐾 呼噜喵语馆 v10.9.1</div>
+    <div id="load-sub" class="load-sub">正在离线解压 11 大 3D 治愈空间...</div>
     <div class="load-progress-wrap">
       <div class="load-progress-track">
         <div id="load-progress-fill" class="load-progress-fill"></div>
@@ -22,12 +22,12 @@
   <div id="canvas-container"></div>
   <div id="cat-bubbles-layer" class="cat-bubbles-layer"></div>
 
-  <!-- 手机顶部栏：6场景切换条 + 切猫栏 + 核心工具 -->
+  <!-- 手机顶部栏：11场景切换条 + 切猫栏 + 核心工具 -->
   <div class="top-bar">
     <div class="room-switcher" id="room-switcher">
       <button class="room-tab active" data-room="bruno">🔥 Bruno暖光</button>
       <button class="room-tab" data-room="at">🛏️ AT卧室</button>
-      <button class="room-tab" data-room="gpt6">🧸 GPT6软陶</button>
+      <button class="room-tab" data-room="gpt6">🧸 软陶书房</button>
       <button class="room-tab" data-room="apt_living">🛋️ 公寓客厅</button>
       <button class="room-tab" data-room="apt_kitchen">🍳 公寓厨房</button>
       <button class="room-tab" data-room="sooah">💜 Sooah紫房</button>
@@ -52,6 +52,8 @@
     </div>
   </div>
 
+  <!-- 收起后的极简猫猫状态唤醒按钮 -->
+  <button type="button" class="mood-hud-reopen hidden" id="btn-mood-hud-open" title="展开猫猫状态面板">🐾 状态</button>
   <!-- 猫猫性格 & 心情 / 馋度 HUD（点击展开四猫性格面板） -->
   <div class="mood-hud" id="mood-hud" title="点击展开/收起四猫性格档案面板">
     <img class="hud-avatar" id="mood-avatar" alt="猫猫头像" />
@@ -61,6 +63,7 @@
         <span class="mbti-badge" id="mood-mbti">ENTP</span>
         <span class="trait-tag" id="mood-trait">活泼好动</span>
         <span class="hud-chevron" id="mood-chevron">▾</span>
+        <button type="button" class="mood-hud-close" id="btn-mood-hud-close" title="收起猫猫面板" aria-label="收起猫猫面板">✕</button>
       </div>
       <div class="stat-mini-row">
         <span class="stat-ico" id="mood-emoji">😊</span>
@@ -95,7 +98,7 @@
     </div>
   </div>
 
-  <!-- 猫咪性格档案面板（v10.9.0 默认单猫，底部按钮展开全部四猫） -->
+  <!-- 猫咪性格档案面板（v10.9.1 默认单猫，底部按钮展开全部四猫） -->
   <div class="personality-panel hidden" id="personality-panel">
     <div class="pp-header">
       <span class="pp-title" id="pp-title">🐾 猫咪档案</span>
@@ -189,6 +192,7 @@
       </div>
       <button id="btn-pw-exit" class="pw-exit-btn">✕ 返回房间</button>
     </div>
+    <div id="pw-easter-egg" class="pw-easter-egg hidden">曾经有个叫小陈的人带着麻薯来过</div>
     <div class="pw-bottom-bar" id="pw-bar-wall">
       <div class="pw-pager" id="pw-pager" style="flex-basis:100%">
         <button id="btn-pw-page-prev" class="pw-btn">‹ 上一页</button>
@@ -234,9 +238,9 @@
   <input id="photo-wall-file-input" type="file" accept="image/*" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;" />
 
 
-  <!-- 互动模式底栏（v10.9.0 精简为 3 个人类可控动作按钮） -->
+  <!-- 互动模式底栏（v10.9.1 精简为 3 个人类可控动作按钮） -->
   <div class="bottom-dock" id="play-dock">
-    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.9.0...</div>
+    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.9.1...</div>
     <div class="action-bar">
       <button class="action-btn" data-action="pour_food">🥣 倒猫粮</button>
       <button class="action-btn" data-action="scoop">🧹 铲屎</button>

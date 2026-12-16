@@ -251,7 +251,7 @@
   const FAREWELL_STATE = (window.PhotoAlbumData && window.PhotoAlbumData.getFarewellState)
     ? window.PhotoAlbumData.getFarewellState() : { done: false, deleteMochi: false };
   const MOCHI_GONE = !!(FAREWELL_STATE.done && FAREWELL_STATE.deleteMochi);
-  const mashu = MOCHI_GONE ? null : window.RiggedCatController.createRiggedCat(scene, {
+  let mashu = MOCHI_GONE ? null : window.RiggedCatController.createRiggedCat(scene, {
     key: 'mashu', name: '麻薯', bowlLabel: '麻薯', scale: 0.95,
     initCraving: getCatProf('mashu').initCraving, cravingRate: getCatProf('mashu').cravingRate,
     initToilet: getCatProf('mashu').initToilet, toiletRate: getCatProf('mashu').toiletRate,
@@ -936,6 +936,33 @@
   const btnPwModalSave  = document.getElementById('btn-pw-modal-save');
   const topBarEl        = document.querySelector('.top-bar');
   const moodHudEl       = document.getElementById('mood-hud');
+  const btnMoodHudClose = document.getElementById('btn-mood-hud-close');
+  const btnMoodHudOpen  = document.getElementById('btn-mood-hud-open');
+  let isMoodHudClosed   = false;
+  function syncMoodHudVisibility() {
+    if (isPhotoWallMode) {
+      syncMoodHudVisibility();
+      if (btnMoodHudOpen) btnMoodHudOpen.classList.add('hidden');
+      return;
+    }
+    if (moodHudEl) moodHudEl.classList.toggle('hidden', isMoodHudClosed);
+    if (btnMoodHudOpen) btnMoodHudOpen.classList.toggle('hidden', !isMoodHudClosed);
+  }
+  if (btnMoodHudClose) {
+    btnMoodHudClose.addEventListener('click', function (e) {
+      e.stopPropagation();
+      isMoodHudClosed = true;
+      if (typeof setPersonalityPanelOpen === 'function') setPersonalityPanelOpen(false);
+      syncMoodHudVisibility();
+    });
+  }
+  if (btnMoodHudOpen) {
+    btnMoodHudOpen.addEventListener('click', function (e) {
+      e.stopPropagation();
+      isMoodHudClosed = false;
+      syncMoodHudVisibility();
+    });
+  }
   const playDockEl      = document.getElementById('play-dock');
 
   let isPhotoWallMode = false;
@@ -969,6 +996,8 @@
     const total = pwAlbumTotal();
     [btnPwImportAll, btnPwWallNote, btnPwEditNote, btnPwReplaceOne].forEach((b) => { if (b) b.classList.toggle('hidden', readOnly); });
     if (btnFarewell) btnFarewell.classList.toggle('hidden', !readOnly || !window.FarewellFlow || window.FarewellFlow.isDone());
+    const pwEggEl = document.getElementById('pw-easter-egg');
+    if (pwEggEl) pwEggEl.classList.toggle('hidden', !(window.FarewellFlow && window.FarewellFlow.isDone()));
     const pages = activePhotoWallCtrl.getPageCount ? activePhotoWallCtrl.getPageCount() : 1;
     if (pwPageLabelEl) pwPageLabelEl.textContent = (pwCurPage() + 1) + ' / ' + pages + ' 页';
     if (btnPwPagePrev) btnPwPagePrev.disabled = pages <= 1;
@@ -1003,21 +1032,69 @@
     if (window.FarewellFlow) window.FarewellFlow.start();
   });
 
-  // 告别流程：昏暗场景（压暗灯光，配合 CSS 暗角遮罩）
+  // 告别流程：昏暗场景（平滑压暗灯光，配合 CSS 暗角遮罩）
   const _fwBaseLight = {};
-  function dimSceneLights(k) {
-    ['hemi', 'sun', 'purple'].forEach((key) => {
+  let _fwLightRaf = 0;
+  let _fwLightCurK = 1.0;
+  function dimSceneLights(targetK) {
+    const keys = ['hemi', 'sun', 'purple'];
+    keys.forEach((key) => {
       const L = lights[key];
-      if (!L) return;
-      if (typeof _fwBaseLight[key] !== 'number') _fwBaseLight[key] = L.intensity;
-      L.intensity = _fwBaseLight[key] * k;
-      if (k >= 0.999) delete _fwBaseLight[key];
+      if (L && typeof _fwBaseLight[key] !== 'number') _fwBaseLight[key] = L.intensity;
     });
+    if (_fwLightRaf) { cancelAnimationFrame(_fwLightRaf); _fwLightRaf = 0; }
+    const startK = _fwLightCurK;
+    const t0 = performance.now();
+    const dur = 2200;
+    function step(now) {
+      const u = Math.min(1, (now - t0) / dur);
+      const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      _fwLightCurK = startK + (targetK - startK) * ease;
+      keys.forEach((key) => {
+        const L = lights[key];
+        if (L && typeof _fwBaseLight[key] === 'number') {
+          L.intensity = _fwBaseLight[key] * _fwLightCurK;
+        }
+      });
+      if (u < 1) {
+        _fwLightRaf = requestAnimationFrame(step);
+      } else {
+        _fwLightRaf = 0;
+        if (targetK >= 0.999) {
+          keys.forEach((key) => { delete _fwBaseLight[key]; });
+        }
+      }
+    }
+    _fwLightRaf = requestAnimationFrame(step);
   }
   if (window.FarewellFlow) {
     window.FarewellFlow.init({
       dimScene: dimSceneLights,
-      onStart: function () { if (pwModal) pwModal.classList.add('hidden'); }
+      onStart: function () { if (pwModal) pwModal.classList.add('hidden'); },
+      onFinish: function (state) {
+        // 真正离开并手动点击「进入呼噜喵语馆」后：就地生效清空相册、彩蛋与麻薯去留（无需硬刷新）
+        if (state && state.deleteMochi && mashu) {
+          try {
+            if (mashu.group && mashu.group.parent) mashu.group.parent.remove(mashu.group);
+            if (mashu.root && mashu.root.parent) mashu.root.parent.remove(mashu.root);
+          } catch (e) {}
+          const mi = cats.indexOf(mashu);
+          if (mi >= 0) cats.splice(mi, 1);
+          delete catByKey.mashu;
+          const mashuTab = document.querySelector('.cat-tab[data-cat="mashu"]');
+          if (mashuTab && mashuTab.parentNode) mashuTab.parentNode.removeChild(mashuTab);
+          if (hudCat === mashu) hudCat = qiqi;
+          if (selectedTarget === 'mashu') selectedTarget = 'all';
+          mashu = null;
+        }
+        try {
+          if (window.PhotoWallSystem && window.PhotoWallSystem.refreshAllInstances) {
+            window.PhotoWallSystem.refreshAllInstances();
+          }
+        } catch (e) {}
+        try { if (isPhotoWallMode) exitPhotoWallMode(false); } catch (e) {}
+        dimSceneLights(1.0);
+      }
     });
   }
 
@@ -1084,7 +1161,7 @@
     if (pwModal) pwModal.classList.add('hidden');
     if (pwHud) pwHud.classList.add('hidden');
     if (topBarEl) topBarEl.classList.remove('hidden');
-    if (moodHudEl) moodHudEl.classList.remove('hidden');
+    syncMoodHudVisibility();
     if (playDockEl) playDockEl.classList.remove('hidden');
     if (!skipGlide && photoWallPrevCam && photoWallPrevTarget) {
       glideCameraTo(photoWallPrevCam, photoWallPrevTarget, 0.68);
@@ -4698,7 +4775,14 @@
     }
   };
 
-  // 启动默认进入 Top 1: Bruno 暖光工作室
-  switchToRoom('bruno', true);
-  animate();
+  // 启动顺序：先展示「呼噜喵语馆」首页 → 点击【进入】→ 佩戴耳机提示 → 再开始加载 3D 房间
+  function bootCatCafe() {
+    switchToRoom('bruno', true);
+    animate();
+  }
+  if (window.FarewellFlow && typeof window.FarewellFlow.showWelcome === 'function') {
+    window.FarewellFlow.showWelcome(bootCatCafe);
+  } else {
+    bootCatCafe();
+  }
 })();

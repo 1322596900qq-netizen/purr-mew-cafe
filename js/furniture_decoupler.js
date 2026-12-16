@@ -22,7 +22,7 @@ window.FurnitureDecoupler = (function () {
 
   const ROOM_LABELS = {
     all: '全屋通用', bruno: 'Bruno 暖光房', at: 'AT 卧室',
-    gpt6: 'GPT-6 书房', apt_living: '公寓客厅', apt_kitchen: '公寓厨房', sooah: 'Sooah 紫房',
+    gpt6: '软陶书房', apt_living: '公寓客厅', apt_kitchen: '公寓厨房', sooah: 'Sooah 紫房',
     ivan: '08 紫夜卧室', anuj: '13 暖橘小屋', sakura: '樱花庭院', christmas: '圣诞阁楼', xmas_duplex: '圣诞双层小屋'
   };
 
@@ -64,8 +64,8 @@ window.FurnitureDecoupler = (function () {
     { id: 'room_at_chess_table', name: '原木象棋茶几',   icon: '♟️', group: 'furniture', category: 'table',    decorTab: 'sofa',  room: 'at', decoupleType: 'extracted_glb', collider: { shape: 'box', w: 1.25, d: 0.85, h: 0.48, hx: 0.62, hz: 0.42 }, perchY: 0.48, desc: 'AT 卧室原版国际象棋矮茶几。' },
     { id: 'room_at_tv',          name: '红白卧室电视柜', icon: '📺', group: 'furniture', category: 'cabinet',  decorTab: 'light', room: 'at', decoupleType: 'extracted_glb', collider: { shape: 'box', w: 1.75, d: 0.56, h: 1.2, hx: 0.88, hz: 0.28 }, perchY: 0.52, desc: 'AT 卧室原版电视机与影音柜。' },
 
-    { id: 'room_gpt6_desk',  name: '软陶弧形书桌', icon: '🧸', group: 'furniture', category: 'desk_pc', decorTab: 'desk', room: 'gpt6', decoupleType: 'extracted_glb', collider: { shape: 'box', w: 2.1, d: 0.95, h: 1.25, hx: 1.05, hz: 0.48 }, perchY: 0.82, desc: 'GPT-6 软陶书房原版治愈弧形书桌组。' },
-    { id: 'room_gpt6_chair', name: '软陶气压转椅', icon: '🪑', group: 'furniture', category: 'desk_pc', decorTab: 'desk', room: 'gpt6', decoupleType: 'extracted_glb', collider: { shape: 'circle', r: 0.56, h: 1.25 }, perchY: 0.52, desc: 'GPT-6 软陶书房原版五爪转椅。' },
+    { id: 'room_gpt6_desk',  name: '软陶弧形书桌', icon: '🧸', group: 'furniture', category: 'desk_pc', decorTab: 'desk', room: 'gpt6', decoupleType: 'extracted_glb', collider: { shape: 'box', w: 2.1, d: 0.95, h: 1.25, hx: 1.05, hz: 0.48 }, perchY: 0.82, desc: '软陶书房原版治愈弧形书桌组。' },
+    { id: 'room_gpt6_chair', name: '软陶气压转椅', icon: '🪑', group: 'furniture', category: 'desk_pc', decorTab: 'desk', room: 'gpt6', decoupleType: 'extracted_glb', collider: { shape: 'circle', r: 0.56, h: 1.25 }, perchY: 0.52, desc: '软陶书房原版五爪转椅。' },
 
     { id: 'room_apt_sofa',            name: '奶油双人沙发',   icon: '🛋️', group: 'furniture', category: 'sofa_bed', decorTab: 'sofa',  room: 'apt_living',  decoupleType: 'extracted_glb', collider: { shape: 'box', w: 2.1, d: 0.95, h: 0.95, hx: 1.05, hz: 0.48 }, perchY: 0.46, desc: '阳光公寓客厅原版双人沙发。' },
     { id: 'room_apt_desk',            name: '阳光直播工作桌', icon: '💻', group: 'furniture', category: 'desk_pc',  decorTab: 'desk',  room: 'apt_living',  decoupleType: 'extracted_glb', collider: { shape: 'box', w: 1.45, d: 0.72, h: 0.85, hx: 0.72, hz: 0.36 }, perchY: 0.78, desc: '阳光公寓客厅原版右侧矮柜/工作台。' },

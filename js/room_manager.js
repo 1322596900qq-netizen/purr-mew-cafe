@@ -162,7 +162,7 @@ window.RoomManager = (function () {
   const ROOM_CATALOG = [
     { id: 'bruno',       label: '🔥 Bruno 暖光', short: 'Bruno 暖光' },
     { id: 'at',          label: '🛏️ AT 卧室',    short: 'AT 互动卧' },
-    { id: 'gpt6',        label: '🧸 GPT6 软陶',  short: 'GPT6 软陶' },
+    { id: 'gpt6',        label: '🧸 软陶书房',   short: '软陶书房' },
     { id: 'apt_living',  label: '🛋️ 公寓客厅',   short: '公寓客厅' },
     { id: 'apt_kitchen', label: '🍳 公寓厨房',   short: '公寓厨房' },
     { id: 'sooah',       label: '💜 Sooah 紫房', short: 'Sooah 紫房' },
