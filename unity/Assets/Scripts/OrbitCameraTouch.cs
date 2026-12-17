@@ -38,6 +38,8 @@ public class OrbitCameraTouch : MonoBehaviour
     float pressTime;
     bool dragged;
     bool pointerStartedOnUI;
+    RiggedCatController shakeTrackCat;
+    float shakeLastScreenX;
     float lastPinch;
     bool lastPortrait;
 
@@ -222,14 +224,36 @@ public class OrbitCameraTouch : MonoBehaviour
         pressTime = Time.unscaledTime;
         dragged = false;
         pointerStartedOnUI = PurrMewHud.IsPointerOverHud(p);
+        shakeTrackCat = null;
+        shakeLastScreenX = p.x;
+        // If pressing near a cat already in Pet mode, track left-right shakes for dizzy.
+        var cam = GetComponent<Camera>();
+        if (cam != null && !pointerStartedOnUI)
+        {
+            Ray ray = cam.ScreenPointToRay(p);
+            if (Physics.Raycast(ray, out RaycastHit hit, 120f))
+            {
+                var cat = hit.collider.GetComponentInParent<RiggedCatController>();
+                if (cat != null && cat.mode == RiggedCatController.CatMode.Pet)
+                    shakeTrackCat = cat;
+            }
+        }
     }
 
     void Drag(Vector2 delta)
     {
         gliding = false;
-        targetYaw += delta.x * rotateSpeed;
-        targetPitch = Mathf.Clamp(targetPitch - delta.y * rotateSpeed, minPitch, maxPitch);
         Vector2 cur = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+        if (shakeTrackCat != null && CatOutfitSystem.Instance != null)
+        {
+            CatOutfitSystem.Instance.TrackShake(shakeTrackCat, cur.x);
+            shakeLastScreenX = cur.x;
+        }
+        else
+        {
+            targetYaw += delta.x * rotateSpeed;
+            targetPitch = Mathf.Clamp(targetPitch - delta.y * rotateSpeed, minPitch, maxPitch);
+        }
         if (Vector2.Distance(cur, pressPos) > 12f * Mathf.Max(1f, Screen.dpi / 160f)) dragged = true;
     }
 

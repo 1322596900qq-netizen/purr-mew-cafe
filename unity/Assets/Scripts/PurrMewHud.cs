@@ -11,6 +11,9 @@ public class PurrMewHud : MonoBehaviour
     string selectedKey = "all";
     bool furEnabled = true;
     bool showStats = false;
+    bool showOutfitPanel = false;
+    Vector2 outfitScroll;
+    string outfitFilter = "";
 
     float fps;
     float fpsTimer;
@@ -30,6 +33,7 @@ public class PurrMewHud : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        CatOutfitSystem.Ensure();
     }
 
     public static bool IsPointerOverHud(Vector2 screenPos)
@@ -196,9 +200,9 @@ public class PurrMewHud : MonoBehaviour
             }
         }
 
-        // Row 2: Scene Toggles (Fur / Day-Night / Reset / Info)
+        // Row 2: Scene Toggles (Fur / Day-Night / Outfit / Reset / Info)
         float r2y = r1y + btnH + 4f * scale;
-        float toolBtnW = (innerW - gap * 3f) / 4f;
+        float toolBtnW = (innerW - gap * 4f) / 5f;
         var courtyard = SakuraCourtyardController.Instance;
         bool isNight = courtyard != null && courtyard.isNight;
 
@@ -214,16 +218,23 @@ public class PurrMewHud : MonoBehaviour
             if (courtyard != null) courtyard.ToggleDayNight();
         }
 
-        if (GUI.Button(new Rect(topRect.x + 6f * scale + (toolBtnW + gap) * 2f, r2y, toolBtnW, btnH), "重置视角", btnStyle))
+        if (GUI.Button(new Rect(topRect.x + 6f * scale + (toolBtnW + gap) * 2f, r2y, toolBtnW, btnH), showOutfitPanel ? "衣橱 ON" : "👕 换装", showOutfitPanel ? btnActiveStyle : btnStyle))
+        {
+            showOutfitPanel = !showOutfitPanel;
+        }
+
+        if (GUI.Button(new Rect(topRect.x + 6f * scale + (toolBtnW + gap) * 3f, r2y, toolBtnW, btnH), "重置视角", btnStyle))
         {
             selectedKey = "all";
             if (OrbitCameraTouch.Instance != null) OrbitCameraTouch.Instance.ApplyDefaultOverview(false);
         }
 
-        if (GUI.Button(new Rect(topRect.x + 6f * scale + (toolBtnW + gap) * 3f, r2y, toolBtnW, btnH), showStats ? "信息 ON" : "FPS " + Mathf.RoundToInt(fps), showStats ? btnActiveStyle : btnStyle))
+        if (GUI.Button(new Rect(topRect.x + 6f * scale + (toolBtnW + gap) * 4f, r2y, toolBtnW, btnH), showStats ? "信息 ON" : "FPS " + Mathf.RoundToInt(fps), showStats ? btnActiveStyle : btnStyle))
         {
             showStats = !showStats;
         }
+
+        if (showOutfitPanel) DrawOutfitPanel(scale, leftSafe, topSafe, pad, topRect.yMax);
 
         // Optional compact info card
         if (showStats)
@@ -286,4 +297,99 @@ public class PurrMewHud : MonoBehaviour
             }
         }
     }
+
+    void DrawOutfitPanel(float scale, float leftSafe, float topSafe, float pad, float belowTop)
+    {
+        CatOutfitSystem.Ensure();
+        float panelW = Mathf.Min(352f * scale, Screen.safeArea.width - pad * 2f);
+        float panelH = Mathf.Min(Screen.height * 0.55f, Screen.height - belowTop - 160f * scale);
+        Rect panel = new Rect(Screen.width - leftSafe - pad - panelW, belowTop + 8f * scale, panelW, panelH);
+        s_hudRects.Add(panel);
+        GUI.Box(panel, GUIContent.none, panelStyle);
+
+        string targetLabel = selectedKey == "all" ? "当前：四猫" : ("当前：" + (FindCat(selectedKey) != null ? FindCat(selectedKey).displayName : selectedKey));
+        GUI.Label(new Rect(panel.x + 10f * scale, panel.y + 6f * scale, panel.width - 70f * scale, 24f * scale), "👕 猫咪衣橱  " + targetLabel, titleStyle);
+        if (GUI.Button(new Rect(panel.xMax - 36f * scale, panel.y + 6f * scale, 28f * scale, 24f * scale), "✕", btnStyle))
+            showOutfitPanel = false;
+
+        float gridTop = panel.y + 34f * scale;
+        float footH = 40f * scale;
+        float gridH = panel.height - 34f * scale - footH - 8f * scale;
+        Rect gridView = new Rect(panel.x + 8f * scale, gridTop, panel.width - 16f * scale, gridH);
+
+        var entries = CatOutfitCatalog.All;
+        int cols = 2;
+        float gap = 7f * scale;
+        float cardW = (gridView.width - gap) / cols;
+        float cardH = 52f * scale;
+        int rows = (entries.Length + cols - 1) / cols;
+        float contentH = rows * (cardH + gap);
+        Rect content = new Rect(0f, 0f, gridView.width - 12f * scale, contentH);
+
+        outfitScroll = GUI.BeginScrollView(gridView, outfitScroll, content, false, true);
+        string curId = null;
+        if (selectedKey != "all")
+        {
+            var c = FindCat(selectedKey);
+            if (c != null && CatOutfitSystem.Instance != null) curId = CatOutfitSystem.Instance.GetOutfit(c);
+        }
+
+        for (int i = 0; i < entries.Length; i++)
+        {
+            int col = i % cols;
+            int row = i / cols;
+            Rect card = new Rect(col * (cardW + gap), row * (cardH + gap), cardW, cardH);
+            bool active = curId != null && curId == entries[i].id;
+            string label = entries[i].icon + "
+" + entries[i].name;
+            if (GUI.Button(card, label, active ? btnActiveStyle : btnStyle))
+            {
+                ApplyOutfit(entries[i].id);
+            }
+        }
+        GUI.EndScrollView();
+
+        float fy = panel.yMax - footH;
+        if (GUI.Button(new Rect(panel.x + 8f * scale, fy, (panel.width - 24f * scale) * 0.55f, 32f * scale), "✨ 四猫混搭试穿", btnStyle))
+            MixOutfits();
+        if (GUI.Button(new Rect(panel.x + 8f * scale + (panel.width - 24f * scale) * 0.55f + 8f * scale, fy, (panel.width - 24f * scale) * 0.4f, 32f * scale), "全部脱下", btnStyle))
+            ApplyOutfit("none");
+    }
+
+    void ApplyOutfit(string outfitId)
+    {
+        var sys = CatOutfitSystem.Ensure();
+        if (selectedKey == "all")
+        {
+            for (int i = 0; i < RiggedCatController.AllCats.Count; i++)
+            {
+                sys.SetOutfit(RiggedCatController.AllCats[i], outfitId);
+                RiggedCatController.AllCats[i].currentOutfitId = outfitId;
+            }
+        }
+        else
+        {
+            var c = FindCat(selectedKey);
+            if (c != null)
+            {
+                sys.SetOutfit(c, outfitId);
+                c.currentOutfitId = outfitId;
+            }
+        }
+    }
+
+    void MixOutfits()
+    {
+        var sys = CatOutfitSystem.Ensure();
+        var all = CatOutfitCatalog.All;
+        for (int i = 0; i < RiggedCatController.AllCats.Count; i++)
+        {
+            // skip "none"
+            int idx = 1 + ((i * 7) % (all.Length - 1));
+            string id = all[idx].id;
+            sys.SetOutfit(RiggedCatController.AllCats[i], id);
+            RiggedCatController.AllCats[i].currentOutfitId = id;
+        }
+    }
+
 }

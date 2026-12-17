@@ -46,6 +46,10 @@ public class RiggedCatController : MonoBehaviour
     public float sleepy = 38f;
     public float play = 42f;
 
+    [Header("Outfit / Dizzy")]
+    [System.NonSerialized] public float dizzyTimer;
+    [System.NonSerialized] public string currentOutfitId = "none";
+
     [Header("State")]
     public CatMode mode = CatMode.Idle;
     public bool autonomousAI = true;
@@ -215,6 +219,55 @@ public class RiggedCatController : MonoBehaviour
     {
         if (bones[B_HEAD] != null) return bones[B_HEAD].position;
         return transform.position + Vector3.up * (0.42f * transform.localScale.x);
+    }
+
+    public Transform GetBone(string boneName)
+    {
+        if (string.IsNullOrEmpty(boneName)) return null;
+        for (int i = 0; i < BoneNames.Length; i++)
+        {
+            if (BoneNames[i] == boneName) return bones[i];
+        }
+        // fallback: search children by name
+        var tr = transform.Find(boneName);
+        if (tr != null) return tr;
+        foreach (Transform c in GetComponentsInChildren<Transform>(true))
+        {
+            if (c.name == boneName) return c;
+        }
+        return null;
+    }
+
+    public void SpawnDizzyBubble(float durationSec)
+    {
+        // World-space emoji proxy via floating icon style (dizzy is bubble-only in JS v1.4).
+        EnsureIconMaterials();
+        var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        go.name = "DizzyBubble";
+        var col = go.GetComponent<Collider>();
+        if (col != null) Destroy(col);
+        Vector3 hp = GetHeadPoint();
+        go.transform.position = hp + Vector3.up * (0.28f * transform.localScale.x);
+        go.transform.localScale = Vector3.one * 0.32f;
+        var mr = go.GetComponent<MeshRenderer>();
+        mr.material = new Material(s_zzzMat != null ? s_zzzMat : EnsureDizzyMat());
+        mr.material.color = new Color(1f, 0.92f, 0.55f, 0.95f);
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        floatingIcons.Add(new FloatingIcon
+        {
+            go = go,
+            rend = mr,
+            age = Mathf.Max(0f, 1.35f - Mathf.Min(durationSec, 1.35f)),
+            vx = 0f,
+            baseColor = mr.material.color
+        });
+    }
+
+    static Material EnsureDizzyMat()
+    {
+        EnsureIconMaterials();
+        return s_zzzMat;
     }
 
     public string GetActivityText()
@@ -912,6 +965,14 @@ public class RiggedCatController : MonoBehaviour
             {
                 bones[i].localRotation = ThreeEulerToUnity(curEulerThree[i]);
             }
+        }
+
+        // Outfit dizzy: slight head wobble only (JS v1.4 bubble emoji, no 3D spiral eyes)
+        if (dizzyTimer > 0f && bones[B_HEAD] != null)
+        {
+            float fade = Mathf.Clamp01(dizzyTimer / 0.8f);
+            float wobble = Mathf.Sin(Time.time * 9.5f) * 0.12f * fade;
+            bones[B_HEAD].localRotation = bones[B_HEAD].localRotation * Quaternion.Euler(0f, 0f, wobble * Mathf.Rad2Deg);
         }
 
         if (bones[B_ROOT] != null)
