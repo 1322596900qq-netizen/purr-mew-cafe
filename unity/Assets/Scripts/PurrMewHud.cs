@@ -340,8 +340,7 @@ public class PurrMewHud : MonoBehaviour
             int row = i / cols;
             Rect card = new Rect(col * (cardW + gap), row * (cardH + gap), cardW, cardH);
             bool active = curId != null && curId == entries[i].id;
-            string label = entries[i].icon + "
-" + entries[i].name;
+            string label = entries[i].icon + "\n" + entries[i].name;
             if (GUI.Button(card, label, active ? btnActiveStyle : btnStyle))
             {
                 ApplyOutfit(entries[i].id);
