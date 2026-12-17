@@ -1,9 +1,73 @@
-# 自动生成的安卓单文件直开包（体积较大，请用 `node build_standalone.js` 本地生成，勿提交至 Git）
-index_standalone.html
-index_standalone_test.html
+# ==========================================================
+# 呼噜喵语馆 Purr Mew Cafe —— 项目级 .gitignore（web + unity）
+# ==========================================================
 
-# 系统与编辑器临时文件
+# ---------------- Unity / 团结引擎（unity/）中间产物 ----------------
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+unity/[Rr]ecordings/
+unity/CrashReports/
+unity/.utmp/
+unity/[Aa]ssets/AssetStoreTools*
+unity/[Aa]ssets/Plugins/Editor/JetBrains*
+
+# 编辑器截图 / 预览图（输出产物）
+unity/Preview/
+
+# Unity 自动生成的工程文件
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+
+# Unity 打包输出（最终产物）
+*.apk
+*.aab
+*.unitypackage
+*.app
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
+[Bb]urstDebugInformation_DoNotShip/
+
+# 注意：unity/**/*.meta 必须提交，不要忽略
+
+# ---------------- 网页版（web/）构建产物 ----------------
+web/index_standalone.html
+web/index_standalone_test.html
+node_modules/
+
+# ---------------- 压缩包 / 日志 / 临时文件 ----------------
+*.zip
+*.7z
+*.rar
+*.log
+*.bak
+*.orig
+
+# ---------------- IDE / 系统 ----------------
+.vs/
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
-*.log
-node_modules/
+Desktop.ini
