@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>呼噜喵语馆 v10.9.1 · 四猫多场景互动小屋</title>
+  <title>呼噜喵语馆 · 猫咪庭院精简版（樱花庭院）</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/farewell.css">
 </head>
@@ -52,7 +52,7 @@
   </script>
   <div id="loading-overlay" style="display:none">
     <div class="load-badge" id="load-title">🐾 呼噜喵语馆 v10.9.1</div>
-    <div id="load-sub" class="load-sub">正在离线解压 11 大 3D 治愈空间...</div>
+    <div id="load-sub" class="load-sub">正在离线解压樱花庭院...</div>
     <div class="load-progress-wrap">
       <div class="load-progress-track">
         <div id="load-progress-fill" class="load-progress-fill"></div>
@@ -67,17 +67,7 @@
   <!-- 手机顶部栏：11场景切换条 + 切猫栏 + 核心工具 -->
   <div class="top-bar">
     <div class="room-switcher" id="room-switcher">
-      <button class="room-tab active" data-room="bruno">🔥 Bruno暖光</button>
-      <button class="room-tab" data-room="at">🛏️ AT卧室</button>
-      <button class="room-tab" data-room="gpt6">🧸 软陶书房</button>
-      <button class="room-tab" data-room="apt_living">🛋️ 公寓客厅</button>
-      <button class="room-tab" data-room="apt_kitchen">🍳 公寓厨房</button>
-      <button class="room-tab" data-room="sooah">💜 Sooah紫房</button>
-      <button class="room-tab" data-room="ivan">🌌 08紫夜卧</button>
-      <button class="room-tab" data-room="anuj">🍑 13暖橘屋</button>
-      <button class="room-tab" data-room="sakura">🌸 樱花庭院</button>
-      <button class="room-tab" data-room="christmas">🎄 圣诞阁楼</button>
-      <button class="room-tab" data-room="xmas_duplex">🎅 圣诞双层小屋</button>
+      <button class="room-tab active" data-room="sakura">🌸 樱花庭院</button>
     </div>
     <div class="cat-switcher" id="cat-switcher">
       <button class="cat-tab" data-cat="qiqi">🟠 七七</button>
@@ -89,7 +79,7 @@
     <div class="top-tools">
       <button id="btn-outfit" class="icon-btn outfit-toggle" title="给猫猫换装">👕 换装</button>
       <button id="btn-decor" class="icon-btn decor-toggle">🛋️ 装修</button>
-      <button id="btn-fur" class="icon-btn active" title="绒毛开关">✨</button>
+      <button id="btn-fur" class="icon-btn" title="绒毛开关">✨</button>
       <button id="btn-collider" class="icon-btn" title="碰撞体调试">🛡️</button>
       <button id="btn-daynight" class="icon-btn" title="昼夜切换">☀️</button>
     </div>
@@ -410,25 +400,11 @@
   <script src="js/vendor/GLTFLoader.js"></script>
 
   <!-- 5 套模块化离线资产包（Top 1~4 + 基线 Sooah） -->
-  <script src="js/assets/pack_bruno.js"></script>
-  <script src="js/assets/pack_at.js"></script>
-  <script src="js/assets/pack_gpt6.js"></script>
-  <script src="js/assets/pack_apt.js"></script>
-  <script src="js/assets/pack_sooah.js"></script>
-  <script src="js/assets/pack_ivan.js"></script>
-  <script src="js/assets/pack_anuj.js"></script>
   <script src="js/assets/pack_sakura_courtyard_v4.js"></script>
-  <script src="js/assets/pack_christmas_loft.js"></script>
-  <script src="js/assets/pack_xmas_duplex.js"></script>
 
   <!-- 场景调度与各场景适配器 -->
   <script src="js/room_manager.js"></script>
-  <script src="js/rooms_top4.js"></script>
-  <script src="js/sooah_room.js"></script>
-  <script src="js/rooms_extra.js"></script>
   <script src="js/sakura_room.js"></script>
-  <script src="js/christmas_loft_room.js"></script>
-  <script src="js/xmas_duplex_room.js"></script>
 
   <!-- 四猫骨骼/皮肤/装修/碰撞系统 -->
   <script src="js/cat_textures.js"></script>
@@ -454,6 +430,9 @@
   <script src="js/rigged_cat_controller.js"></script>
   <script src="js/cat_outfits.js"></script>
   <script src="js/cat_outfits_pack1.js"></script>
+  <script src="js/cat_outfits_pack2.js"></script>
+  <script src="js/cat_outfits_pack3.js"></script>
+  <script src="js/cat_outfits_pack4.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

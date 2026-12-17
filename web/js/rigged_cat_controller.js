@@ -513,6 +513,7 @@ window.RiggedCatController = (function () {
       furMesh.receiveShadow = true;
       furMesh.bind(skeleton, mesh.bindMatrix);
       catRoot.add(furMesh);
+      furMesh.visible = false;
       furShells.push(furMesh);
     }
 
@@ -750,7 +751,7 @@ window.RiggedCatController = (function () {
       ),
       facingYaw: (typeof opts.startYaw === 'number') ? opts.startYaw : 0.24,
       skeletonVisible: false,
-      furEnabled: true,
+      furEnabled: false,
       heartCooldown: 0,
       zzzCooldown: 0,
       munchCooldown: 0,
