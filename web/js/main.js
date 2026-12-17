@@ -1662,6 +1662,39 @@
     }
   });
 
+    // ==================== 摇晃猫咪三四下触发晕乎乎表情 ====================
+  const shakeTrack = { cat: null, lastX: 0, lastDir: 0, swings: 0, lastSwingTime: 0, cooldown: 0 };
+  function trackCatShake(cat, clientX) {
+    if (!cat || !window.CatOutfits || !window.CatOutfits.triggerDizzy) return;
+    const now = performance.now();
+    if (now < shakeTrack.cooldown) return;
+    if (shakeTrack.cat !== cat || (now - shakeTrack.lastSwingTime) > 1500) {
+      shakeTrack.cat = cat;
+      shakeTrack.lastX = clientX;
+      shakeTrack.lastDir = 0;
+      shakeTrack.swings = 0;
+      shakeTrack.lastSwingTime = now;
+      return;
+    }
+    const dx = clientX - shakeTrack.lastX;
+    if (Math.abs(dx) >= 14) {
+      const dir = dx > 0 ? 1 : -1;
+      if (shakeTrack.lastDir !== 0 && dir !== shakeTrack.lastDir) {
+        shakeTrack.swings++;
+        shakeTrack.lastSwingTime = now;
+        if (shakeTrack.swings >= 3) {
+          window.CatOutfits.triggerDizzy(cat, 4.2);
+          showCatBubble(cat, 'dizzy', 4.2);
+          shakeTrack.swings = 0;
+          shakeTrack.cooldown = now + 2200;
+        }
+      }
+      shakeTrack.lastDir = dir;
+      shakeTrack.lastX = clientX;
+    }
+  }
+
+
   window.addEventListener('pointermove', function (e) {
     const pt = getNDC(e);
 
@@ -1672,6 +1705,10 @@
       return;
     }
 
+    if (e.buttons > 0 && !holdState.lifted && !isDecorMode) {
+      if (typeof petState !== 'undefined' && petState.active && petState.cat) trackCatShake(petState.cat, pt.cx);
+      else if (holdState.active && holdState.cat) trackCatShake(holdState.cat, pt.cx);
+    }
     if (holdState.active && !holdState.lifted) {
       holdState.lastX = pt.cx;
       holdState.lastY = pt.cy;
@@ -1682,6 +1719,7 @@
     }
 
     if (holdState.active && holdState.lifted && holdState.cat && room.floorPlane) {
+      trackCatShake(holdState.cat, pt.cx);
       raycaster.setFromCamera(pointer, camera);
       const c = holdState.cat;
       const sr = c.scaleRatio || 1.0;
@@ -5029,6 +5067,11 @@
     const outfitClose = document.getElementById('btn-outfit-close');
     const targetBadge = document.getElementById('outfit-target-badge');
     const outfitGrid  = document.getElementById('outfit-grid');
+    if (outfitPanel) {
+      ['wheel', 'touchstart', 'touchmove', 'pointerdown'].forEach(function (evName) {
+        outfitPanel.addEventListener(evName, function (ev) { ev.stopPropagation(); }, { passive: true });
+      });
+    }
     if (outfitGrid && window.CatOutfits.CATALOG && window.CatOutfits.CATALOG.length) {
       outfitGrid.innerHTML = '';
       window.CatOutfits.CATALOG.forEach(function (item) {
@@ -5158,6 +5201,13 @@
         );
         controls.update();
         return { name: c.name, pos: [p.x, p.y, p.z], yaw: c.catRoot.rotation.y };
+      },
+      triggerDizzy: function (catKey, durSec) {
+        const c = catByKey[catKey] || cats[0];
+        if (c && window.CatOutfits && window.CatOutfits.triggerDizzy) {
+          window.CatOutfits.triggerDizzy(c, durSec || 4.2);
+          showCatBubble(c, 'dizzy', durSec || 4.2);
+        }
       },
       freezePose: function (catKey) {
         const c = catByKey[catKey] || cats[0];

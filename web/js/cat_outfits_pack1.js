@@ -723,8 +723,15 @@
         const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape, { depth: 0.004, bevelEnabled: false }), bladeMat);
         blade.position.z = -0.002;
         knife.add(blade);
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.085, 0.006), redEdgeMat);
-        edge.position.set(0.012, 0.070, 0);
+        // 严格贴合刀刃弧线的血迹窄带（与 bladeShape 同一条贝塞尔曲线，绝不错位）
+        const bloodShape = new THREE.Shape();
+        bloodShape.moveTo(0.011, 0.036);
+        bloodShape.lineTo(0.0185, 0.036);
+        bloodShape.quadraticCurveTo(0.022, 0.095, -0.006, 0.132);
+        bloodShape.quadraticCurveTo(0.014, 0.092, 0.011, 0.036);
+        bloodShape.closePath();
+        const edge = new THREE.Mesh(new THREE.ExtrudeGeometry(bloodShape, { depth: 0.0048, bevelEnabled: false }), redEdgeMat);
+        edge.position.z = -0.0024;
         knife.add(edge);
         rightPivot.add(knife);
 
@@ -1230,74 +1237,217 @@
         boneProps.push({ bone: chest, obj: g });
       }
 
+      if (CO.helpers.addChristmasTailBell) CO.helpers.addChristmasTailBell(cat, boneProps, animParts);
       return { id: 'reindeer', rootMeshes, boneProps, animParts };
     }
   );
 
   // =========================================================================
-  // 8. ⛪ 猫猫教皇套装 (pope)
+  // 8. ⛪ 猫猫教皇套装 (pope) —— 高精度重做版
+  // 完全对照参考图：
+  // - 米白金边拱尖教皇法冠（底部金十字+左右金猫爪与橄榄麦穗枝、上部金竖带圣百合纹+后飘带）
+  // - 纯白圣职立领 + 双层飘逸圣袍（底层白袍底摆 + 外层深红圆弧丝绒披肩 + 胸口立体金十字）
+  // - 左右肩垂落宽幅金边红丝绒圣带（精细金麦穗 + 底部大猫爪刺绣）
   // =========================================================================
   CO.registerOutfit(
-    { id: 'pope', name: '猫猫教皇套装', icon: '⛪', desc: '金边猫爪教皇法冠 + 十字架红袍 + 圣带' },
+    { id: 'pope', name: '猫猫教皇套装', icon: '⛪', desc: '金麦穗猫爪法冠 + 双层红白圣袍 + 金边圣带' },
     function buildPopeOutfit(cat) {
       const rootMeshes = [], boneProps = [], animParts = { wings: [], antennae: [], swingers: [] };
 
-      const bodyTex = cachedTex('pope_body', function (ctx, W, H) {
-        // 背面白色圣袍底 + 上身大红披肩
-        ctx.fillStyle = '#f8f6f2';
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#bd1418';
-        ctx.fillRect(0.26 * W, 0, 0.64 * W, H);
-        // 白色立领
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0.88 * W, 0, 0.12 * W, H);
-        // 金色滚边
-        ctx.fillStyle = '#e8b938';
-        ctx.fillRect(0.24 * W, 0, 0.03 * W, H);
-        addFabricGrain(ctx, W, H, 8088, 10000, 0.035);
+      // 1. 肩背深红丝绒薄内衬（保证肩头严密衔接不穿模）
+      const shoulderCap = buildSkinnedShell(cat, {
+        name: 'outfit_pope_shoulders',
+        color: 0x5a060a,
+        roughness: 0.82,
+        maskFn: function (v, x, y, z, nx, ny, nz, db, isFace) {
+          if (isFace) return false;
+          if (db === 4 || db === 5 || db === 6 || db >= 19) return false;
+          if (z < -0.14 || z > 0.345) return false;
+          if (y < 0.255) return false;
+          return true;
+        },
+        offsetFn: function () { return 0.0145; }
       });
+      if (shoulderCap) { cat.catRoot.add(shoulderCap); rootMeshes.push(shoulderCap); }
 
-      const body = buildSkinnedShell(cat, {
-        name: 'outfit_pope_body',
-        map: bodyTex,
-        fixSeamV: true,
-        roughness: 0.72,
-        maskFn: torsoMask({ zMin: -0.17, zMax: 0.392, frontSleeves: false, backShorts: false }),
-        offsetFn: function () { return 0.015; }
-      });
-      if (body) { cat.catRoot.add(body); rootMeshes.push(body); }
+      // 2. 双层飘逸圣袍（挂 spine_mid：底层纯白圣袍长摆 + 外层丝绒深红圆弧教皇披肩）
+      const spineMid = cat.boneMap && (cat.boneMap.spine_mid || cat.boneMap.spine_chest);
+      if (spineMid) {
+        const robeGroup = new THREE.Group();
+        robeGroup.name = 'outfit_pope_robe';
+        robeGroup.position.set(0, 0.012, 0.010);
 
-      // 胸前立体金色十字架 + 两条垂落金边猫爪红圣带
+        const whiteRobeMat = new THREE.MeshStandardMaterial({
+          color: 0xfaf8f4, roughness: 0.78, metalness: 0.02, side: THREE.DoubleSide
+        });
+        const redVelvetMat = new THREE.MeshStandardMaterial({
+          color: 0x5a060a, roughness: 0.82, metalness: 0.04,
+          bumpMap: getFabricBumpTexture(), bumpScale: 0.0018, side: THREE.DoubleSide
+        });
+
+        function buildDrapeCape(cfg) {
+          const segU = 44, segV = 14;
+          const positions = [], uvs = [], indices = [];
+          for (let iv = 0; iv <= segV; iv++) {
+            const v = iv / segV;
+            let rx, rzFront, rzBack, yBase, flare;
+            if (v <= 0.28) {
+              const a = (v / 0.28) * (Math.PI * 0.5);
+              const s = Math.sin(a), c = Math.cos(a);
+              rx = s * cfg.rx0;
+              rzFront = s * cfg.rzFront0;
+              rzBack  = s * cfg.rzBack0;
+              yBase = 0.096 + c * 0.040;
+              flare = 0;
+            } else {
+              const dv = (v - 0.28) / 0.72;
+              flare = Math.pow(dv, 1.12);
+              rx = cfg.rx0 + flare * cfg.flareX;
+              rzFront = cfg.rzFront0 + flare * cfg.flareF;
+              rzBack  = cfg.rzBack0  + flare * cfg.flareB;
+              yBase = 0.096 - dv * cfg.dropH;
+            }
+            for (let iu = 0; iu <= segU; iu++) {
+              const u = iu / segU;
+              const openGap = cfg.closed ? 0.0 : (cfg.openTop + Math.max(0, (v - 0.22) / 0.78) * cfg.openBot);
+              const theta = openGap + u * (Math.PI * 2 - openGap * 2);
+              const sinT = Math.sin(theta), cosT = Math.cos(theta);
+              const pleat = Math.sin(u * Math.PI * 10) * 0.008 * flare;
+              const rz = cosT >= 0 ? rzFront : rzBack;
+              // 前胸圆弧下摆造型（当 closed=true 时，正面中心略低呈优雅圆弧，两侧略抬）
+              const frontCurve = (cfg.frontArch && cosT > 0) ? (-Math.pow(cosT, 1.5) * cfg.frontArch * flare) : 0;
+              const px = sinT * (rx + pleat);
+              const pz = cosT * (rz + pleat);
+              const py = yBase + frontCurve;
+              positions.push(px, py, pz);
+              uvs.push(u, 1 - v);
+            }
+          }
+          for (let iv = 0; iv < segV; iv++) {
+            for (let iu = 0; iu < segU; iu++) {
+              const a = iv * (segU + 1) + iu, b = a + 1, c = a + (segU + 1), d = c + 1;
+              indices.push(a, c, b, b, c, d);
+            }
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          g.setIndex(indices);
+          g.computeVertexNormals();
+          return g;
+        }
+
+        // 2a. 底层纯白圣袍（从两侧与后方垂落，比红披肩长出约 5cm，正面微敞露猫爪）
+        const whiteCape = new THREE.Mesh(buildDrapeCape({
+          rx0: 0.140, rzFront0: 0.275, rzBack0: 0.232,
+          flareX: 0.088, flareF: 0.030, flareB: 0.075,
+          dropH: 0.245, closed: false, openTop: 0.34, openBot: 0.26
+        }), whiteRobeMat);
+        whiteCape.castShadow = true;
+        robeGroup.add(whiteCape);
+
+        // 2b. 外层丝绒深红教皇短披肩（闭合圆弧包覆胸前、双肩与后背）
+        const redCape = new THREE.Mesh(buildDrapeCape({
+          rx0: 0.150, rzFront0: 0.332, rzBack0: 0.242,
+          flareX: 0.064, flareF: 0.032, flareB: 0.058,
+          dropH: 0.175, closed: true, frontArch: 0.032
+        }), redVelvetMat);
+        redCape.castShadow = true;
+        robeGroup.add(redCape);
+
+        spineMid.add(robeGroup);
+        boneProps.push({ bone: spineMid, obj: robeGroup });
+      }
+
+      // 3. 纯白圣职立领 + 胸口立体亮金十字架 + 左右双肩垂落宽幅金边猫爪麦穗圣带
       const chest = cat.boneMap && cat.boneMap.spine_chest;
       if (chest) {
         const g = new THREE.Group();
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0be32, roughness: 0.32, metalness: 0.65 });
-        const stoleTex = cachedTex('pope_stole', function (ctx, W, H) {
-          ctx.fillStyle = '#b81216'; ctx.fillRect(0, 0, W, H);
-          ctx.strokeStyle = '#f0be32'; ctx.lineWidth = 28; ctx.strokeRect(14, 14, W - 28, H - 28);
-          // 金色猫爪印
-          ctx.fillStyle = '#f0be32';
-          ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.76, 72, 58, 0, 0, Math.PI * 2); ctx.fill();
-          [-0.22, -0.07, 0.07, 0.22].forEach(function (dx, idx) {
+        const whiteCollarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4c438, roughness: 0.28, metalness: 0.72 });
+
+        // 3a. 绕颈纯白圣职圆立领（紧密贴合下巴下方，完整连续一圈）
+        const collarPts = [
+          new THREE.Vector3( 0.000,  0.032,  0.194),
+          new THREE.Vector3( 0.074,  0.042,  0.170),
+          new THREE.Vector3( 0.112,  0.068,  0.106),
+          new THREE.Vector3( 0.000,  0.118,  0.025),
+          new THREE.Vector3(-0.112,  0.068,  0.106),
+          new THREE.Vector3(-0.074,  0.042,  0.170)
+        ];
+        const collarMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(collarPts, true), 44, 0.022, 12, true),
+          whiteCollarMat
+        );
+        collarMesh.castShadow = true;
+        g.add(collarMesh);
+
+        // 3b. 正胸口立体亮金色圆边小十字架（紧贴深红披肩前胸正中！）
+        const crossGroup = new THREE.Group();
+        crossGroup.position.set(0, -0.046, 0.215);
+        crossGroup.rotation.x = -0.10;
+        const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.058, 0.009), goldMat);
+        const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.011, 0.009), goldMat);
+        hBar.position.y = 0.011;
+        crossGroup.add(vBar, hBar);
+        g.add(crossGroup);
+
+        // 3c. 左右垂落宽幅金边红丝绒圣带（精细绣制金色长麦穗枝条 + 底部醒目大猫爪印）
+        const stoleTex = cachedTex('pope_stole_v2', function (ctx, W, H) {
+          ctx.fillStyle = '#a81216';
+          ctx.fillRect(0, 0, W, H);
+          // 亮金色精致包边
+          ctx.strokeStyle = '#f2c144';
+          ctx.lineWidth = 30;
+          ctx.strokeRect(15, 15, W - 30, H - 30);
+          ctx.strokeStyle = '#c49222';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(32, 32, W - 64, H - 64);
+
+          // 上半段优雅金色麦穗/橄榄枝
+          ctx.strokeStyle = '#f2c144';
+          ctx.fillStyle = '#f2c144';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.50, H * 0.10);
+          ctx.quadraticCurveTo(W * 0.46, H * 0.34, W * 0.50, H * 0.56);
+          ctx.stroke();
+          for (let i = 0; i < 6; i++) {
+            const yy = H * (0.14 + i * 0.068);
+            [-1, 1].forEach(function (s) {
+              ctx.beginPath();
+              ctx.ellipse(W * 0.50 + s * 36, yy, 32, 12, s * -0.55, 0, Math.PI * 2);
+              ctx.stroke();
+            });
+          }
+
+          // 底部醒目精致的金色镂空大猫爪印（完全还原参考图！）
+          ctx.lineWidth = 10;
+          // 掌心垫
+          ctx.beginPath();
+          ctx.moveTo(W * 0.50, H * 0.72);
+          ctx.bezierCurveTo(W * 0.74, H * 0.72, W * 0.78, H * 0.90, W * 0.50, H * 0.89);
+          ctx.bezierCurveTo(W * 0.22, H * 0.90, W * 0.26, H * 0.72, W * 0.50, H * 0.72);
+          ctx.stroke();
+          // 4 颗圆润小肉垫趾头
+          const toes = [
+            [0.29, 0.70, -0.35], [0.42, 0.63, -0.12],
+            [0.58, 0.63,  0.12], [0.71, 0.70,  0.35]
+          ];
+          toes.forEach(function (t) {
             ctx.beginPath();
-            ctx.arc(W * (0.5 + dx), H * (idx === 1 || idx === 2 ? 0.56 : 0.61), 24, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.ellipse(W * t[0], H * t[1], 22, 30, t[2], 0, Math.PI * 2);
+            ctx.stroke();
           });
         });
-        const stoleMat = new THREE.MeshStandardMaterial({ map: stoleTex, roughness: 0.72 });
+        const stoleMat = new THREE.MeshStandardMaterial({ map: stoleTex, roughness: 0.68, metalness: 0.08, side: THREE.DoubleSide });
 
-        // 正胸金色十字架
-        const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.056, 0.008), goldMat);
-        vBar.position.set(0, -0.025, 0.184);
-        const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.010, 0.008), goldMat);
-        hBar.position.set(0, -0.014, 0.184);
-        g.add(vBar, hBar);
-
-        // 左右垂落长圣带
         [-1, 1].forEach(function (side) {
-          const st = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.165, 0.008), stoleMat);
-          st.position.set(side * 0.078, -0.055, 0.168);
-          st.rotation.y = side * 0.36;
+          // 略微向外倾斜自然贴着肩前垂落的梯形宽圣带
+          const stGeo = new THREE.BoxGeometry(0.056, 0.188, 0.008);
+          const st = new THREE.Mesh(stGeo, stoleMat);
+          st.position.set(side * 0.105, -0.052, 0.188);
+          st.rotation.set(-0.14, side * 0.34, side * 0.14);
           st.castShadow = true;
           g.add(st);
         });
@@ -1306,54 +1456,370 @@
         boneProps.push({ bone: chest, obj: g });
       }
 
-      // 头部高耸米白金边教皇法冠（Mitre）
+      // 4. 高精度刺绣拱尖教皇法冠（Mitre，挂 head 骨：完整还原顶部金百合+底带金十字+双侧猫爪橄榄枝+后飘带！）
       const head = cat.boneMap && cat.boneMap.head;
       if (head) {
         const mitre = new THREE.Group();
-        mitre.position.set(0, 0.078, 0.010);
-        mitre.rotation.x = -0.08;
+        mitre.position.set(0, 0.064, 0.012);
+        mitre.rotation.x = -0.06;
 
-        const mitreTex = cachedTex('pope_mitre', function (ctx, W, H) {
-          ctx.fillStyle = '#faf7f0'; ctx.fillRect(0, 0, W, H);
-          // 金边与十字架纹
-          ctx.fillStyle = '#eab830';
-          ctx.fillRect(0, H * 0.84, W, H * 0.10);
-          ctx.fillRect(0, H * 0.44, W, H * 0.07);
-          // 居中大金十字
-          ctx.fillRect(W * 0.46, H * 0.16, W * 0.08, H * 0.56);
-          ctx.fillRect(W * 0.34, H * 0.30, W * 0.32, H * 0.08);
+        const mitreFrontTex = cachedTex('pope_mitre_front_v2', function (ctx, W, H) {
+          ctx.fillStyle = '#fbf9f4';
+          ctx.fillRect(0, 0, W, H);
+          const GOLD = '#dca82e';
+          const GOLD_LT = '#f2c852';
+
+          // 底部宽带弧形上边界（大约在 y = 0.60*H 处微微向上拱起）
+          ctx.strokeStyle = GOLD;
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.moveTo(0, H * 0.66);
+          ctx.quadraticCurveTo(W * 0.50, H * 0.52, W, H * 0.66);
+          ctx.stroke();
+
+          // 上半部中央垂直双金线织带
+          ctx.fillStyle = '#f4efe2';
+          ctx.fillRect(W * 0.42, 0, W * 0.16, H * 0.58);
+          ctx.strokeStyle = GOLD;
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.42, 0); ctx.lineTo(W * 0.42, H * 0.58);
+          ctx.moveTo(W * 0.58, 0); ctx.lineTo(W * 0.58, H * 0.58);
+          ctx.stroke();
+
+          // 织带内上部圣百合/三叶花纹 + T 纹
+          ctx.fillStyle = GOLD;
+          ctx.beginPath(); ctx.ellipse(W * 0.50, H * 0.16, 8, 28, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(W * 0.465, H * 0.20, 7, 20, -0.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(W * 0.535, H * 0.20, 7, 20,  0.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(W * 0.45, H * 0.34, W * 0.10, 12);
+          ctx.fillRect(W * 0.485, H * 0.34, 16, H * 0.15);
+
+          // 下半带正中醒目金色十字架（微展臂）
+          ctx.fillStyle = GOLD_LT;
+          ctx.strokeStyle = GOLD;
+          ctx.lineWidth = 4;
+          ctx.fillRect(W * 0.47, H * 0.62, W * 0.06, H * 0.26);
+          ctx.fillRect(W * 0.40, H * 0.70, W * 0.20, H * 0.075);
+
+          // 下半带左右对称：精致金色小猫爪 + 舒展橄榄枝叶
+          [-1, 1].forEach(function (side) {
+            const px = W * (0.50 + side * 0.19);
+            const py = H * 0.74;
+            ctx.strokeStyle = GOLD;
+            ctx.lineWidth = 5;
+            // 小猫爪
+            ctx.beginPath(); ctx.ellipse(px, py + 12, 14, 11, 0, 0, Math.PI * 2); ctx.stroke();
+            [-14, -5, 5, 14].forEach(function (dx, k) {
+              ctx.beginPath();
+              ctx.arc(px + dx, py - (k === 1 || k === 2 ? 8 : 2), 5, 0, Math.PI * 2);
+              ctx.stroke();
+            });
+            // 向外延伸的橄榄枝与小叶
+            ctx.beginPath();
+            ctx.moveTo(px + side * 24, py + 6);
+            ctx.quadraticCurveTo(px + side * 62, py + 20, px + side * 96, py + 44);
+            ctx.stroke();
+            for (let j = 0; j < 4; j++) {
+              const lx = px + side * (36 + j * 18);
+              const ly = py + 12 + j * 9;
+              ctx.beginPath(); ctx.ellipse(lx, ly - 10, 10, 4, side * -0.5, 0, Math.PI * 2); ctx.stroke();
+              ctx.beginPath(); ctx.ellipse(lx - side * 4, ly + 10, 10, 4, side * 0.6, 0, Math.PI * 2); ctx.stroke();
+            }
+          });
         });
-        const mitreMat = new THREE.MeshStandardMaterial({ map: mitreTex, roughness: 0.78 });
-        const goldRim = new THREE.MeshStandardMaterial({ color: 0xeab830, roughness: 0.35, metalness: 0.55 });
 
-        // 拱尖盾形教皇冠（前后两面饱满微鼓）
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfbf9f4, roughness: 0.76 });
+        const frontMat = new THREE.MeshStandardMaterial({ map: mitreFrontTex, roughness: 0.70, metalness: 0.08 });
+        const goldRimMat = new THREE.MeshStandardMaterial({ color: 0xe6b432, roughness: 0.32, metalness: 0.65 });
+
+        // 柔和贴合头顶弧度的拱尖法冠（用微弯的盾形曲面构建，正反面都美观）
         const sh = new THREE.Shape();
-        sh.moveTo(-0.082, 0);
-        sh.lineTo(-0.092, 0.085);
-        sh.quadraticCurveTo(-0.068, 0.165, 0, 0.195);
-        sh.quadraticCurveTo(0.068, 0.165, 0.092, 0.085);
-        sh.lineTo(0.082, 0);
+        sh.moveTo(-0.088, 0.00);
+        sh.lineTo(-0.104, 0.095);
+        sh.quadraticCurveTo(-0.072, 0.175, 0, 0.205);
+        sh.quadraticCurveTo( 0.072, 0.175, 0.104, 0.095);
+        sh.lineTo( 0.088, 0.00);
+        sh.quadraticCurveTo(0, 0.022, -0.088, 0.00);
         sh.closePath();
+
+        // 规范化 UV 到 [0,1]x[0,1] 让高清刺绣图案 1:1 完美铺满法冠正面！
         const mGeo = new THREE.ExtrudeGeometry(sh, {
-          depth: 0.078, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.010, bevelThickness: 0.010
+          depth: 0.086, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.008, bevelThickness: 0.008
         });
-        mGeo.translate(0, 0, -0.039);
-        const crown = new THREE.Mesh(mGeo, mitreMat);
+        mGeo.translate(0, 0, -0.043);
+        const posAttr = mGeo.attributes.position;
+        const uvAttr = mGeo.attributes.uv;
+        for (let i = 0; i < posAttr.count; i++) {
+          const px = posAttr.getX(i), py = posAttr.getY(i);
+          uvAttr.setXY(i, (px + 0.112) / 0.224, py / 0.213);
+        }
+        uvAttr.needsUpdate = true;
+
+        const crown = new THREE.Mesh(mGeo, [frontMat, whiteMat]);
         crown.castShadow = true;
         mitre.add(crown);
 
-        // 底部金色冠圈
-        const band = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.010, 8, 28), goldRim);
-        band.rotation.x = Math.PI / 2;
-        band.scale.set(1.06, 0.82, 1.0);
-        band.position.y = 0.005;
-        mitre.add(band);
+        // 法冠正面外廓一圈立体亮金色滚边线！
+        const rimPts = [
+          new THREE.Vector3(-0.090, 0.004, 0.050),
+          new THREE.Vector3(-0.106, 0.096, 0.050),
+          new THREE.Vector3(-0.062, 0.168, 0.050),
+          new THREE.Vector3( 0.000, 0.207, 0.050),
+          new THREE.Vector3( 0.062, 0.168, 0.050),
+          new THREE.Vector3( 0.106, 0.096, 0.050),
+          new THREE.Vector3( 0.090, 0.004, 0.050)
+        ];
+        const goldOutline = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPts, false), 32, 0.0055, 8, false),
+          goldRimMat
+        );
+        mitre.add(goldOutline);
+
+        // 背面经典两条垂落的小白金边飘带（Lappets）
+        [-1, 1].forEach(function (side) {
+          const lap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.095, 0.005), whiteMat);
+          lap.position.set(side * 0.028, -0.036, -0.052);
+          lap.rotation.set(0.22, 0, -side * 0.12);
+          mitre.add(lap);
+        });
 
         head.add(mitre);
         boneProps.push({ bone: head, obj: mitre });
       }
 
       return { id: 'pope', rootMeshes, boneProps, animParts };
+    }
+  );
+
+  // =========================================================================
+  // 8b. 🖤 修女套装 (nun) —— 全新新增！
+  // 完全对照参考图：
+  // - 头部：纯白圆弧修女额带（Coif）露出软萌大圆脸 + 纯黑丝绒长头巾（Veil）向双肩垂落
+  // - 胸前：纯白小立领 + 饱满圆润的纯白半圆形大胸围领（Wimple），居中醒目纯黑大十字架
+  // - 身体：端庄纯黑哑光修女长袍斗篷（露出毛茸茸两只小前爪）
+  // =========================================================================
+  CO.registerOutfit(
+    { id: 'nun', name: '修女套装', icon: '🕊️', desc: '黑白修女长头巾 + 白色大十字胸领 + 黑长袍' },
+    function buildNunOutfit(cat) {
+      const rootMeshes = [], boneProps = [], animParts = { wings: [], antennae: [], swingers: [] };
+
+      const pureBlackMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0c0f, roughness: 0.88, metalness: 0.02,
+        bumpMap: getFabricBumpTexture(), bumpScale: 0.0020, side: THREE.DoubleSide
+      });
+      const pureWhiteMat = new THREE.MeshStandardMaterial({
+        color: 0xfbfbfc, roughness: 0.78, metalness: 0.01, side: THREE.DoubleSide
+      });
+
+      // 1. 纯黑修女长袍躯干内衬（包住肩背与上身，防止任何角度穿模）
+      const bodyShell = buildSkinnedShell(cat, {
+        name: 'outfit_nun_body',
+        color: 0x0b0c0f,
+        roughness: 0.88,
+        maskFn: torsoMask({ zMin: -0.165, zMax: 0.392, frontSleeves: true, backShorts: false }),
+        offsetFn: function () { return 0.0145; }
+      });
+      if (bodyShell) { cat.catRoot.add(bodyShell); rootMeshes.push(bodyShell); }
+
+      // 2. 端庄纯黑 A 字修女长袍裙摆（挂 spine_mid，向两侧与后背优雅垂坠）
+      const spineMid = cat.boneMap && (cat.boneMap.spine_mid || cat.boneMap.spine_chest);
+      if (spineMid) {
+        const habitGroup = new THREE.Group();
+        habitGroup.position.set(0, 0.010, 0.010);
+
+        const segU = 44, segV = 12;
+        const positions = [], uvs = [], indices = [];
+        for (let iv = 0; iv <= segV; iv++) {
+          const v = iv / segV;
+          let rx, rzFront, rzBack, yBase, flare;
+          if (v <= 0.25) {
+            const a = (v / 0.25) * (Math.PI * 0.5);
+            rx = 0.02 + Math.sin(a) * 0.132;
+            rzFront = 0.09 + Math.sin(a) * 0.220;
+            rzBack  = 0.06 + Math.sin(a) * 0.175;
+            yBase = 0.095 + Math.cos(a) * 0.038;
+            flare = 0;
+          } else {
+            const dv = (v - 0.25) / 0.75;
+            flare = Math.pow(dv, 1.10);
+            rx = 0.152 + flare * 0.068;
+            rzFront = 0.310 + flare * 0.030;
+            rzBack  = 0.235 + flare * 0.068;
+            yBase = 0.095 - dv * 0.235;
+          }
+          for (let iu = 0; iu <= segU; iu++) {
+            const u = iu / segU;
+            // 正面底部留一点点圆口露出两只可爱前爪
+            const openGap = Math.max(0, (v - 0.45) / 0.55) * 0.28;
+            const theta = openGap + u * (Math.PI * 2 - openGap * 2);
+            const sinT = Math.sin(theta), cosT = Math.cos(theta);
+            const pleat = Math.sin(u * Math.PI * 8) * 0.007 * flare;
+            const rz = cosT >= 0 ? rzFront : rzBack;
+            positions.push(sinT * (rx + pleat), yBase, cosT * (rz + pleat));
+            uvs.push(u, 1 - v);
+          }
+        }
+        for (let iv = 0; iv < segV; iv++) {
+          for (let iu = 0; iu < segU; iu++) {
+            const a = iv * (segU + 1) + iu, b = a + 1, c = a + (segU + 1), d = c + 1;
+            indices.push(a, c, b, b, c, d);
+          }
+        }
+        const hGeo = new THREE.BufferGeometry();
+        hGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        hGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        hGeo.setIndex(indices);
+        hGeo.computeVertexNormals();
+        const habitMesh = new THREE.Mesh(hGeo, pureBlackMat);
+        habitMesh.castShadow = true;
+        habitGroup.add(habitMesh);
+
+        spineMid.add(habitGroup);
+        boneProps.push({ bone: spineMid, obj: habitGroup });
+      }
+
+      // 3. 胸前纯白小立领 + 饱满纯白半圆形大胸围领（Wimple）+ 正中醒目纯黑大十字架（挂 spine_chest）
+      const chest = cat.boneMap && cat.boneMap.spine_chest;
+      if (chest) {
+        const wimpleGroup = new THREE.Group();
+
+        // 3a. 紧贴下巴下方的纯白小立领圈
+        const collarPts = [
+          new THREE.Vector3( 0.000,  0.032,  0.194),
+          new THREE.Vector3( 0.075,  0.042,  0.172),
+          new THREE.Vector3( 0.114,  0.068,  0.106),
+          new THREE.Vector3( 0.000,  0.118,  0.025),
+          new THREE.Vector3(-0.114,  0.068,  0.106),
+          new THREE.Vector3(-0.075,  0.042,  0.172)
+        ];
+        const collar = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(collarPts, true), 44, 0.019, 10, true),
+          pureWhiteMat
+        );
+        wimpleGroup.add(collar);
+
+        // 3b. 饱满圆润的纯白 U 形大胸围领（曲面贴合胸前，正中印纯黑大十字架！）
+        const bibTex = cachedTex('nun_wimple_bib', function (ctx, W, H) {
+          ctx.fillStyle = '#fbfbfc';
+          ctx.fillRect(0, 0, W, H);
+          // 居中醒目端庄的纯黑大十字架
+          ctx.fillStyle = '#0d0e11';
+          ctx.fillRect(W * 0.455, H * 0.24, W * 0.09, H * 0.56);
+          ctx.fillRect(W * 0.33,  H * 0.39, W * 0.34, H * 0.09);
+        });
+        const bibMat = new THREE.MeshStandardMaterial({ map: bibTex, roughness: 0.76, side: THREE.DoubleSide });
+
+        // 构建优雅弯曲贴合前胸的圆弧盾形白围领
+        const segX = 20, segY = 14;
+        const bPos = [], bUv = [], bIdx = [];
+        for (let iy = 0; iy <= segY; iy++) {
+          const v = iy / segY; // 0 = 颈口顶, 1 = 圆弧底边
+          // 顶部宽，中段最宽，底部收成饱满半圆弧
+          const halfAng = (0.78 - Math.pow(Math.max(0, v - 0.35) / 0.65, 1.8) * 0.72);
+          const radius = 0.145 + Math.sin(v * Math.PI) * 0.015;
+          const py = 0.036 - v * 0.168;
+          for (let ix = 0; ix <= segX; ix++) {
+            const u = ix / segX; // 0 -> 1
+            const ang = (u - 0.5) * 2 * halfAng;
+            const px = Math.sin(ang) * radius;
+            const pz = 0.072 + Math.cos(ang) * (radius + 0.008);
+            bPos.push(px, py, pz);
+            bUv.push(u, 1 - v);
+          }
+        }
+        for (let iy = 0; iy < segY; iy++) {
+          for (let ix = 0; ix < segX; ix++) {
+            const a = iy * (segX + 1) + ix, b = a + 1, c = a + (segX + 1), d = c + 1;
+            bIdx.push(a, c, b, b, c, d);
+          }
+        }
+        const bibGeo = new THREE.BufferGeometry();
+        bibGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+        bibGeo.setAttribute('uv', new THREE.Float32BufferAttribute(bUv, 2));
+        bibGeo.setIndex(bIdx);
+        bibGeo.computeVertexNormals();
+        const bibMesh = new THREE.Mesh(bibGeo, bibMat);
+        bibMesh.castShadow = true;
+        wimpleGroup.add(bibMesh);
+
+        chest.add(wimpleGroup);
+        boneProps.push({ bone: chest, obj: wimpleGroup });
+      }
+
+      // 4. 修女标志性黑白头巾（挂 head 骨：纯白圆弧额带 + 两侧垂落 A 字纯黑头纱！）
+      const head = cat.boneMap && cat.boneMap.head;
+      if (head) {
+        const veilGroup = new THREE.Group();
+        veilGroup.position.set(0, 0.005, 0.004);
+
+        // 4a. 内层纯白圆弧修女额带（优雅框住额头与双颊上方，衬出无辜大圆脸）
+        const coifPts = [];
+        for (let i = 0; i <= 24; i++) {
+          const a = -0.18 + (i / 24) * (Math.PI + 0.36); // 从右颊下方绕过额头顶到左颊下方
+          const cx = Math.cos(a) * 0.112;
+          const cy = -0.012 + Math.sin(a) * 0.098;
+          const cz = 0.056 - Math.cos(a) * Math.cos(a) * 0.022;
+          coifPts.push(new THREE.Vector3(cx, cy, cz));
+        }
+        const coifMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coifPts, false), 32, 0.019, 10, false),
+          pureWhiteMat
+        );
+        coifMesh.castShadow = true;
+        veilGroup.add(coifMesh);
+
+        // 4b. 外层纯黑修女长头巾（顶部圆润包覆头顶与双耳，沿两侧与后脑优雅向双肩呈 A 字垂落！）
+        const segU = 36, segV = 16;
+        const vPos = [], vUv = [], vIdx = [];
+        for (let iv = 0; iv <= segV; iv++) {
+          const v = iv / segV; // 0 = 头顶正中, 0.35 = 额侧外沿, 1.0 = 垂到双肩的飘逸头纱下摆
+          let rx, rzFront, rzBack, py;
+          if (v <= 0.36) {
+            const a = (v / 0.36) * (Math.PI * 0.5);
+            rx = 0.012 + Math.sin(a) * 0.126;
+            rzFront = 0.012 + Math.sin(a) * 0.072;
+            rzBack  = 0.012 + Math.sin(a) * 0.132;
+            py = 0.032 + Math.cos(a) * 0.088;
+          } else {
+            const dv = (v - 0.36) / 0.64;
+            rx = 0.138 + dv * 0.078; // 两侧优雅向外呈 A 字垂落到双肩！
+            rzFront = 0.084 - dv * 0.018;
+            rzBack  = 0.144 + dv * 0.045;
+            py = 0.032 - dv * 0.245;
+          }
+          for (let iu = 0; iu <= segU; iu++) {
+            const u = iu / segU;
+            // 正面露出圆脸与白色额带（前口张角约 ±0.88 rad）
+            const openFront = 0.86;
+            const theta = openFront + u * (Math.PI * 2 - openFront * 2);
+            const sinT = Math.sin(theta), cosT = Math.cos(theta);
+            const rz = cosT >= 0 ? rzFront : rzBack;
+            const wave = Math.sin(u * Math.PI * 6) * 0.006 * Math.max(0, v - 0.36);
+            vPos.push(sinT * (rx + wave), py, cosT * (rz + wave));
+            vUv.push(u, 1 - v);
+          }
+        }
+        for (let iv = 0; iv < segV; iv++) {
+          for (let iu = 0; iu < segU; iu++) {
+            const a = iv * (segU + 1) + iu, b = a + 1, c = a + (segU + 1), d = c + 1;
+            vIdx.push(a, c, b, b, c, d);
+          }
+        }
+        const veilGeo = new THREE.BufferGeometry();
+        veilGeo.setAttribute('position', new THREE.Float32BufferAttribute(vPos, 3));
+        veilGeo.setAttribute('uv', new THREE.Float32BufferAttribute(vUv, 2));
+        veilGeo.setIndex(vIdx);
+        veilGeo.computeVertexNormals();
+        const veilMesh = new THREE.Mesh(veilGeo, pureBlackMat);
+        veilMesh.castShadow = true;
+        veilGroup.add(veilMesh);
+
+        head.add(veilGroup);
+        boneProps.push({ bone: head, obj: veilGroup });
+      }
+
+      return { id: 'nun', rootMeshes, boneProps, animParts };
     }
   );
 

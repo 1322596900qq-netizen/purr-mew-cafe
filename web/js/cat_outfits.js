@@ -968,6 +968,22 @@ window.CatOutfits = (function () {
     return rec ? rec.id : 'none';
   }
 
+
+  // =========================================================================
+  // 摇晃晕乎乎状态（仅轻微晃头，晕表情完全由气泡 emoji 😵‍💫 呈现，不加 3D 眼/星星）
+  // =========================================================================
+  const dizzyMap = new Map(); // cat -> { timer, duration }
+
+  function clearDizzy(cat) {
+    dizzyMap.delete(cat);
+  }
+
+  function triggerDizzy(cat, durationSec) {
+    if (!cat) return;
+    const dur = durationSec || 4.0;
+    dizzyMap.set(cat, { timer: dur, duration: dur });
+  }
+
   function update(dt, elapsed) {
     const t = elapsed || 0;
     attachedMap.forEach(function (rec, cat) {
@@ -1005,6 +1021,126 @@ window.CatOutfits = (function () {
         }
       }
     });
+    if (dizzyMap.size > 0) {
+      const step = Math.min(dt || 0.016, 0.1);
+      dizzyMap.forEach(function (d, cat) {
+        d.timer -= step;
+        if (d.timer <= 0) {
+          dizzyMap.delete(cat);
+          return;
+        }
+        if (cat.boneMap && cat.boneMap.head) {
+          const fade = Math.min(1.0, d.timer / 0.8);
+          cat.boneMap.head.rotation.z += Math.sin(t * 9.5) * 0.12 * fade;
+        }
+      });
+    }
+  }
+
+
+  // =========================================================================
+  // 圣诞通用配饰：屁股后方蝴蝶结 + 冬青绿叶 + 双金色圣诞铃铛 (挂 root_pelvis)
+  // =========================================================================
+  function addChristmasTailBell(cat, boneProps, animParts, opts) {
+    const pelvis = cat.boneMap && cat.boneMap.root_pelvis;
+    if (!pelvis) return null;
+    opts = opts || {};
+    const group = new THREE.Group();
+    group.name = 'outfit_xmas_butt_bell';
+    // 紧贴尾根下方的屁股后表面，朝向 -Z（正对猫屁股后方）
+    group.position.set(0, opts.y != null ? opts.y : -0.016, opts.z != null ? opts.z : -0.152);
+    group.rotation.y = Math.PI;
+    group.rotation.x = opts.tiltX != null ? opts.tiltX : 0.14;
+
+    const redRibbonMat = new THREE.MeshStandardMaterial({
+      color: 0x980a12, roughness: 0.42, metalness: 0.06, side: THREE.DoubleSide
+    });
+    const hollyMat = new THREE.MeshStandardMaterial({
+      color: 0x165e28, roughness: 0.52, metalness: 0.04, side: THREE.DoubleSide
+    });
+    const goldBellMat = new THREE.MeshStandardMaterial({
+      color: 0xf7ca44, roughness: 0.20, metalness: 0.86
+    });
+    const grooveMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2306, roughness: 0.65, metalness: 0.25
+    });
+
+    // 1. 底部松枝/冬青绿叶扇形衬底
+    const leafGeo = new THREE.SphereGeometry(0.018, 10, 8);
+    leafGeo.scale(1.45, 0.58, 0.28);
+    [
+      [-0.028, 0.008, -0.004, 0.35],
+      [0.028, 0.008, -0.004, -0.35],
+      [-0.024, -0.010, -0.005, -0.45],
+      [0.024, -0.010, -0.005, 0.45],
+      [0.0, 0.018, -0.005, 0.0]
+    ].forEach(function (c) {
+      const lf = new THREE.Mesh(leafGeo, hollyMat);
+      lf.position.set(c[0], c[1], c[2]);
+      lf.rotation.z = c[3];
+      group.add(lf);
+    });
+
+    // 2. 饱满大红丝带蝴蝶结（左/右耳 + 中心结 + 双飘带）
+    [-1, 1].forEach(function (s) {
+      const loop = new THREE.Mesh(new THREE.SphereGeometry(0.017, 14, 10), redRibbonMat);
+      loop.scale.set(1.38, 0.82, 0.46);
+      loop.position.set(s * 0.020, 0.010, 0.005);
+      loop.rotation.z = -s * 0.24;
+      loop.rotation.y = s * 0.22;
+      group.add(loop);
+
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.036, 0.0035), redRibbonMat);
+      tail.position.set(s * 0.017, -0.016, 0.003);
+      tail.rotation.z = s * 0.34;
+      group.add(tail);
+    });
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 12, 10), redRibbonMat);
+    knot.scale.set(1.15, 0.92, 0.85);
+    knot.position.set(0, 0.008, 0.009);
+    group.add(knot);
+
+    // 3. 双金色圣诞铃铛（挂载到摇晃枢轴，走路时清脆晃动）
+    const bellPivot = new THREE.Group();
+    bellPivot.position.set(0, 0.002, 0.012);
+    [-1, 1].forEach(function (s) {
+      const bWrap = new THREE.Group();
+      bWrap.position.set(s * 0.0155, -0.020, 0.004);
+      bWrap.rotation.z = -s * 0.16;
+
+      // 挂环
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0045, 0.0014, 8, 12), goldBellMat);
+      ring.position.y = 0.015;
+      bWrap.add(ring);
+
+      // 铃铛主体
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 16, 14), goldBellMat);
+      ball.scale.set(1.0, 1.04, 1.0);
+      bWrap.add(ball);
+
+      // 赤道腰棱
+      const ridge = new THREE.Mesh(new THREE.TorusGeometry(0.0146, 0.0018, 8, 18), goldBellMat);
+      ridge.rotation.x = Math.PI / 2;
+      bWrap.add(ridge);
+
+      // 底部十字铃口暗槽
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.0032, 0.0045), grooveMat);
+      slit.position.set(0, -0.0115, 0.006);
+      bWrap.add(slit);
+      const hole = new THREE.Mesh(new THREE.SphereGeometry(0.0035, 8, 8), grooveMat);
+      hole.position.set(0, -0.012, 0.008);
+      bWrap.add(hole);
+
+      bellPivot.add(bWrap);
+    });
+    group.add(bellPivot);
+
+    pelvis.add(group);
+    if (boneProps) boneProps.push({ bone: pelvis, obj: group });
+    if (animParts && animParts.swingers) {
+      animParts.swingers.push({ pivot: bellPivot, axis: 'z', base: 0, phase: 0.8 });
+    }
+    return group;
   }
 
   return {
@@ -1014,10 +1150,13 @@ window.CatOutfits = (function () {
     getOutfit: getOutfit,
     clearOutfit: clearOutfit,
     update: update,
+    triggerDizzy: triggerDizzy,
+    clearDizzy: clearDizzy,
     helpers: {
       buildSkinnedShell: buildSkinnedShell,
       getFabricBumpTexture: getFabricBumpTexture,
-      computeTorsoUV: computeTorsoUV
+      computeTorsoUV: computeTorsoUV,
+      addChristmasTailBell: addChristmasTailBell
     }
   };
 })();
