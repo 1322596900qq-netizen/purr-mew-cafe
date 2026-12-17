@@ -1010,3 +1010,124 @@ html, body {
 .snap-detail-sheet .snap-album-title { color: #fff; }
 .snap-detail-sheet .snap-album-count { color: #cdbfb6; }
 .snap-detail-img { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; }
+
+/* ==================== 猫咪 3D 换装模块 UI ==================== */
+.outfit-toggle.active {
+  background: linear-gradient(135deg, #f59e0b, #ef4444) !important;
+  color: #fff !important;
+  border-color: rgba(255, 224, 130, 0.75) !important;
+}
+.outfit-panel {
+  position: fixed;
+  top: 122px;
+  right: 12px;
+  width: min(306px, calc(100vw - 24px));
+  z-index: 45;
+  background: rgba(24, 21, 34, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 12px 12px 10px;
+  color: #fff;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+.outfit-panel.hidden { display: none !important; }
+.outfit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.outfit-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.outfit-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.outfit-target-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.18);
+  color: #ffd873;
+  border: 1px solid rgba(255, 209, 102, 0.35);
+}
+.outfit-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e7eb;
+  font-size: 13px;
+  cursor: pointer;
+}
+.outfit-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.outfit-card {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.outfit-card:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.outfit-card:active {
+  transform: scale(0.98);
+}
+.outfit-card.active {
+  background: linear-gradient(135deg, rgba(255, 209, 64, 0.24), rgba(239, 68, 68, 0.22));
+  border-color: rgba(255, 214, 70, 0.8);
+}
+.outfit-ico {
+  grid-row: 1 / span 2;
+  font-size: 22px;
+  text-align: center;
+}
+.outfit-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+.outfit-desc {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.outfit-foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+}
+.outfit-quick-btn {
+  flex: 1;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 214, 70, 0.45);
+  background: rgba(255, 214, 70, 0.18);
+  color: #ffe285;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.outfit-quick-btn.ghost {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #d1d5db;
+}

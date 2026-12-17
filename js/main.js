@@ -4391,6 +4391,7 @@
     for (let i = 0; i < cats.length; i++) {
       cats[i].update(dt, elapsed, room.obstacles || [], camera.position, cats, room.bounds || null);
     }
+    if (window.CatOutfits && window.CatOutfits.update) window.CatOutfits.update(dt, elapsed);
 
     // v9.5 猫 vs 猫 + 猫 vs 家具 PBD 刚体硬分离（排除空中被提起的猫与猫窝/砂盆内静卧的猫）
     if (window.CatCollision) {
@@ -5019,6 +5020,153 @@
       };
     }
   };
+
+  // ==================== 猫咪 3D 换装模块交互 ====================
+  (function initOutfitUI() {
+    if (!window.CatOutfits) return;
+    const outfitBtn   = document.getElementById('btn-outfit');
+    const outfitPanel = document.getElementById('outfit-panel');
+    const outfitClose = document.getElementById('btn-outfit-close');
+    const targetBadge = document.getElementById('outfit-target-badge');
+    const outfitGrid  = document.getElementById('outfit-grid');
+    if (outfitGrid && window.CatOutfits.CATALOG && window.CatOutfits.CATALOG.length) {
+      outfitGrid.innerHTML = '';
+      window.CatOutfits.CATALOG.forEach(function (item) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'outfit-card' + (item.id === 'none' ? ' active' : '');
+        b.dataset.outfit = item.id;
+        b.innerHTML =
+          '<span class="outfit-ico">' + (item.icon || '👕') + '</span>' +
+          '<span class="outfit-name">' + item.name + '</span>' +
+          '<span class="outfit-desc">' + (item.desc || '') + '</span>';
+        outfitGrid.appendChild(b);
+      });
+    }
+    const outfitCards = outfitPanel ? outfitPanel.querySelectorAll('.outfit-card') : [];
+    const mixBtn      = document.getElementById('btn-outfit-mix');
+    const clearBtn    = document.getElementById('btn-outfit-clear');
+
+    function getTargetCats() {
+      if (selectedTarget && selectedTarget !== 'all' && catByKey[selectedTarget]) {
+        return [catByKey[selectedTarget]];
+      }
+      return cats.slice();
+    }
+
+    function syncOutfitPanelUI() {
+      if (!outfitPanel) return;
+      const targets = getTargetCats();
+      if (targetBadge) {
+        targetBadge.textContent = targets.length === 1 ? ('当前：' + targets[0].name) : ('当前：全部' + targets.length + '只猫');
+      }
+      const curId = targets.length === 1
+        ? window.CatOutfits.getOutfit(targets[0])
+        : (targets.every(function (c) { return window.CatOutfits.getOutfit(c) === window.CatOutfits.getOutfit(targets[0]); })
+            ? window.CatOutfits.getOutfit(targets[0]) : '');
+      outfitCards.forEach(function (btn) {
+        btn.classList.toggle('active', btn.dataset.outfit === curId);
+      });
+    }
+
+    function applyOutfitToTarget(outfitId) {
+      const targets = getTargetCats();
+      targets.forEach(function (c) { window.CatOutfits.setOutfit(c, outfitId); });
+      syncOutfitPanelUI();
+      if (typeof showToast === 'function') {
+        const meta = window.CatOutfits.CATALOG.find(function (o) { return o.id === outfitId; });
+        const who = targets.length === 1 ? targets[0].name : '所有猫猫';
+        showToast(outfitId === 'none'
+          ? ('🐱 ' + who + '已换回原装啦')
+          : ((meta ? meta.icon + ' ' : '👕 ') + who + '穿上了' + (meta ? meta.name : outfitId) + '！'));
+      }
+    }
+
+    if (outfitBtn && outfitPanel) {
+      outfitBtn.addEventListener('click', function () {
+        const opening = outfitPanel.classList.contains('hidden');
+        outfitPanel.classList.toggle('hidden', !opening);
+        outfitBtn.classList.toggle('active', opening);
+        if (opening) syncOutfitPanelUI();
+      });
+    }
+    if (outfitClose && outfitPanel) {
+      outfitClose.addEventListener('click', function () {
+        outfitPanel.classList.add('hidden');
+        if (outfitBtn) outfitBtn.classList.remove('active');
+      });
+    }
+    outfitCards.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyOutfitToTarget(btn.dataset.outfit || 'none');
+      });
+    });
+    if (mixBtn) {
+      mixBtn.addEventListener('click', function () {
+        const pool = window.CatOutfits.CATALOG.filter(function (o) { return o.id !== 'none'; }).map(function (o) { return o.id; });
+        // Fisher-Yates shuffle so 4 cats wear 4 distinct random outfits each click
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        }
+        cats.forEach(function (c, idx) {
+          window.CatOutfits.setOutfit(c, pool[idx % pool.length]);
+        });
+        syncOutfitPanelUI();
+        if (typeof showToast === 'function') showToast('✨ 四只小猫已随机换上 4 套不同时装！');
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        cats.forEach(function (c) { window.CatOutfits.setOutfit(c, 'none'); });
+        syncOutfitPanelUI();
+        if (typeof showToast === 'function') showToast('🐱 所有猫猫都换回原装啦');
+      });
+    }
+    // 顶部切猫栏切换时同步更新换装面板标题
+    document.querySelectorAll('.cat-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        setTimeout(syncOutfitPanelUI, 30);
+      });
+    });
+
+    // 调试与多角度展示辅助接口
+    window._catOutfitDebug = {
+      set: function (catKey, outfitId) {
+        if (catKey === 'all') {
+          cats.forEach(function (c) { window.CatOutfits.setOutfit(c, outfitId); });
+        } else if (catByKey[catKey]) {
+          window.CatOutfits.setOutfit(catByKey[catKey], outfitId);
+        }
+        syncOutfitPanelUI();
+      },
+      focusCat: function (catKey, yawOffset, pitchRad, dist) {
+        const c = catByKey[catKey] || cats[0];
+        if (!c || !c.catRoot) return null;
+        // 取消自动平移动画
+        camGlide = null;
+        const p = c.catRoot.position;
+        const yaw = c.catRoot.rotation.y + (yawOffset || 0);
+        const d = dist || 0.92;
+        const pitch = pitchRad != null ? pitchRad : 0.24;
+        const ty = p.y + 0.30 * c.scale;
+        controls.target.set(p.x, ty, p.z);
+        camera.position.set(
+          p.x + Math.sin(yaw) * Math.cos(pitch) * d,
+          ty + Math.sin(pitch) * d,
+          p.z + Math.cos(yaw) * Math.cos(pitch) * d
+        );
+        controls.update();
+        return { name: c.name, pos: [p.x, p.y, p.z], yaw: c.catRoot.rotation.y };
+      },
+      freezePose: function (catKey) {
+        const c = catByKey[catKey] || cats[0];
+        if (!c || !c.state) return;
+        c.state.mode = 'idle';
+        c.state.targetPos = null;
+      }
+    };
+  })();
 
   // 启动顺序：先展示「呼噜喵语馆」首页 → 点击【进入】→ 佩戴耳机提示 → 再开始加载 3D 房间
   function bootCatCafe() {

@@ -87,6 +87,7 @@
       <button class="cat-tab active" data-cat="all">🐾 四猫</button>
     </div>
     <div class="top-tools">
+      <button id="btn-outfit" class="icon-btn outfit-toggle" title="给猫猫换装">👕 换装</button>
       <button id="btn-decor" class="icon-btn decor-toggle">🛋️ 装修</button>
       <button id="btn-fur" class="icon-btn active" title="绒毛开关">✨</button>
       <button id="btn-collider" class="icon-btn" title="碰撞体调试">🛡️</button>
@@ -137,6 +138,39 @@
         <div class="mood-track"><div class="play-fill" id="play-fill" style="width:64%"></div></div>
         <span class="mood-val" id="play-val">64</span>
       </div>
+    </div>
+  </div>
+
+  
+  <!-- 猫咪 3D 换装面板 -->
+  <div class="outfit-panel hidden" id="outfit-panel" role="dialog" aria-label="猫咪衣橱">
+    <div class="outfit-head">
+      <div class="outfit-title-wrap">
+        <span class="outfit-title">👕 猫咪衣橱</span>
+        <span class="outfit-target-badge" id="outfit-target-badge">当前：四猫</span>
+      </div>
+      <button type="button" class="outfit-close" id="btn-outfit-close" title="关闭">✕</button>
+    </div>
+    <div class="outfit-grid" id="outfit-grid">
+      <button type="button" class="outfit-card active" data-outfit="none">
+        <span class="outfit-ico">🐱</span>
+        <span class="outfit-name">原装</span>
+        <span class="outfit-desc">毛茸茸原生态</span>
+      </button>
+      <button type="button" class="outfit-card" data-outfit="bee">
+        <span class="outfit-ico">🐝</span>
+        <span class="outfit-name">小蜜蜂套装</span>
+        <span class="outfit-desc">触角兜帽 + 条纹背心 + 小翅膀</span>
+      </button>
+      <button type="button" class="outfit-card" data-outfit="mcd">
+        <span class="outfit-ico">🍟</span>
+        <span class="outfit-name">麦当劳店员</span>
+        <span class="outfit-desc">红色 M 帽 + 娃娃领 + 红背带裤</span>
+      </button>
+    </div>
+    <div class="outfit-foot">
+      <button type="button" class="outfit-quick-btn" id="btn-outfit-mix">✨ 四猫混搭试穿</button>
+      <button type="button" class="outfit-quick-btn ghost" id="btn-outfit-clear">全部脱下</button>
     </div>
   </div>
 
@@ -418,6 +452,8 @@
   <script src="js/assets/cat_avatars.js"></script>
   <script src="js/cat_personality.js"></script>
   <script src="js/rigged_cat_controller.js"></script>
+  <script src="js/cat_outfits.js"></script>
+  <script src="js/cat_outfits_pack1.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
