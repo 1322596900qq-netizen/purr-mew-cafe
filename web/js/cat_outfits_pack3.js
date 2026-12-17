@@ -402,7 +402,7 @@
         maskFn: function (v, x, y, z, nx, ny, nz, db, isFace) {
           if (db >= 19 || db === 5 || db === 6) return false;
           if (db >= 7 && db <= 18) {
-            return y >= 0.064;
+            return y >= 0.056;
           }
           // 脸部开可爱的正圆小窗，完整露出猫眼、小鼻与腮帮子
           if (db === 4 || isFace) {
@@ -421,10 +421,10 @@
           if (db === 4) return 0.026;
           // 脖颈过渡加厚
           if (db === 3) return 0.044;
-          // 四肢穿厚实蓬松的粗绒裤腿/袖筒（上粗下收，只露出萌萌小棕爪靴！）
+          // 四肢穿超粗厚蓬松的大绒裤腿/袖筒（四条腿同步变粗变胖，与圆胖身体自然连成一体！）
           if (db >= 7 && db <= 18) {
-            const hNorm = Math.max(0, Math.min(1, (y - 0.064) / 0.18));
-            return 0.034 + hNorm * 0.022;
+            const hNorm = Math.max(0, Math.min(1, (y - 0.056) / 0.18));
+            return 0.058 + hNorm * 0.024;
           }
           // 躯干超胖梨形蓬松加厚：两侧/胸腹/臀部大幅鼓胀，底面微控防穿地
           const zNorm = Math.max(0, Math.min(1, (z + 0.22) / 0.62));
@@ -437,7 +437,7 @@
       });
       if (stemOnesie) { cat.catRoot.add(stemOnesie); rootMeshes.push(stemOnesie); }
 
-      // 2. 四只浓郁栗子棕毛绒小靴套（与大蘑菇伞盖同色呼应）
+      // 2. 四只超圆胖浓郁栗子棕毛绒大爪靴（匹配粗绒裤腿，脚底贴地不穿模）
       const booties = buildSkinnedShell(cat, {
         name: 'outfit_mushroom_booties',
         color: 0x622d10,
@@ -445,12 +445,15 @@
         emissiveIntensity: 0.08,
         roughness: 0.92,
         bumpScale: 0.0036,
-        plushSmoothIters: 3,
+        plushSmoothIters: 5,
         maskFn: function (v, x, y, z, nx, ny, nz, db) {
-          if (db >= 7 && db <= 18 && y < 0.088) return true;
+          if (db >= 7 && db <= 18 && y < 0.092) return true;
           return false;
         },
-        offsetFn: function () { return 0.024; }
+        offsetFn: function (v, x, y, z, nx, ny, nz) {
+          if (ny < -0.55) return 0.014;
+          return 0.038;
+        }
       });
       if (booties) { cat.catRoot.add(booties); rootMeshes.push(booties); }
 
