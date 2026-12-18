@@ -9,7 +9,16 @@
 </head>
 <body>
   <!-- v10.9.2 静态首页：HTML 一解析就直接显示主页面，不等 52MB 脚本加载完，避免先闪出游戏界面/加载 -->
-  <div id="fw-boot" class="fw-root fw-white-mode" data-step="boot_title">
+  <div id="fw-boot" class="fw-root fw-white-mode fw-cover-mode" data-step="boot_title" data-cover="before">
+    <!-- v10.9.9 封面，共四张，按屏幕方向 + 分手状态选一张，cover 铺满：
+         横屏分手前 = 横版有麻薯；横屏分手后 = 横版没有麻薯；竖屏分手前 = 竖版有麻薯；竖屏分手后 = 竖版没有麻薯。
+         横屏只用横图，竖屏只用竖图。下面的内联脚本在首屏绘制前按告别状态切换 data-cover，方向由 CSS 媒体查询决定。 -->
+    <div class="fw-cover" aria-hidden="true">
+      <img class="fw-cover-img fw-cover-bl" alt="" src="assets/cover_before_mashu_landscape.webp" />
+      <img class="fw-cover-img fw-cover-bp" alt="" src="assets/cover_before_mashu_portrait.webp" />
+      <img class="fw-cover-img fw-cover-al" alt="" src="assets/cover_after_no_mashu_landscape.webp" />
+      <img class="fw-cover-img fw-cover-ap" alt="" src="assets/cover_after_no_mashu_portrait.webp" />
+    </div>
     <div class="fw-epilogue-stage fw-epi-show" id="fw-boot-stage">
       <div class="fw-title-paw" aria-hidden="true">🐾</div>
       <h1 class="fw-title-name">呼噜喵语馆</h1>
@@ -37,6 +46,25 @@
     </div>
   </div>
 
+  <script>
+    // v10.9.9 封面首屏：脚本（约 50MB）加载完之前就要显示正确的封面，所以这里直接读告别状态
+    (function () {
+      var boot = document.getElementById('fw-boot');
+      if (!boot) return;
+      var after = false;
+      try {
+        var test = window.__PURR_MEW_TEST_BUILD__ === true || /[?&]test=1(?:&|$)/.test(location.search || '') ||
+          /_test\.html?(?:$|[?#])/i.test(decodeURIComponent(location.pathname || ''));
+        if (!test) {
+          var raw = localStorage.getItem('purr_mew_farewell_v1');
+          var st = raw ? JSON.parse(raw) : null;
+          after = !!(st && st.done);
+        }
+      } catch (e) {}
+      if (!after) return;
+      boot.setAttribute('data-cover', 'after');
+    })();
+  </script>
   <script>
     // 脚本尚未加载完时的点击先记下来，首页脚本就绪后立即执行
     window.__fwBootPending = [];

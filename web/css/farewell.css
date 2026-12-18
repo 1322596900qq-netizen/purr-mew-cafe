@@ -1226,3 +1226,108 @@
   justify-content: center;
   flex-wrap: wrap;
 }
+
+/* ===================== v10.9.9 封面图：四张，按屏幕方向 + 分手状态选一张 =====================
+   横屏分手前 = cover_before_mashu_landscape（横版有麻薯）
+   横屏分手后 = cover_after_no_mashu_landscape（横版没有麻薯）
+   竖屏分手前 = cover_before_mashu_portrait（竖版有麻薯）
+   竖屏分手后 = cover_after_no_mashu_portrait（竖版没有麻薯）
+   横屏只用横图，竖屏只用竖图；一律 object-fit: cover 铺满，不拉伸、不加模糊背景。 */
+.fw-root.fw-cover-mode {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: #3a2a20;
+}
+.fw-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fw-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: none;
+}
+/* 竖屏：只用竖图 */
+@media (orientation: portrait) {
+  .fw-cover-mode[data-cover="before"] .fw-cover-bp,
+  .fw-cover-mode[data-cover="after"] .fw-cover-ap { display: block; }
+}
+/* 横屏：只用横图 */
+@media (orientation: landscape) {
+  .fw-cover-mode[data-cover="before"] .fw-cover-bl,
+  .fw-cover-mode[data-cover="after"] .fw-cover-al { display: block; }
+}
+/* 底部渐暗，让标题和按钮在任何画面上都清楚 */
+.fw-cover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46%;
+  background: linear-gradient(180deg, rgba(30, 18, 10, 0) 0%, rgba(30, 18, 10, 0.42) 55%, rgba(30, 18, 10, 0.66) 100%);
+}
+.fw-cover-mode .fw-epilogue-stage {
+  z-index: 6;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.fw-cover-mode .fw-title-paw {
+  display: none;
+}
+.fw-cover-mode .fw-title-name {
+  color: #fffaf4;
+  text-shadow: 0 2px 10px rgba(20, 10, 4, 0.75), 0 0 2px rgba(20, 10, 4, 0.6);
+}
+.fw-cover-mode .fw-title-sub {
+  color: rgba(255, 246, 236, 0.94);
+  text-shadow: 0 1px 8px rgba(20, 10, 4, 0.8);
+  margin-bottom: 18px;
+}
+/* 横屏：标题与按钮压成一行贴底，尽量不挡住猫猫 */
+@media (orientation: landscape) {
+  .fw-cover-mode .fw-epilogue-stage {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: auto;
+    max-width: 96vw;
+    gap: 14px;
+    padding: 6px 18px 4px;
+  }
+  .fw-cover-mode .fw-title-name {
+    font-size: 24px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .fw-cover-mode .fw-title-sub {
+    display: none;
+  }
+  .fw-cover-mode .fw-title-actions {
+    flex-direction: row;
+    width: auto;
+    gap: 10px;
+  }
+  .fw-cover-mode .fw-enter-btn,
+  .fw-cover-mode .fw-album-btn {
+    min-width: 120px;
+    min-height: 40px;
+    padding: 8px 22px;
+    font-size: 14.5px;
+  }
+  .fw-cover-mode .fw-wall-choice {
+    margin-top: 0;
+    width: auto;
+    max-width: 300px;
+  }
+  .fw-cover::after {
+    height: 34%;
+  }
+}

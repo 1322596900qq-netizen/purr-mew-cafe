@@ -698,6 +698,9 @@ window.FarewellFlow = (function () {
 
     // 分手完成后：若拍照相册有照片，提供「贴到墙上」选择（与墙上回忆相册独立）
     const afterFarewell = !!(state && state.done);
+    // v10.9.9：showWelcome 启动时传入 null，封面所需的分手状态以已保存的告别状态为准
+    const savedState = getState();
+    const coverAfter = !!((state && state.done) || (savedState && savedState.done));
     const wallChoiceHtml = afterFarewell
       ? ('<div class="fw-wall-choice" id="fw-wall-choice">' +
            '<div class="fw-wall-choice-title">要把拍照相册里的照片贴到墙上吗？</div>' +
@@ -709,7 +712,18 @@ window.FarewellFlow = (function () {
          '</div>')
       : '';
 
+    // v10.9.9 封面，共四张，按屏幕方向 + 分手状态选一张，cover 铺满（方向由 CSS 媒体查询决定）：
+    //   横屏分手前 = 横版有麻薯；横屏分手后 = 横版没有麻薯；竖屏分手前 = 竖版有麻薯；竖屏分手后 = 竖版没有麻薯
+    root.className = 'fw-root fw-white-mode fw-cover-mode';
+    root.setAttribute('data-cover', coverAfter ? 'after' : 'before');
+
     root.innerHTML =
+      '<div class="fw-cover" aria-hidden="true">' +
+        '<img class="fw-cover-img fw-cover-bl" alt="" src="assets/cover_before_mashu_landscape.webp">' +
+        '<img class="fw-cover-img fw-cover-bp" alt="" src="assets/cover_before_mashu_portrait.webp">' +
+        '<img class="fw-cover-img fw-cover-al" alt="" src="assets/cover_after_no_mashu_landscape.webp">' +
+        '<img class="fw-cover-img fw-cover-ap" alt="" src="assets/cover_after_no_mashu_portrait.webp">' +
+      '</div>' +
       '<div class="fw-epilogue-stage" id="fw-title-stage">' +
         '<div class="fw-title-paw" aria-hidden="true">🐾</div>' +
         '<h1 class="fw-title-name">呼噜喵语馆</h1>' +
