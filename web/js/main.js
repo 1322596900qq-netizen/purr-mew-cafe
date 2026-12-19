@@ -18,10 +18,10 @@
   const bubblesLayer  = document.getElementById('cat-bubbles-layer');
   const catBubbles    = new Map(); // cat -> { type, emoji, timer, el }
   const BUBBLE_META = {
-    dizzy:    { emoji: '😵‍💫', cls: 'bubble-dizzy' },
+    dizzy:    { emoji: '😵',   cls: 'bubble-dizzy' },
     happy:    { emoji: '😊',   cls: 'bubble-happy' },
-    melt:     { emoji: '🫠',   cls: 'bubble-happy' },
-    sad:      { emoji: '🥹',   cls: 'bubble-sad' },
+    melt:     { emoji: '😻',   cls: 'bubble-happy' },
+    sad:      { emoji: '🥺',   cls: 'bubble-sad' },
     hungry:   { emoji: '🐟',   cls: 'bubble-hungry' },
     yummy:    { emoji: '😋',   cls: 'bubble-happy' },
     mischief: { emoji: '😏',   cls: 'bubble-happy' },
@@ -348,6 +348,41 @@
       ? (isPortrait ? r.camPortrait.clone() : r.camLandscape.clone())
       : new THREE.Vector3(24.0, 18.0, 24.5);
     DEFAULT_TGT = r.target ? r.target.clone() : new THREE.Vector3(0.0, 1.5, 0.0);
+  }
+
+  // v11.2：按碰撞体 / 真实台面判定支撑高度，保证拖动与放下时猫永远踩在物体顶面之上
+  function sampleColliderTopAt(wx, wz) {
+    let best = null;
+    const list = (room && room.obstacles) || [];
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (!o) continue;
+      const top = (typeof o.topY === 'number') ? o.topY : o.maxY;
+      if (typeof top !== 'number' || top < 0.12) continue;
+      let inside = false;
+      if (o.type === 'circle') inside = Math.hypot(wx - o.x, wz - o.z) <= (o.r || 0.5) * 0.96;
+      else inside = wx >= o.minX && wx <= o.maxX && wz >= o.minZ && wz <= o.maxZ;
+      if (!inside) continue;
+      if (!best || top > best.y) best = { y: top, name: o.name || '' };
+    }
+    return best;
+  }
+
+  function sampleSupportAt(wx, wz) {
+    const floorY = hpa.sampleHeight(wx, wz);
+    const col = sampleColliderTopAt(wx, wz);
+    const cands = [];
+    if (col && col.y > floorY + 0.08) cands.push({ y: col.y, name: col.name || '' });
+    // 向下打一条射线找真实台面（沙发坐垫、桌面、圣诞二层楼板等）
+    if (hpa.samplePerchAt) {
+      const p = hpa.samplePerchAt(wx, wz);
+      if (p && typeof p.y === 'number' && p.y > floorY + 0.08) cands.push({ y: p.y, name: '' });
+    }
+    if (!cands.length) return { y: floorY, onTop: false, name: '', floorY: floorY };
+    // 有真实台面就踩真实台面（避免踩在沙发靠背的碰撞体顶端悬空）
+    let best = cands[0];
+    for (let i = 1; i < cands.length; i++) if (cands[i].y < best.y) best = cands[i];
+    return { y: best.y, onTop: true, name: best.name || cands[0].name, floorY: floorY };
   }
 
   function canDropCatAt(cat, wx, wz) {
@@ -775,6 +810,11 @@
   async function switchToRoom(roomId, instantCam) {
     if (roomMgr.isSwitching()) return;
     isRoomBusy = true;
+    // 一进房间就先切音乐：圣诞房间立刻暂停原音乐，只留圣诞歌单
+    window.__PENDING_ROOM = roomId;
+    if (window.MusicManager) {
+      try { window.MusicManager.setRoom(roomId); } catch (e) {}
+    }
     if (isDecorMode) setDecorMode(false);
     if (typeof exitPhotoWallMode === 'function') exitPhotoWallMode(true);
     exitScoopMode(false);
@@ -860,6 +900,7 @@
       window.__V95_READY = true;
       window.__V96_READY = true;
       window.__ACTIVE_ROOM = room.id;
+      window.__PENDING_ROOM = room.id;
       // v10.9.0：回忆相册按房间分组，切房间后刷新墙上照片
       if (window.PhotoWallSystem && window.PhotoWallSystem.refreshAllInstances) {
         try { window.PhotoWallSystem.refreshAllInstances(); } catch (e) {}
@@ -1056,6 +1097,9 @@
     if (playDock) playDock.classList.toggle('hidden', isDecorMode);
     if (decorDrawer) decorDrawer.classList.toggle('hidden', !isDecorMode);
     if (decorSide) decorSide.classList.toggle('hidden', !isDecorMode);
+    // v11.0：已取消房间家具解耦，装修侧栏不再提供「解耦」入口
+    const railDecoupleBtn = document.getElementById('rail-decouple');
+    if (railDecoupleBtn) railDecoupleBtn.classList.add('hidden');
     decor.setGridVisible(isDecorMode);
     if (isDecorMode) {
       renderDecorCards();
@@ -1234,6 +1278,13 @@
   function pwPerPage() { return (activePhotoWallCtrl && activePhotoWallCtrl.PER_PAGE) || 10; }
   function pwCurPage() { return (activePhotoWallCtrl && activePhotoWallCtrl.getPage) ? activePhotoWallCtrl.getPage() : 0; }
   function pwAlbumTotal() { return (activePhotoWallCtrl && activePhotoWallCtrl.getTotal) ? activePhotoWallCtrl.getTotal() : 10; }
+  // 回忆模式：用于界面显示的“真实照片张数”（内部格子数仍按 10 的整数倍补齐）
+  function pwAlbumShownTotal() {
+    if (isAlbumReadOnly() && window.PhotoAlbumData && window.PhotoAlbumData.getMemoryList) {
+      try { return window.PhotoAlbumData.getMemoryList().length; } catch (e) {}
+    }
+    return pwAlbumTotal();
+  }
   // 当前聚焦卡片在整本相册中的全局序号
   function pwGlobalIdx(slot) { return pwCurPage() * pwPerPage() + slot; }
 
@@ -1241,6 +1292,7 @@
     if (!isPhotoWallMode || !activePhotoWallCtrl) return;
     const readOnly = isAlbumReadOnly();
     const total = pwAlbumTotal();
+    const shownTotal = pwAlbumShownTotal();
     [btnPwImportAll, btnPwWallNote, btnPwEditNote, btnPwReplaceOne].forEach((b) => { if (b) b.classList.toggle('hidden', readOnly); });
     if (btnFarewell) btnFarewell.classList.toggle('hidden', !readOnly || !window.FarewellFlow || window.FarewellFlow.isDone());
     const pwEggEl = document.getElementById('pw-easter-egg');
@@ -1254,13 +1306,13 @@
       const p = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(gi) : null;
       const num = String(gi + 1).padStart(2, '0');
       const flipped = activePhotoWallCtrl.isCardFlipped(focusedPhotoIdx);
-      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/' + total + ' · ' + ((p && p.title) || ('回忆 #' + num));
+      if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/' + shownTotal + ' · ' + ((p && p.title) || ('回忆 #' + num));
       if (pwSubEl) pwSubEl.textContent = flipped ? '当前：背面留言（轻点照片可翻回正面）' : '当前：正面照片（轻点照片可翻转看背面）';
       if (btnPwFlip) btnPwFlip.textContent = flipped ? '🔄 翻回正面' : '🔄 翻转看背面';
       if (pwBarWall) pwBarWall.classList.add('hidden');
       if (pwBarCard) pwBarCard.classList.remove('hidden');
     } else {
-      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 我们的回忆（共 ' + total + ' 格 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
+      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 我们的回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
       if (pwSubEl) pwSubEl.textContent = readOnly ? '轻点照片放大，再点一下看背面留言' : '轻点照片放大翻转 · 可导入照片、写背面字和留言条';
       if (pwBarWall) pwBarWall.classList.remove('hidden');
       if (pwBarCard) pwBarCard.classList.add('hidden');
@@ -1317,8 +1369,21 @@
   if (window.FarewellFlow) {
     window.FarewellFlow.init({
       dimScene: dimSceneLights,
-      onStart: function () { if (pwModal) pwModal.classList.add('hidden'); },
+      onStart: function () {
+        if (pwModal) pwModal.classList.add('hidden');
+        if (window.MusicManager) {
+          try { window.MusicManager.enterFarewell(); } catch (e) {}
+        }
+      },
+      onCancel: function () {
+        if (window.MusicManager) {
+          try { window.MusicManager.cancelFarewell(); } catch (e) {}
+        }
+      },
       onFinish: function (state) {
+        if (window.MusicManager) {
+          try { window.MusicManager.finishFarewellEnter(); } catch (e) {}
+        }
         // 真正离开并手动点击「进入呼噜喵语馆」后：就地生效清空相册、彩蛋与麻薯去留（无需硬刷新）
         if (state && state.deleteMochi && mashu) {
           try {
@@ -1364,6 +1429,9 @@
     if (playDockEl) playDockEl.classList.add('hidden');
     if (pwHud) pwHud.classList.remove('hidden');
     syncPhotoWallHud();
+    if (window.MusicManager && isAlbumReadOnly()) {
+      try { window.MusicManager.enterAlbum(); } catch (e) {}
+    }
     const view = ctrl.getWallCameraView(camera.fov, camera.aspect);
     glideCameraTo(view.camPos, view.targetPos, 0.72);
   }
@@ -1404,6 +1472,9 @@
   function exitPhotoWallMode(skipGlide) {
     if (!isPhotoWallMode) return;
     isPhotoWallMode = false;
+    if (window.MusicManager) {
+      try { window.MusicManager.exitAlbum(); } catch (e) {}
+    }
     if (activePhotoWallCtrl) activePhotoWallCtrl.setFocusedCard(-1);
     focusedPhotoIdx = -1;
     controls.minDistance = photoWallPrevMinDist || 5;
@@ -1725,7 +1796,9 @@
       const sr = c.scaleRatio || 1.0;
 
       // 优先检测沙发、凳子、茶几、书桌、床等家具平坦高台面
-      const perch = hpa.raycastPerchSurface ? hpa.raycastPerchSurface(raycaster) : null;
+      let perch = hpa.raycastPerchSurface ? hpa.raycastPerchSurface(raycaster) : null;
+      // v11.3：阁楼二层头顶净空不足，严格判定会失败，改用宽松台面射线，最近的可见平面即可落猫
+      if (!perch && hpa.raycastSurfaceLoose) perch = hpa.raycastSurfaceLoose(raycaster);
       let perchFree = !!perch;
       if (perch) {
         for (let i = 0; i < cats.length; i++) {
@@ -1754,12 +1827,13 @@
         const b = room.bounds || { minX: -5, maxX: 5, minZ: -5, maxZ: 5 };
         const wx = THREE.MathUtils.clamp(hit[0].point.x, b.minX + 0.35, b.maxX - 0.35);
         const wz = THREE.MathUtils.clamp(hit[0].point.z, b.minZ + 0.35, b.maxZ - 0.35);
-        const gy = hpa.sampleHeight(wx, wz);
-        c.root.position.set(wx, gy + 0.72 * sr, wz);
+        // v11.2：支撑面 = max(地面, 该点碰撞体顶面 / 真实台面)，悬停恒定为台面上方半米
+        const sup = sampleSupportAt(wx, wz);
+        c.root.position.set(wx, sup.y + 0.55 * sr, wz);
 
-        const ok = canDropCatAt(c, wx, wz);
-        setDropRingColor(ok);
-        dropRingGroup.position.set(wx, gy + 0.025, wz);
+        const ok = sup.onTop ? true : canDropCatAt(c, wx, wz);
+        setDropRingColor(sup.onTop ? 'perch' : ok);
+        dropRingGroup.position.set(wx, sup.y + 0.025, wz);
         dropRingGroup.scale.setScalar(sr);
         if (ok) {
           holdState.lastValidX = wx;
@@ -1852,18 +1926,26 @@
           setStatus('🛋️ 已把「' + c.name + '」放到高处台面啦～它待会儿会自己决定跳下来还是继续躺着');
         } else {
           let dx = rawDropX, dz = rawDropZ;
-          if (!canDropCatAt(c, dx, dz)) {
+          let support = sampleSupportAt(dx, dz);
+          // 该点若有家具碰撞体 / 二层楼板台面，直接放到台面上，不再强行吸回地面
+          if (!support.onTop && !canDropCatAt(c, dx, dz)) {
             const snap = hpa.findNearestWalkable(dx, dz, 14);
             if (snap && (canDropCatAt(c, snap.x, snap.z) || nearDropTarget)) {
               dx = snap.x; dz = snap.z;
             } else {
               dx = holdState.lastValidX; dz = holdState.lastValidZ;
             }
+            support = sampleSupportAt(dx, dz);
           }
-          const gy = hpa.sampleHeight(dx, dz) + 0.008;
+          const gy = support.y + 0.008;
           c.root.position.set(dx, gy, dz);
           if (c.state && c.state.pos) c.state.pos.set(dx, gy, dz);
-          perchedCats.delete(c);
+          if (support.onTop) {
+            // 停在家具 / 二层楼板顶面：记录台面高度，稍后它可以自己跳下来
+            perchedCats.set(c, { x: dx, y: support.y, z: dz, timer: 10 + Math.random() * 20 });
+          } else {
+            perchedCats.delete(c);
+          }
           c.setMode('idle');
           controls.enabled = true;
           dropRingGroup.visible = false;
@@ -1874,7 +1956,9 @@
           holdState.cat = null;
           if (!handleCatDroppedNearFurniture(c, rawDropX, rawDropZ)) {
             if (c.playPurr) c.playPurr();
-            setStatus('🐾 已把「' + c.name + '」轻轻放到新位置啦～');
+            setStatus(support.onTop
+              ? '🛋️ 已把「' + c.name + '」放到 ' + (support.name || '台面') + ' 上啦～它待会儿会自己跳下来'
+              : '🐾 已把「' + c.name + '」轻轻放到新位置啦～');
           }
         }
       }
@@ -3105,9 +3189,9 @@
           foodServeTimer = Math.min(foodServeTimer, 0.9);
           if (left <= 0.05) {
             foodWaveActive = false;
-            setStatus('🫧 ' + c.name + ' 舔干猫粮盆打了个小饱嗝「嗝～」！快点「🥣 倒猫粮」续粮吧～');
+            setStatus('💨 ' + c.name + ' 舔干猫粮盆打了个小饱嗝「嗝～」！快点「🥣 倒猫粮」续粮吧～');
           } else {
-            setStatus('🫧 ' + c.name + ' 吃饱喝足小抖一下打了个饱嗝「嗝～」（猫粮剩余约 ' + Math.round(left * 100) + '%）');
+            setStatus('💨 ' + c.name + ' 吃饱喝足小抖一下打了个饱嗝「嗝～」（猫粮剩余约 ' + Math.round(left * 100) + '%）');
           }
         }
       } else if (t.phase === 'sleeping') {
@@ -3612,7 +3696,7 @@
         const pl = idlePick.state ? (idlePick.state.play || 0) : 40;
         const fullBowl = decor.findFoodBowl(true);
         const bowlEmpty = !fullBowl || !fullBowl.foodCtrl || fullBowl.foodCtrl.foodLevel <= 0.05;
-        // v10.8: 修复满心情猫猫因砂盆有1坨屎就流泪(🥹)的 Bug —— 🥹 仅在真实低心情(m < 40)时出现！
+        // v10.8: 修复满心情猫猫因砂盆有1坨屎就流泪(🥺)的 Bug —— 🥺 仅在真实低心情(m < 40)时出现！
         if (m < 40) {
           showCatBubble(idlePick, 'sad', 2.8);
         } else if (cr >= 50 || (bowlEmpty && cr >= 38)) {
@@ -4116,7 +4200,7 @@
           '</div>' +
           '<div class="pp-desc">' + prof.desc + '</div>' +
           '<div class="pp-bars">' +
-            '<div class="stat-mini-row"><span class="stat-ico">' + (m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥹') + '</span><span class="stat-k">心情</span><div class="mood-track"><div class="mood-fill" style="width:' + m + '%"></div></div><span class="mood-val">' + m + '</span></div>' +
+            '<div class="stat-mini-row"><span class="stat-ico">' + (m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥺') + '</span><span class="stat-k">心情</span><div class="mood-track"><div class="mood-fill" style="width:' + m + '%"></div></div><span class="mood-val">' + m + '</span></div>' +
             '<div class="stat-mini-row"><span class="stat-ico">' + crInfo.emoji + '</span><span class="stat-k">馋度</span><div class="mood-track"><div class="craving-fill" style="width:' + crInfo.value + '%"></div></div><span class="mood-val">' + crInfo.value + '</span></div>' +
             '<div class="stat-mini-row"><span class="stat-ico">' + tlInfo.emoji + '</span><span class="stat-k">如厕</span><div class="mood-track"><div class="toilet-fill" style="width:' + tlInfo.value + '%"></div></div><span class="mood-val">' + tlInfo.value + '</span></div>' +
             '<div class="stat-mini-row"><span class="stat-ico">' + slInfo.emoji + '</span><span class="stat-k">困困</span><div class="mood-track"><div class="sleepy-fill" style="width:' + slInfo.value + '%"></div></div><span class="mood-val">' + slInfo.value + '</span></div>' +
@@ -4163,7 +4247,7 @@
       if (moodTraitEl) moodTraitEl.textContent = prof.trait || '';
       moodValEl.textContent = String(m);
       if (moodFillEl) moodFillEl.style.width = m + '%';
-      if (moodEmojiEl) moodEmojiEl.textContent = m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥹';
+      if (moodEmojiEl) moodEmojiEl.textContent = m >= 80 ? '🥰' : m >= 55 ? '😊' : '🥺';
       if (cravingValEl) cravingValEl.textContent = String(crInfo.value);
       if (cravingFillEl) cravingFillEl.style.width = crInfo.value + '%';
       if (cravingEmojiEl) cravingEmojiEl.textContent = crInfo.emoji || '😋';
@@ -4417,6 +4501,12 @@
       if (p >= 1) camGlide = null;
     }
 
+    // 相册照片的翻转/放大动画也在 decor.update 里；猫猫暂停时不能让相册一起冻住
+    if (!window._stressMuteRender) decor.update(dt, elapsed);
+
+    // v10.10.0：进入「清除小陈的记忆」时冻结猫猫动作与声音，保留镜头过渡
+    if (window.__PURR_CATS_PAUSED) return true;
+
     if (!window._stressMuteRender) updateHoldProgress();
     updatePerchedAndJumps(dt);
     updateCatTasks(dt);
@@ -4424,7 +4514,6 @@
     updateAutoCatLife(dt);
     // v10.7.0: updateHPAWander 置于 updateAutoCatLife 之后，新分配散步同帧生效
     updateHPAWander(dt);
-    if (!window._stressMuteRender) decor.update(dt, elapsed);
 
     for (let i = 0; i < cats.length; i++) {
       cats[i].update(dt, elapsed, room.obstacles || [], camera.position, cats, room.bounds || null);
@@ -4768,6 +4857,10 @@
       triggerAction('closeup');
     },
     onPlaceFurniture: function (itemId) {
+      if (window.FurnitureDecoupler && window.FurnitureDecoupler.isRemovedNative && window.FurnitureDecoupler.isRemovedNative(itemId)) {
+        setStatus('🚫 房间解耦已取消，原生家具不再提供');
+        return;
+      }
       if (!isDecorMode) setDecorMode(true);
       const b = room && room.bounds ? room.bounds : { minX: -3, maxX: 3, minZ: -3, maxZ: 3 };
       const added = decor.addItem(itemId, (b.minX + b.maxX) * 0.5, (b.minZ + b.maxZ) * 0.5, 0);
@@ -5220,8 +5313,11 @@
 
   // 启动顺序：先展示「呼噜喵语馆」首页 → 点击【进入】→ 佩戴耳机提示 → 再开始加载 3D 房间
   function bootCatCafe() {
-    switchToRoom('bruno', true);
+    switchToRoom('xmas_duplex', true);
     animate();
+    if (window.MusicManager) {
+      try { window.MusicManager.startCafe(); } catch (e) {}
+    }
   }
   if (window.FarewellFlow && typeof window.FarewellFlow.showWelcome === 'function') {
     window.FarewellFlow.showWelcome(bootCatCafe);

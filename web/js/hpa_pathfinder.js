@@ -493,6 +493,29 @@ window.HPAPathfinder = (function () {
       return null;
     }
 
+    // 宽松台面射线：不检查头顶净空，用于阁楼二层这类净空不足但确实可站的楼板
+    function raycastSurfaceLoose(pointerRaycaster) {
+      const targets = [];
+      for (let i = 0; i < cachedRoomMeshes.length; i++) targets.push(cachedRoomMeshes[i].mesh);
+      for (let i = 0; i < dynamicPerchMeshes.length; i++) targets.push(dynamicPerchMeshes[i]);
+      if (!targets.length) return null;
+      const hits = pointerRaycaster.intersectObjects(targets, false);
+      const normalMat = new THREE.Matrix3();
+      const wNormal = new THREE.Vector3();
+      for (let i = 0; i < hits.length; i++) {
+        const h = hits[i];
+        const p = h.point;
+        if (p.x < minX + 0.15 || p.x > maxX - 0.15 || p.z < minZ + 0.15 || p.z > maxZ - 0.15) continue;
+        if (p.y < rugSurfaceMaxY + 0.06 || p.y > 9.0) continue;
+        if (!h.face) continue;
+        normalMat.getNormalMatrix(h.object.matrixWorld);
+        wNormal.copy(h.face.normal).applyMatrix3(normalMat).normalize();
+        if (wNormal.y < 0.62) continue;
+        return { x: p.x, y: p.y, z: p.z, meshName: h.object.name || '台面' };
+      }
+      return null;
+    }
+
     function samplePerchAt(wx, wz) {
       const candidates = [];
       for (let i = 0; i < cachedRoomMeshes.length; i++) {
@@ -1069,6 +1092,7 @@ window.HPAPathfinder = (function () {
       bakeRoom,
       bakeRoomAsync,
       raycastPerchSurface,
+      raycastSurfaceLoose,
       samplePerchAt,
       findSurfaceEdge,
       findNearbyPerch,

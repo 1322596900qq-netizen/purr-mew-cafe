@@ -171,7 +171,7 @@ window.CatPersonality = (function () {
     const mode = (cat && cat.state) ? cat.state.mode : 'idle';
     if (mode === 'eat') return '🍚 正在干饭';
     if (mode === 'pet') return '💕 蹭手手撸猫';
-    if (mode === 'burp') return '🫧 吃饱打嗝';
+    if (mode === 'burp') return '💨 吃饱打嗝';
     if (mode === 'loaf') return isPerched ? '🍞 高处揣手手' : '🍞 乖乖揣手手';
     if (mode === 'call') return '💕 跑来蹭蹭';
     if (mode === 'groom') return isPerched ? '✨ 高处舔毛' : '✨ 仔细舔毛';
@@ -179,7 +179,7 @@ window.CatPersonality = (function () {
     if (mode === 'scratch' || mode === 'scratch_post' || mode === 'scratch_flat') return '🐾 磨爪抓抓';
     if (mode === 'walk') return '🚶 悠闲巡逻';
     if (mode === 'stretch') return '🐱 伸个大懒腰';
-    return isPerched ? '👀 高处发呆' : '🫧 静止发呆';
+    return isPerched ? '👀 高处发呆' : '💭 静止发呆';
   }
 
   return {
