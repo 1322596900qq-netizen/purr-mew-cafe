@@ -185,6 +185,15 @@ window.SnapshotAlbum = (function () {
     return (await loadAll()).slice();
   }
 
+  // 同步读取已载入内存的缓存（墙上相册、首页相册构建时用，不阻塞渲染）
+  function getCached() {
+    return cache ? cache.slice() : [];
+  }
+
+  function isLoaded() {
+    return !!cache;
+  }
+
   /**
    * 分手后：把拍照相册按时间顺序填进墙上空白相框。
    * 返回 { added, skipped, wallBlankLeft }
@@ -242,6 +251,8 @@ window.SnapshotAlbum = (function () {
     count,
     getMax,
     getAll,
+    getCached,
+    isLoaded,
     loadAll,
     applyToWallAlbum
   };

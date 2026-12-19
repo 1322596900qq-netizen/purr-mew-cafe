@@ -57,8 +57,9 @@ window.PhotoWallSystem = (function () {
     ctx.fillStyle = '#fcf9f3';
     ctx.fillRect(0, 0, BW, BH);
 
-    // 照片内框区域（底部留出拍立得写字边）
-    const px = 16, py = 16, pw = BW - 32, ph = BH - 32 - 58;
+    // 照片内框区域（底部留出写字边：标题 + 两行留言）
+    const NOTE_H = 104;
+    const px = 16, py = 16, pw = BW - 32, ph = BH - 32 - NOTE_H;
     ctx.save();
     drawRoundedRect(ctx, px, py, pw, ph, 5);
     ctx.clip();
@@ -158,19 +159,30 @@ window.PhotoWallSystem = (function () {
     drawRoundedRect(ctx, px, py, pw, ph, 5);
     ctx.stroke();
 
-    // 底部拍立得手写标题与序号
+    // 底部拍立得：小标题 + 照片下方的留言（不再翻面看背面）
     const idxNum = String((photo ? photo.index : 0) + 1).padStart(2, '0');
     const title = (photo && photo.title) || ('回忆 #' + idxNum);
-    ctx.fillStyle = '#4a3a2e';
-    ctx.font = '600 24px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
+    const stripTop = BH - NOTE_H + 2;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title.slice(0, 10), 20, BH - 36);
+    ctx.fillStyle = '#4a3a2e';
+    ctx.font = '600 19px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
+    ctx.fillText(String(title).slice(0, 14), 20, stripTop + 16);
 
     ctx.fillStyle = '#a08c7a';
-    ctx.font = '600 17px monospace';
+    ctx.font = '600 15px monospace';
     ctx.textAlign = 'right';
-    if (!photo || !photo.placeholder) ctx.fillText(idxNum + '/' + totalN, BW - 18, BH - 36);
+    ctx.fillText(idxNum + '/' + totalN, BW - 18, stripTop + 16);
+
+    // 有 note 字段就照原样显示（空字符串=这页故意留白），只有完全没写才给提示语
+    const noteText = (photo && typeof photo.note === 'string') ? photo.note : '这一张还没写下留言。';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#7d6754';
+    ctx.font = '400 17px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
+    const noteLines = wrapLines(ctx, noteText, BW - 44, 3);
+    for (let i = 0; i < noteLines.length; i++) {
+      ctx.fillText(noteLines[i], 20, stripTop + 44 + i * 21);
+    }
 
     return c;
   }
@@ -432,12 +444,32 @@ window.PhotoWallSystem = (function () {
     const bodyGeo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_T);
     const clipGeo = new THREE.BoxGeometry(0.032, 0.044, 0.018);
     const PAD = window.PhotoAlbumData;
-    const albumTotal = () => (PAD && PAD.getTotal ? PAD.getTotal() : PER_PAGE);
-    const shownTotal = () => (PAD && PAD.getShownTotal ? PAD.getShownTotal() : albumTotal());
-    const pageCount = () => Math.max(1, Math.ceil(albumTotal() / PER_PAGE));
+    const albumTotal = () => albumLen();
+    const shownTotal = () => albumLen();
+    const pageCount = () => Math.max(1, Math.ceil(Math.max(0, albumLen() - baseIndex) / PER_PAGE));
     let page = 0;
+    let baseIndex = 0;   // 本房间在全局相册里的起始指针
     const cards = [];
     const cardHitMeshes = [];
+
+    function albumLen() {
+      const PAD = window.PhotoAlbumData;
+      if (PAD && PAD.getAlbumTotal) return PAD.getAlbumTotal();
+      return PAD && PAD.getTotal ? PAD.getTotal() : PER_PAGE;
+    }
+    // localIdx 是本房间相册内的相对序号，换成全局序号后取照片
+    function albumPhotoAt(localIdx) {
+      const PAD = window.PhotoAlbumData;
+      if (!PAD) return null;
+      const gi = baseIndex + localIdx;
+      if (PAD.getAlbumPhoto) {
+        const p = PAD.getAlbumPhoto(gi);
+        if (p) return p;
+        // 越过整本相册末尾：留一格空白，不留上一页的旧照片
+        return { index: gi, src: '', title: '这一页的留白', date: '', note: '', placeholder: true };
+      }
+      return PAD.getPhoto ? PAD.getPhoto(gi) : null;
+    }
 
     let idx = 0;
     for (let row = 0; row < ROWS; row++) {
@@ -447,7 +479,7 @@ window.PhotoWallSystem = (function () {
 
       for (let col = 0; col < colsInRow && idx < TOTAL_PHOTOS; col++, idx++) {
         const cx = rowStartX + col * STEP_X;
-        const photo = (PAD && PAD.getPhoto(idx)) || { index: idx, title: '回忆 #' + String(idx + 1).padStart(2, '0'), note: '' };
+        const photo = (PAD && albumPhotoAt(idx)) || { index: idx, title: '回忆 #' + String(idx + 1).padStart(2, '0'), note: '' };
         const restTilt = (((idx * 7) % 5) - 2) * 0.012;
 
         const pivot = new THREE.Group();
@@ -553,7 +585,7 @@ window.PhotoWallSystem = (function () {
 
     function ensureBackTexture(cardRec) {
       if (!cardRec || cardRec.backRendered) return;
-      const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(page * PER_PAGE + cardRec.index) : null;
+      const photo = albumPhotoAt(page * PER_PAGE + cardRec.index);
       const tex = makeCanvasTexture(renderBackCanvas(photo, shownTotal()));
       if (cardRec.backMat.map) cardRec.backMat.map.dispose();
       cardRec.backMat.map = tex;
@@ -579,7 +611,7 @@ window.PhotoWallSystem = (function () {
       const slot = photoIndex - page * PER_PAGE;
       const cardRec = cards[slot];
       if (!cardRec) return;
-      const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(photoIndex) : null;
+      const photo = albumPhotoAt(photoIndex);
       if (!photo) return;
       const totalN = shownTotal();
       const token = (cardRec.loadToken = (cardRec.loadToken || 0) + 1);
@@ -676,7 +708,7 @@ window.PhotoWallSystem = (function () {
         if (cards[i].isFocused === next) continue;
         cards[i].isFocused = next;
         const pIdx = page * PER_PAGE + i;
-        const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(pIdx) : null;
+        const photo = albumPhotoAt(pIdx);
         renderCardFront(cards[i], photo, pIdx);
       }
     }
@@ -688,7 +720,7 @@ window.PhotoWallSystem = (function () {
         cards[i].isFocused = false;
         if (wasFocused) {
           const pIdx = page * PER_PAGE + i;
-          const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(pIdx) : null;
+          const photo = albumPhotoAt(pIdx);
           renderCardFront(cards[i], photo, pIdx);
         }
       }
@@ -761,6 +793,14 @@ window.PhotoWallSystem = (function () {
 
     const hitMeshes = [backBoard, topBar, botBar, leftBar, rightBar, noteStripMesh, noteStripBody].concat(cardHitMeshes);
 
+    function setBaseIndex(n) {
+      const len = albumLen();
+      baseIndex = Math.max(0, Math.min(Math.max(0, len - 1), n | 0));
+      page = 0;
+      refreshAll();
+      return baseIndex;
+    }
+
     const ctrl = {
       group,
       cards,
@@ -776,6 +816,8 @@ window.PhotoWallSystem = (function () {
       refreshCard,
       refreshAll,
       setPage,
+      setBaseIndex,
+      getBaseIndex: function () { return baseIndex; },
       getPage: function () { return page; },
       getPageCount: pageCount,
       getTotal: albumTotal,

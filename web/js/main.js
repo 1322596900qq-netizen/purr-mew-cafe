@@ -230,6 +230,77 @@
 
   const decor = window.DecorSystem.createDecorSystem(scene, null);
 
+  // v11.6：球追球专用行走（复用 HPA 路径 + 步态动画，避免猫平移滑过去）
+  const ballWalkPaths = new Map();
+  function ballWalkTo(c, tx, tz, speed, dt) {
+    if (!c || !c.root) return 999;
+    let wp = ballWalkPaths.get(c);
+    const now = performance.now();
+    const needRepath = !wp || (now - wp.t) > 700 || Math.hypot(tx - wp.gx, tz - wp.gz) > 0.9;
+    if (needRepath) {
+      const path = hpa.findPath(c.root.position.x, c.root.position.z, tx, tz, { goalSnapRings: 4 });
+      if (!path || !path.length) {
+        ballWalkPaths.delete(c);
+        if (c.state) c.state.externalWalk = false;
+        return 999;
+      }
+      wp = { path: path, wpIdx: 0, gx: tx, gz: tz, t: now };
+      ballWalkPaths.set(c, wp);
+      c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+      if (c.state) c.state.externalWalk = true;
+    }
+    let guard = 0;
+    while (wp.wpIdx < wp.path.length && guard++ < 8) {
+      const res = stepAlongPath(c, wp.path, wp.wpIdx, speed, dt);
+      if (!res.reachedWp) break;
+      wp.wpIdx++;
+    }
+    const last = wp.path[wp.path.length - 1];
+    if (!last) return 999;
+    return Math.hypot(last.x - c.root.position.x, last.z - c.root.position.z);
+  }
+  function ballWalkStop(c) {
+    if (!c) return;
+    ballWalkPaths.delete(c);
+    if (c.state) c.state.externalWalk = false;
+  }
+
+  // v11.4：猫猫玩具球（大皮球），房间切换时重建
+  if (window.ToyBallSystem) {
+    window.ToyBallSystem.init({
+      scene: scene,
+      camera: camera,
+      renderer: renderer,
+      hpa: hpa,
+      getRoom: function () { return room; },
+      getCats: function () { return cats; },
+      supportAt: function (x, z) { return sampleSupportAt(x, z).y; },
+      isBlocked: function () {
+        return isDecorMode || isScoopMode || isPhotoWallMode || (holdState && holdState.lifted);
+      },
+      isCatBusy: function (c) {
+        if (!c) return true;
+        if (holdState.lifted && holdState.cat === c) return true;
+        if (catTasks.has(c) || activeJumps.has(c) || perchedCats.has(c)) return true;
+        // 睡觉中的猫不打扰；闲逛/揣手手/静止/舔毛都算游离状态，可以被球吸引
+        if (c.state && c.state.mode === 'sleep') return true;
+        return false;
+      },
+      isCatFree: function (c) {
+        if (!c || !c.state) return false;
+        const m = c.state.mode;
+        // 睡觉 / 跳跃 / 被抱着 / 正在被摸 这几种不打扰，其余（闲逛、揣手、发呆、舔毛、伸懒腰）都算游离
+        return m !== 'sleep' && m !== 'jump' && m !== 'held' && m !== 'pet';
+      },
+      clearCatTask: function (c) { clearCatTask(c); wanderPaths.delete(c); },
+      walkTo: function (c, tx, tz, speed, dt) { return ballWalkTo(c, tx, tz, speed, dt); },
+      walkStop: function (c) { ballWalkStop(c); },
+      showBubble: function (c, type, dur) { showCatBubble(c, type, dur); },
+      setControlsEnabled: function (on) { controls.enabled = !!on; },
+      setStatus: function (msg) { setStatus(msg); }
+    });
+  }
+
   function getCatProf(k) {
     return (window.CatPersonality && window.CatPersonality.getProfile) ? window.CatPersonality.getProfile(k) : {};
   }
@@ -613,17 +684,44 @@
     if (!res.ok && res.reason === 'full') {
       setStatus('📷 拍照相册已满 100 张，请先在首页相册里删几张再拍～');
     } else if (res.ok) {
-      setStatus('📷 已保存到拍照相册（' + res.count + '/' + res.max + '），可在首页「进入」旁打开');
+      // 新拍的照片会接在相册第 20 页往后，墙上立刻能翻到
+      try { if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(); } catch (e) {}
+      setStatus('📷 已保存到相册第 20 页往后（' + res.count + '/' + res.max + '），点相册墙翻到第 20 页就能看到');
     } else {
       setStatus('📷 保存失败，请再试一次');
     }
   });
 
+  // 首页相册：回忆合照 + 自己放的照片 + 游戏内拍照，全部放在一起
+  // 分手完成后 PhotoAlbumData 已经不再返回回忆照片，这里自然只剩自己放的照片和游戏内拍的
+  function buildHomeAlbumList(shots) {
+    const api = window.PhotoAlbumData;
+    const items = [];
+    if (api && api.isMemoryMode && api.isMemoryMode()) {
+      const mem = (api.getAllMemoryPhotos && api.getAllMemoryPhotos()) || [];
+      mem.forEach((m) => {
+        if (!m || !m.src) return;
+        items.push({ kind: 'memory', src: m.src, title: m.title || '我们的回忆', date: m.date || '', note: m.note || '' });
+      });
+    } else if (api && api.getPhotosSync) {
+      api.getPhotosSync().forEach((p) => {
+        if (p && p.src && !p.blank) {
+          items.push({ kind: 'upload', src: p.src, title: p.title || '照片', date: p.date || '', note: p.note || '' });
+        }
+      });
+    }
+    shots.forEach((s) => {
+      items.push({ kind: 'shot', id: s.id, src: s.src, title: s.title || '小屋拍照', date: s.date || '', note: s.note || '' });
+    });
+    return items;
+  }
+
   async function refreshSnapAlbumModal() {
     if (!window.SnapshotAlbum) return;
-    const list = await window.SnapshotAlbum.getAll();
+    const shots = await window.SnapshotAlbum.getAll();
+    const list = buildHomeAlbumList(shots);
     const max = window.SnapshotAlbum.getMax();
-    if (snapAlbumCount) snapAlbumCount.textContent = list.length + ' / ' + max;
+    if (snapAlbumCount) snapAlbumCount.textContent = list.length + ' 张 · 拍照 ' + shots.length + '/' + max;
     if (snapAlbumGrid) snapAlbumGrid.innerHTML = '';
     if (!list.length) {
       if (snapAlbumEmpty) snapAlbumEmpty.classList.remove('hidden');
@@ -635,39 +733,42 @@
       ? !window.PhotoAlbumData.isMemoryMode()
       : !!(window.FarewellFlow && window.FarewellFlow.isDone && window.FarewellFlow.isDone());
     if (snapAlbumFoot) {
-      if (farewellDone) snapAlbumFoot.classList.remove('hidden');
+      if (farewellDone && shots.length) snapAlbumFoot.classList.remove('hidden');
       else snapAlbumFoot.classList.add('hidden');
     }
-    list.forEach((shot) => {
+    list.forEach((item) => {
       const cell = document.createElement('div');
       cell.className = 'snap-album-cell';
       const img = document.createElement('img');
-      img.src = shot.src;
-      img.alt = shot.title || '拍照';
+      img.src = item.src;
+      img.alt = item.title || '拍照';
+      img.loading = 'lazy';
       // v10.9.2：竖向列表，点一张看详情
       const meta = document.createElement('div');
       meta.className = 'snap-album-meta';
       const mt = document.createElement('div');
       mt.className = 'snap-album-meta-title';
-      mt.textContent = shot.title || '拍照';
+      mt.textContent = item.title || '拍照';
       const mdate = document.createElement('div');
       mdate.className = 'snap-album-meta-date';
-      mdate.textContent = shot.date || '';
+      mdate.textContent = item.date || '';
       meta.appendChild(mt);
       meta.appendChild(mdate);
-      cell.addEventListener('click', () => openSnapDetail(shot));
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'snap-del';
-      del.textContent = '✕';
-      del.addEventListener('click', async (ev) => {
-        ev.stopPropagation();
-        await window.SnapshotAlbum.remove(shot.id);
-        refreshSnapAlbumModal();
-      });
+      cell.addEventListener('click', () => openSnapDetail(item));
       cell.appendChild(img);
       cell.appendChild(meta);
-      cell.appendChild(del);
+      if (item.kind === 'shot') {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'snap-del';
+        del.textContent = '✕';
+        del.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          await window.SnapshotAlbum.remove(item.id);
+          refreshSnapAlbumModal();
+        });
+        cell.appendChild(del);
+      }
       if (snapAlbumGrid) snapAlbumGrid.appendChild(cell);
     });
   }
@@ -703,7 +804,9 @@
   let detailShotId = null;
   function openSnapDetail(shot) {
     if (!snapDetailModal || !shot) return;
-    detailShotId = shot.id;
+    // 只有游戏内拍的照片可以删；回忆合照与自己放的照片只读
+    detailShotId = shot.kind === 'shot' ? shot.id : null;
+    if (btnSnapDetailDel) btnSnapDetailDel.classList.toggle('hidden', !detailShotId);
     if (snapDetailImg) snapDetailImg.src = shot.src;
     if (snapDetailTitle) snapDetailTitle.textContent = shot.title || '拍照';
     if (snapDetailDate) snapDetailDate.textContent = shot.date || '';
@@ -878,6 +981,9 @@
       decor.setNightMode(isNight);
 
       placeCatsForRoom(room);
+      if (window.ToyBallSystem) {
+        try { window.ToyBallSystem.setRoom(room, scene); } catch (e) { console.warn('toy ball setRoom failed', e); }
+      }
       if (colliderOn) rebuildColliderDebug();
 
       selectedTarget = 'all';
@@ -905,6 +1011,7 @@
       if (window.PhotoWallSystem && window.PhotoWallSystem.refreshAllInstances) {
         try { window.PhotoWallSystem.refreshAllInstances(); } catch (e) {}
       }
+      try { showRoomIntroTitle(room.id); } catch (e) {}
     } catch (err) {
       isRoomBusy = false;
       console.error('Switch room failed:', err);
@@ -1280,13 +1387,19 @@
   function pwAlbumTotal() { return (activePhotoWallCtrl && activePhotoWallCtrl.getTotal) ? activePhotoWallCtrl.getTotal() : 10; }
   // 回忆模式：用于界面显示的“真实照片张数”（内部格子数仍按 10 的整数倍补齐）
   function pwAlbumShownTotal() {
-    if (isAlbumReadOnly() && window.PhotoAlbumData && window.PhotoAlbumData.getMemoryList) {
-      try { return window.PhotoAlbumData.getMemoryList().length; } catch (e) {}
+    if (window.PhotoAlbumData && window.PhotoAlbumData.getAlbumTotal) {
+      try {
+        const n = window.PhotoAlbumData.getAlbumTotal();
+        if (n > 0) return n;
+      } catch (e) {}
     }
     return pwAlbumTotal();
   }
-  // 当前聚焦卡片在整本相册中的全局序号
-  function pwGlobalIdx(slot) { return pwCurPage() * pwPerPage() + slot; }
+  // 当前聚焦卡片在整本全局相册（188 张）中的序号
+  function pwGlobalIdx(slot) {
+    const base = (activePhotoWallCtrl && activePhotoWallCtrl.getBaseIndex) ? activePhotoWallCtrl.getBaseIndex() : 0;
+    return base + pwCurPage() * pwPerPage() + slot;
+  }
 
   function syncPhotoWallHud() {
     if (!isPhotoWallMode || !activePhotoWallCtrl) return;
@@ -1305,15 +1418,14 @@
       const gi = pwGlobalIdx(focusedPhotoIdx);
       const p = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(gi) : null;
       const num = String(gi + 1).padStart(2, '0');
-      const flipped = activePhotoWallCtrl.isCardFlipped(focusedPhotoIdx);
       if (pwTitleEl) pwTitleEl.textContent = '🖼️ 照片 #' + num + '/' + shownTotal + ' · ' + ((p && p.title) || ('回忆 #' + num));
-      if (pwSubEl) pwSubEl.textContent = flipped ? '当前：背面留言（轻点照片可翻回正面）' : '当前：正面照片（轻点照片可翻转看背面）';
-      if (btnPwFlip) btnPwFlip.textContent = flipped ? '🔄 翻回正面' : '🔄 翻转看背面';
+      if (pwSubEl) pwSubEl.textContent = '当前：照片大图 · 留言就写在照片下方（点「🔍 看大图」按原比例看全图）';
+      if (btnPwFlip) btnPwFlip.textContent = '🔍 看大图';
       if (pwBarWall) pwBarWall.classList.add('hidden');
       if (pwBarCard) pwBarCard.classList.remove('hidden');
     } else {
       if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 我们的回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
-      if (pwSubEl) pwSubEl.textContent = readOnly ? '轻点照片放大，再点一下看背面留言' : '轻点照片放大翻转 · 可导入照片、写背面字和留言条';
+      if (pwSubEl) pwSubEl.textContent = readOnly ? '轻点照片放大 · 再点一下或点「🔍 看大图」看原比例全图，留言在照片下方' : '轻点照片放大 · 再点一下看大图，可导入照片 / 给照片下方写留言';
       if (pwBarWall) pwBarWall.classList.remove('hidden');
       if (pwBarCard) pwBarCard.classList.add('hidden');
     }
@@ -1418,6 +1530,12 @@
     isPhotoWallMode = true;
     activePhotoWallCtrl = ctrl;
     focusedPhotoIdx = -1;
+    // 188 张拉通成一本相册：每间房只改变「起始指针」，翻页可以越界看到别房间的照片
+    if (ctrl.setBaseIndex && window.PhotoAlbumData && window.PhotoAlbumData.getRoomStartIndex) {
+      ctrl.setBaseIndex(window.PhotoAlbumData.getRoomStartIndex(window.__ACTIVE_ROOM || ''));
+    } else if (ctrl.setPage) {
+      ctrl.setPage(0);
+    }
     ctrl.setFocusedCard(-1);
     photoWallPrevCam = camera.position.clone();
     photoWallPrevTarget = controls.target.clone();
@@ -1459,14 +1577,122 @@
     const safeIdx = Math.max(0, Math.min(per - 1, idx));
     focusedPhotoIdx = safeIdx;
     activePhotoWallCtrl.setFocusedCard(safeIdx);
-    if (shouldFlip === true) {
-      activePhotoWallCtrl.setCardFlipped(safeIdx, true);
-    } else if (shouldFlip === 'toggle') {
-      activePhotoWallCtrl.toggleCardFlip(safeIdx);
-    }
     syncPhotoWallHud();
     const view = activePhotoWallCtrl.getCardCameraView(safeIdx, camera.fov, camera.aspect);
     glideCameraTo(view.camPos, view.targetPos, 0.52);
+  }
+
+  // v11.5：大图查看器 —— 按图片自身比例完整显示（长条图也不裁切），留言放在照片下方
+  let pwlbEl = null, pwlbImg = null, pwlbTitle = null, pwlbNote = null, pwlbIdx = -1;
+
+  function ensurePwLightbox() {
+    if (pwlbEl) return;
+    pwlbEl = document.createElement('div');
+    pwlbEl.id = 'pw-lightbox';
+    pwlbEl.className = 'pw-lightbox hidden';
+    pwlbEl.innerHTML =
+      '<button type="button" class="pwlb-close" aria-label="关闭">✕</button>' +
+      '<button type="button" class="pwlb-nav pwlb-prev" aria-label="上一张">‹</button>' +
+      '<figure class="pwlb-stage">' +
+      '  <img class="pwlb-img" alt="">' +
+      '  <figcaption class="pwlb-cap">' +
+      '    <div class="pwlb-title"></div>' +
+      '    <div class="pwlb-note"></div>' +
+      '  </figcaption>' +
+      '</figure>' +
+      '<button type="button" class="pwlb-nav pwlb-next" aria-label="下一张">›</button>';
+    document.body.appendChild(pwlbEl);
+    pwlbImg = pwlbEl.querySelector('.pwlb-img');
+    pwlbTitle = pwlbEl.querySelector('.pwlb-title');
+    pwlbNote = pwlbEl.querySelector('.pwlb-note');
+    pwlbEl.querySelector('.pwlb-close').addEventListener('click', function (e) {
+      e.stopPropagation();
+      pwlbEl.classList.add('hidden');
+    });
+    pwlbEl.querySelector('.pwlb-prev').addEventListener('click', function (e) {
+      e.stopPropagation();
+      stepPhotoLightbox(-1);
+    });
+    pwlbEl.querySelector('.pwlb-next').addEventListener('click', function (e) {
+      e.stopPropagation();
+      stepPhotoLightbox(1);
+    });
+    pwlbEl.addEventListener('click', function (e) {
+      if (e.target.closest('.pwlb-close') || e.target.closest('.pwlb-nav')) return;
+      // 已在最大图里：点画面任意处就是下一张
+      stepPhotoLightbox(1);
+    });
+    window.addEventListener('keydown', function (e) {
+      if (!pwlbEl || pwlbEl.classList.contains('hidden')) return;
+      if (e.key === 'Escape') pwlbEl.classList.add('hidden');
+      else if (e.key === 'ArrowLeft') stepPhotoLightbox(-1);
+      else if (e.key === 'ArrowRight') stepPhotoLightbox(1);
+    });
+  }
+
+  // 大图查看器翻的是整本相册（回忆 + 游戏内拍的照片），可以一路翻到别的房间
+  function pwlbList() {
+    const api = window.PhotoAlbumData;
+    if (api && typeof api.getAlbumSequence === 'function') {
+      const list = api.getAlbumSequence({ withSrcOnly: true });
+      if (list && list.length) return list;
+    }
+    return null;
+  }
+
+  function renderPhotoLightbox() {
+    if (pwlbIdx < 0) return;
+    const all = pwlbList();
+    let p = null, total = 0;
+    if (all) {
+      if (pwlbIdx >= all.length) pwlbIdx = all.length - 1;
+      total = all.length;
+      const m = all[pwlbIdx] || {};
+      p = {
+        index: typeof m.index === 'number' ? m.index : pwlbIdx,
+        src: m.src || '',
+        title: m.title || '',
+        date: m.date || '',
+        note: m.note || ''
+      };
+    } else if (window.PhotoAlbumData) {
+      total = window.PhotoAlbumData.getTotal ? window.PhotoAlbumData.getTotal() : 0;
+      p = window.PhotoAlbumData.getPhoto(pwlbIdx);
+    }
+    if (!p) return;
+    const gIdx = typeof p.index === 'number' ? p.index : pwlbIdx;
+    const num = String(gIdx + 1).padStart(2, '0');
+    pwlbImg.src = p.src || '';
+    pwlbTitle.textContent = '🖼️ ' + num + '/' + total + (p.date ? ' · ' + p.date : '') + ' · ' + (p.title || ('回忆 #' + num));
+    pwlbNote.textContent = (p.note == null) ? '这一张还没写下留言。' : p.note;
+  }
+
+  function stepPhotoLightbox(delta) {
+    const all = pwlbList();
+    const total = all ? all.length
+      : ((window.PhotoAlbumData && window.PhotoAlbumData.getTotal) ? window.PhotoAlbumData.getTotal() : 0);
+    if (total <= 0) return;
+    pwlbIdx = ((pwlbIdx + delta) % total + total) % total;
+    renderPhotoLightbox();
+  }
+
+  function openPhotoLightbox(localIdx) {
+    ensurePwLightbox();
+    // localIdx 是当前页格子号，加页偏移与本房间起始指针后才是全局相册序号
+    const gi = Math.max(0, pwGlobalIdx(localIdx));
+    const all = pwlbList();
+    if (all) {
+      let pos = -1;
+      for (let i = 0; i < all.length; i++) {
+        if (all[i] && all[i].index === gi) { pos = i; break; }
+      }
+      if (pos < 0) return; // 空格子 / 这一页的留白，没有照片可看
+      pwlbIdx = pos;
+    } else {
+      pwlbIdx = gi;
+    }
+    renderPhotoLightbox();
+    pwlbEl.classList.remove('hidden');
   }
 
   function exitPhotoWallMode(skipGlide) {
@@ -1506,6 +1732,10 @@
     setModalLabels(false);
     const p = window.PhotoAlbumData.getPhoto(idx);
     if (!p) return;
+    if (p.snapshot) {
+      if (pwSubEl) pwSubEl.textContent = '📷 这是游戏里拍的照片，接在相册第 20 页往后，不改背面留言～';
+      return;
+    }
     const num = String(idx + 1).padStart(2, '0');
     if (pwModalTitle) pwModalTitle.textContent = '✏️ 编辑照片 #' + num + ' 背面留言';
     if (pwInputTitle) { pwInputTitle.placeholder = '照片标题'; pwInputTitle.value = p.title || ''; }
@@ -1544,10 +1774,7 @@
     focusPhotoCard(focusedPhotoIdx + 1, false);
   });
   if (btnPwFlip) btnPwFlip.addEventListener('click', function () {
-    if (activePhotoWallCtrl && focusedPhotoIdx >= 0) {
-      activePhotoWallCtrl.toggleCardFlip(focusedPhotoIdx);
-      syncPhotoWallHud();
-    }
+    if (focusedPhotoIdx >= 0) openPhotoLightbox(focusedPhotoIdx);
   });
   if (btnPwEditNote) btnPwEditNote.addEventListener('click', function () {
     if (focusedPhotoIdx >= 0) openPhotoNoteModal(focusedPhotoIdx);
@@ -1618,7 +1845,7 @@
       note: (pwInputNote && pwInputNote.value) || ''
     });
     if (window.PhotoWallSystem) window.PhotoWallSystem.refreshAllInstances(saveIdx);
-    if (activePhotoWallCtrl) activePhotoWallCtrl.setCardFlipped(focusedPhotoIdx, true);
+    if (activePhotoWallCtrl) activePhotoWallCtrl.setCardFlipped(focusedPhotoIdx, false);
     pwModal.classList.add('hidden');
     syncPhotoWallHud();
   });
@@ -1861,10 +2088,10 @@
         }
         const cardHits = raycaster.intersectObjects(activePhotoWallCtrl.cardHitMeshes, false);
         if (cardHits.length && typeof cardHits[0].object.userData.photoIdx === 'number') {
+          // 回忆相册：点一下直接到最大图；个人相册仍保留「先聚焦再写留言」的流程
           const hitIdx = cardHits[0].object.userData.photoIdx;
-          if (focusedPhotoIdx === hitIdx) {
-            activePhotoWallCtrl.toggleCardFlip(hitIdx);
-            syncPhotoWallHud();
+          if (isAlbumReadOnly() || focusedPhotoIdx === hitIdx) {
+            openPhotoLightbox(hitIdx);
           } else {
             focusPhotoCard(hitIdx, false);
           }
@@ -1985,6 +2212,7 @@
       holdState.lifted = true;
       if (holdOverlay) holdOverlay.classList.add('hidden');
       const c = holdState.cat;
+      if (c && window.CatAudio && typeof window.CatAudio.playMeow === 'function') window.CatAudio.playMeow(c.key);
       showCatBubble(c, 'lifted', 2.4);
       const liftedTask = catTasks.get(c);
       const wasMischief = liftedTask && liftedTask.kind === 'scratch_furniture';
@@ -3321,6 +3549,7 @@
     for (let i = 0; i < cats.length; i++) {
       const c = cats[i];
       if (catTasks.has(c) || (holdState.lifted && holdState.cat === c)) continue;
+      if (window.__BALL_BUSY_CATS && window.__BALL_BUSY_CATS.has(c)) continue;
       if (c._walkCooldown > 0) {
         if (c.state && c.state.mode === 'walk') {
           c.state.externalWalk = false;
@@ -3547,7 +3776,31 @@
     return false;
   }
 
+  // v11.7：吃完饭 / 拉完屎 / 睡醒 / 起身去玩 各喵一声（非队列事件，叫的时候新请求丢弃）
+  const meowWatch = new Map();
+  function meowFor(c) {
+    if (!c || !window.CatAudio || typeof window.CatAudio.playMeow !== 'function') return;
+    window.CatAudio.playMeow(c.key);
+  }
+  function updateMeowTriggers() {
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      const t = catTasks.get(c);
+      const kind = t ? t.kind : '';
+      const mode = (c.state && c.state.mode) ? c.state.mode : '';
+      const prev = meowWatch.get(c);
+      if (!prev) { meowWatch.set(c, { kind: kind, mode: mode }); continue; }
+      if (prev.kind === 'eat' && kind !== 'eat') meowFor(c);
+      if (prev.kind === 'litter' && kind !== 'litter') meowFor(c);
+      if (prev.kind !== 'play' && kind === 'play') meowFor(c);
+      if (prev.mode === 'sleep' && mode !== 'sleep') meowFor(c);
+      prev.kind = kind;
+      prev.mode = mode;
+    }
+  }
+
   function isCatRoaming(c) {
+    if (window.__BALL_BUSY_CATS && window.__BALL_BUSY_CATS.has(c)) return false;
     if (catTasks.has(c) || (holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) return false;
     const m = c.state ? c.state.mode : 'idle';
     return m === 'idle' || m === 'walk';
@@ -4545,6 +4798,7 @@
       updateFollowCamera(dt);
       updateMoodHUD();
     }
+    updateMeowTriggers();
     return true;
   }
 
@@ -4614,6 +4868,11 @@
     const qaSteps = Math.max(1, Math.min(10, window._qaFastSteps || 1));
     for (let _qs = 0; _qs < qaSteps; _qs++) {
       stepSimulation(stepDt, clock.getElapsedTime() + _qs * stepDt);
+    }
+    if (window.ToyBallSystem) {
+      try { window.ToyBallSystem.update(stepDt * qaSteps); } catch (e) {
+        if (!window.__toyBallErr) { window.__toyBallErr = true; console.error('[ToyBall]', e); }
+      }
     }
     controls.update();
     renderer.render(scene, camera);
@@ -5310,6 +5569,47 @@
       }
     };
   })();
+
+  // 进入房间时的场景提示卡（类似进入地图后的地名牌）
+  const ROOM_INTRO_TEXTS = {
+    xmas_duplex: { title: '圣诞双层小屋', sub: '欢迎回来，坤坤，2026 年圣诞快乐！这是送给你的圣诞礼物。' },
+    bruno:       { title: 'Bruno 暖光房', sub: '以前我总希望，我们两个买的小房子的客厅就是这个样子，可以一起打游戏。' },
+    at:          { title: 'AT 互动卧室', sub: '这是我曾经幻想跟你一起住的房间。' },
+    sakura:      { title: '樱花庭院', sub: '你一直说你想要一个退休后的小院子，所以我把它做了出来。' },
+    sooah:       { title: 'Sooah 紫房', sub: '我觉得紫色很适合你，比想象中还好看，所以把它做出来送给你。' },
+    gpt6:        { title: '软陶书房', sub: '软陶书房很安静，很适合你学习。' },
+    ivan:        { title: '08 紫夜卧', sub: '欢迎来到我梦想中的电竞房。' }
+  };
+  let roomIntroTimer = null;
+  function hideRoomIntro() {
+    const el = document.getElementById('room-intro');
+    if (!el) return;
+    el.classList.remove('show');
+    clearTimeout(roomIntroTimer);
+  }
+  function showRoomIntroTitle(roomId) {
+    const info = ROOM_INTRO_TEXTS[roomId];
+    if (!info) return;
+    let el = document.getElementById('room-intro');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'room-intro';
+      el.className = 'room-intro';
+      el.innerHTML = '<div class="room-intro-card">' +
+        '<div class="room-intro-title"></div>' +
+        '<div class="room-intro-line"></div>' +
+        '<div class="room-intro-sub"></div>' +
+        '<div class="room-intro-hint">轻点任意处继续</div>' +
+        '</div>';
+      document.body.appendChild(el);
+      el.addEventListener('click', hideRoomIntro);
+    }
+    el.querySelector('.room-intro-title').textContent = info.title;
+    el.querySelector('.room-intro-sub').textContent = info.sub;
+    el.classList.add('show');
+    clearTimeout(roomIntroTimer);
+    roomIntroTimer = setTimeout(hideRoomIntro, 4800);
+  }
 
   // 启动顺序：先展示「呼噜喵语馆」首页 → 点击【进入】→ 佩戴耳机提示 → 再开始加载 3D 房间
   function bootCatCafe() {

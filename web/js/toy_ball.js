@@ -1,0 +1,574 @@
+/**
+ * v11.4 猫猫玩具球（大皮球）
+ * - 每个房间固定生成一只大皮球：可以滚动、会撞墙撞家具、松手会掉到地面/家具顶面
+ * - 玩家：长按球把它拿起来，拖动到目标位置松手丢下（带甩出速度），期间相机锁定
+ * - 猫猫：自己会去追滚动的球，靠近后一爪拍飞再追；麻薯最来劲，七七次之，奶油 coco 偶尔
+ * - 与主流程的耦合只有 4 个钩子：supportAt / isBlocked / isCatBusy / setControlsEnabled
+ */
+window.ToyBallSystem = (function () {
+  'use strict';
+
+  let scene = null, camera = null, renderer = null, hpa = null, hooks = {};
+  let ball = null;
+  let ringMesh = null;
+  let progressMesh = null;
+  let roomId = null;
+  let raycaster = null;
+  let pointerVec = null;
+
+  const HOLD_DELAY_MS = 240;      // 长按多久算拿起
+  const HOVER = 0.45;             // 拿起时离支撑面的高度
+  const GRAVITY = 24;
+
+  // 对球的兴趣概率（每 0.6s 思考一次）：麻薯最爱玩，七七和奶油偶尔玩两下，coco 不玩
+  const INTEREST = { mashu: 0.95, qiqi: 0.45, naiyou: 0.4 };
+  // 一轮最多玩几下，玩够就长时间不理会；麻薯不限次数（不在表里）
+  const PLAY_LIMITS = { qiqi: 2, naiyou: 2 };
+
+  const catStates = new Map();
+  const busyCats = new Set();
+
+  let held = { active: false, timer: 0, pointerId: null, lastPt: null, lastT: 0, vx: 0, vz: 0, downX: 0, downY: 0, downAt: 0, grabbing: false };
+
+  // ---------------------------------------------------------------- 球体
+
+  function makeBallTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 128;
+    const ctx = cv.getContext('2d');
+    const cols = ['#ff7a59', '#ffd166', '#7bd4b0', '#8ec5ff', '#ff9fc4', '#fff3d6'];
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.fillRect(Math.floor(i * 256 / 12), 0, Math.ceil(256 / 12) + 1, 128);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.arc(64, 34, 22, 0, Math.PI * 2);
+    ctx.fill();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function ballRadius() {
+    const r = (hooks.getRoom && hooks.getRoom()) || null;
+    const cs = (r && r.catScale && r.catScale[0]) ? r.catScale[0] : 2.0;
+    return Math.max(0.3, Math.min(0.85, cs * 0.2));
+  }
+
+  let supportCache = { x: 1e9, z: 1e9, y: 0 };
+
+  function supportY(x, z) {
+    if (Math.abs(x - supportCache.x) < 0.25 && Math.abs(z - supportCache.z) < 0.25) return supportCache.y;
+    const y = hooks.supportAt ? hooks.supportAt(x, z)
+      : ((hpa && hpa.sampleHeight) ? hpa.sampleHeight(x, z) : 0);
+    supportCache = { x: x, z: z, y: y };
+    return y;
+  }
+
+  function findSpawn(radius) {
+    const r = (hooks.getRoom && hooks.getRoom()) || null;
+    const b = (r && r.bounds) || { minX: -4, maxX: 4, minZ: -4, maxZ: 4 };
+    const cands = [];
+    cands.push({ x: (b.minX + b.maxX) * 0.5, z: (b.minZ + b.maxZ) * 0.5 });
+    if (r && r.spawns) r.spawns.forEach((s) => cands.push({ x: s.x, z: s.z }));
+    const cats = (hooks.getCats && hooks.getCats()) || [];
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      let free = true;
+      for (let j = 0; j < cats.length; j++) {
+        const cp = cats[j].root.position;
+        if (Math.hypot(cp.x - c.x, cp.z - c.z) < radius * 4) { free = false; break; }
+      }
+      const p = (hpa && hpa.findNearestWalkable) ? hpa.findNearestWalkable(c.x, c.z, free ? 10 : 16) : null;
+      if (p) { return { x: p.x, z: p.z }; }
+    }
+    return { x: (b.minX + b.maxX) * 0.5, z: (b.minZ + b.maxZ) * 0.5 };
+  }
+
+  function buildBall(radius, at) {
+    const group = new THREE.Group();
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 30, 22),
+      new THREE.MeshStandardMaterial({ map: makeBallTexture(), roughness: 0.42, metalness: 0.04 })
+    );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'toy_ball';
+    group.add(mesh);
+    const y = supportY(at.x, at.z) + radius;
+    group.position.set(at.x, y, at.z);
+    scene.add(group);
+
+    // 常态提示环：未交互时灰色，拖拽/滚动时变蓝，让玩家知道这是可交互组件
+    ringMesh = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 1.18, radius * 1.62, 40),
+      new THREE.MeshBasicMaterial({ color: 0x9aa0a6, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false })
+    );
+    ringMesh.rotation.x = -Math.PI / 2;
+    ringMesh.visible = true;
+    ringMesh.renderOrder = 999;
+    scene.add(ringMesh);
+
+    // 长按进度圈：按住时蓝色弧线逐渐闭合，闭合成蓝色圆环表示可以拖了
+    progressMesh = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 1.32, radius * 1.76, 48, 1, -Math.PI / 2, 0.001),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false })
+    );
+    progressMesh.rotation.x = -Math.PI / 2;
+    progressMesh.visible = false;
+    progressMesh.renderOrder = 1000;
+    scene.add(progressMesh);
+    ball = {
+      group, mesh, r: radius,
+      vel: new THREE.Vector3(),
+      lastBlow: 0,
+      lastMoveAt: 0
+    };
+  }
+
+  function disposeBall() {
+    if (ringMesh) {
+      scene.remove(ringMesh);
+      ringMesh.geometry.dispose();
+      ringMesh.material.dispose();
+      ringMesh = null;
+    }
+    if (progressMesh) {
+      scene.remove(progressMesh);
+      progressMesh.geometry.dispose();
+      progressMesh.material.dispose();
+      progressMesh = null;
+    }
+    if (!ball) return;
+    scene.remove(ball.group);
+    ball.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (o.material.map) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+    ball = null;
+  }
+
+  // ---------------------------------------------------------------- 物理
+
+  function collideObstacles() {
+    const r = hooks.getRoom && hooks.getRoom();
+    if (!r || !r.obstacles) return;
+    const pos = ball.group.position;
+    const rad = ball.r;
+    const bottom = pos.y - rad;
+    for (let i = 0; i < r.obstacles.length; i++) {
+      const o = r.obstacles[i];
+      if (!o) continue;
+      const top = (typeof o.topY === 'number') ? o.topY : o.maxY;
+      if (typeof top === 'number' && bottom > top - 0.04) continue;   // 从家具顶面滚过
+      if (o.type === 'circle') {
+        const dx = pos.x - o.x, dz = pos.z - o.z;
+        const d = Math.hypot(dx, dz);
+        const need = (o.r || 0.4) + rad;
+        if (d > 0.0001 && d < need) {
+          const nx = dx / d, nz = dz / d;
+          pos.x = o.x + nx * need;
+          pos.z = o.z + nz * need;
+          const vd = ball.vel.x * nx + ball.vel.z * nz;
+          if (vd < 0) {
+            ball.vel.x -= 1.25 * vd * nx;
+            ball.vel.z -= 1.25 * vd * nz;
+          }
+        }
+      } else if (typeof o.minX === 'number') {
+        const cx = Math.max(o.minX, Math.min(pos.x, o.maxX));
+        const cz = Math.max(o.minZ, Math.min(pos.z, o.maxZ));
+        const dx = pos.x - cx, dz = pos.z - cz;
+        const d = Math.hypot(dx, dz);
+        if (d < rad) {
+          if (d > 0.0001) {
+            const nx = dx / d, nz = dz / d;
+            pos.x = cx + nx * rad;
+            pos.z = cz + nz * rad;
+            const vd = ball.vel.x * nx + ball.vel.z * nz;
+            if (vd < 0) { ball.vel.x -= 1.25 * vd * nx; ball.vel.z -= 1.25 * vd * nz; }
+          } else {
+            // 圆心正好在盒子里：沿最近的一条边推出去
+            const dl = pos.x - o.minX, dr = o.maxX - pos.x, dn = pos.z - o.minZ, df = o.maxZ - pos.z;
+            const m = Math.min(dl, dr, dn, df);
+            if (m === dl) { pos.x = o.minX - rad; ball.vel.x = -Math.abs(ball.vel.x) * 0.5; }
+            else if (m === dr) { pos.x = o.maxX + rad; ball.vel.x = Math.abs(ball.vel.x) * 0.5; }
+            else if (m === dn) { pos.z = o.minZ - rad; ball.vel.z = -Math.abs(ball.vel.z) * 0.5; }
+            else { pos.z = o.maxZ + rad; ball.vel.z = Math.abs(ball.vel.z) * 0.5; }
+          }
+        }
+      }
+    }
+  }
+
+  function integrate(dt) {
+    const b = ball;
+    const pos = b.group.position;
+
+    b.vel.y -= GRAVITY * dt;
+    if (b.vel.y < -16) b.vel.y = -16;
+    pos.x += b.vel.x * dt;
+    pos.z += b.vel.z * dt;
+    pos.y += b.vel.y * dt;
+
+    // 高度上限：永远不超过所在台面之上 2 米
+    const groundTop = supportY(pos.x, pos.z) + b.r;
+    const maxY = groundTop + 2.0;
+    if (pos.y > maxY) { pos.y = maxY; if (b.vel.y > 0) b.vel.y = 0; }
+
+    // 墙体
+    const r = hooks.getRoom && hooks.getRoom();
+    const bd = r && r.bounds;
+    if (bd) {
+      const pad = b.r * 0.9;
+      if (pos.x < bd.minX + pad) { pos.x = bd.minX + pad; b.vel.x = Math.abs(b.vel.x) * 0.32; }
+      if (pos.x > bd.maxX - pad) { pos.x = bd.maxX - pad; b.vel.x = -Math.abs(b.vel.x) * 0.32; }
+      if (pos.z < bd.minZ + pad) { pos.z = bd.minZ + pad; b.vel.z = Math.abs(b.vel.z) * 0.32; }
+      if (pos.z > bd.maxZ - pad) { pos.z = bd.maxZ - pad; b.vel.z = -Math.abs(b.vel.z) * 0.32; }
+    }
+
+    collideObstacles();
+
+    // 支撑面（地面 / 家具顶面 / 阁楼二层）
+    const surf = supportY(pos.x, pos.z) + b.r;
+    if (pos.y <= surf) {
+      pos.y = surf;
+      if (b.vel.y < 0) b.vel.y = (Math.abs(b.vel.y) > 3.0) ? -b.vel.y * 0.22 : 0;
+      // 皮球有分量：落地后很快卸力，不会像气球一样来回弹
+      const damp = Math.exp(-2.8 * dt);
+      b.vel.x *= damp;
+      b.vel.z *= damp;
+      if (Math.hypot(b.vel.x, b.vel.z) < 0.28 && Math.abs(b.vel.y) < 0.4) {
+        b.vel.x = 0; b.vel.z = 0; b.vel.y = 0;
+      }
+    } else {
+      const damp = Math.exp(-0.5 * dt);
+      b.vel.x *= damp;
+      b.vel.z *= damp;
+    }
+
+    // 滚动
+    const sp = Math.hypot(b.vel.x, b.vel.z);
+    if (sp > 0.015) {
+      const axis = new THREE.Vector3(b.vel.z, 0, -b.vel.x).normalize();
+      b.mesh.rotateOnWorldAxis(axis, (sp * dt) / b.r);
+    }
+  }
+
+  function giveImpulse(vx, vy, vz) {
+    if (!ball) return;
+    ball.vel.x += vx;
+    ball.vel.z += vz;
+    const sp = Math.hypot(ball.vel.x, ball.vel.z);
+    const MAXV = 6.0;
+    if (sp > MAXV) {
+      const k = MAXV / sp;
+      ball.vel.x *= k;
+      ball.vel.z *= k;
+    }
+    // 皮球有质量：垂直冲量封顶，抛不起来
+    ball.vel.y = Math.max(ball.vel.y, Math.min(vy || 0, 4.2));
+    ball.lastMoveAt = performance.now();
+  }
+
+  // ---------------------------------------------------------------- 玩家拿起 / 丢下
+
+  function ndcFromEvent(e) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    return pointerVec;
+  }
+
+  function onPointerDown(e) {
+    if (!ball || !renderer) return;
+    if (e.target !== renderer.domElement) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    if (hooks.isBlocked && hooks.isBlocked()) return;
+
+    raycaster.setFromCamera(ndcFromEvent(e), camera);
+    const hits = raycaster.intersectObject(ball.mesh, false);
+    if (!hits.length) return;
+
+    e.stopPropagation();
+    e.preventDefault();
+    held.downX = e.clientX;
+    held.downY = e.clientY;
+    held.downAt = performance.now();
+    held.pointerId = e.pointerId;
+    held.lastPt = hits[0].point.clone();
+    held.lastT = performance.now();
+    held.vx = 0;
+    held.vz = 0;
+    held.grabbing = true;
+    clearTimeout(held.timer);
+    held.timer = setTimeout(function () {
+      if (!held.grabbing) return;
+      held.active = true;
+      ball.vel.set(0, 0, 0);
+      if (hooks.setControlsEnabled) hooks.setControlsEnabled(false);
+      if (hooks.setStatus) hooks.setStatus('🏐 抓起大皮球啦～拖到想放的位置松手丢下去');
+    }, HOLD_DELAY_MS);
+  }
+
+  function onPointerMove(e) {
+    if (!held.grabbing) return;
+    if (held.pointerId !== null && e.pointerId !== undefined && e.pointerId !== held.pointerId) return;
+    if (!held.active) {
+      // 还没到长按时间就移动了：当成普通视角拖动
+      if (Math.hypot(e.clientX - held.downX, e.clientY - held.downY) > 10) {
+        held.grabbing = false;
+        clearTimeout(held.timer);
+      }
+      return;
+    }
+    e.stopPropagation();
+    const p = ndcFromEvent(e);
+    raycaster.setFromCamera(p, camera);
+    // 用一条竖直平面 / 地面平面估算落点
+    const planeY = supportY(ball.group.position.x, ball.group.position.z);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -planeY);
+    const target = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(plane, target)) return;
+    const r = hooks.getRoom && hooks.getRoom();
+    if (r && r.bounds) {
+      target.x = Math.max(r.bounds.minX + ball.r, Math.min(target.x, r.bounds.maxX - ball.r));
+      target.z = Math.max(r.bounds.minZ + ball.r, Math.min(target.z, r.bounds.maxZ - ball.r));
+    }
+    const now = performance.now();
+    const dtm = Math.max(0.016, (now - held.lastT) / 1000);
+    held.vx = (target.x - ball.group.position.x) / dtm;
+    held.vz = (target.z - ball.group.position.z) / dtm;
+    held.lastT = now;
+    ball.group.position.x += (target.x - ball.group.position.x) * 0.45;
+    ball.group.position.z += (target.z - ball.group.position.z) * 0.45;
+    ball.group.position.y = supportY(ball.group.position.x, ball.group.position.z) + ball.r + HOVER;
+  }
+
+  function onPointerUp(e) {
+    if (!held.grabbing) return;
+    clearTimeout(held.timer);
+    if (held.active) {
+      e.stopPropagation();
+      const vx = Math.max(-5.5, Math.min(5.5, held.vx * 0.42));
+      const vz = Math.max(-5.5, Math.min(5.5, held.vz * 0.42));
+      ball.vel.set(vx, 0.9, vz);
+      ball.lastBlow = performance.now();
+      ball.lastMoveAt = ball.lastBlow;
+      if (hooks.setControlsEnabled) hooks.setControlsEnabled(true);
+      if (hooks.setStatus) hooks.setStatus('🏐 把大皮球丢出去啦～看看哪只猫会冲上去');
+      if (window.CatAudio && window.CatAudio.setMuted) { /* 保持菜单静音状态 */ }
+    }
+    held.grabbing = false;
+    held.active = false;
+    held.pointerId = null;
+  }
+
+  // ---------------------------------------------------------------- 猫猫追球
+
+  function catKeyOf(c) {
+    return (c && (c.key || (c.state && c.state.catKey))) || '';
+  }
+
+  function interestOf(c) {
+    const k = catKeyOf(c);
+    return (typeof INTEREST[k] === 'number') ? INTEREST[k] : 0;
+  }
+
+  function steerCat(c, tx, tz, speed, dt) {
+    const pos = c.root.position;
+    const dx = tx - pos.x, dz = tz - pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.001) return d;
+    const step = Math.min(speed * dt, d);
+    const base = Math.atan2(dx, dz);
+    const offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9];
+    for (let i = 0; i < offsets.length; i++) {
+      const a = base + offsets[i];
+      const nx = pos.x + Math.sin(a) * step;
+      const nz = pos.z + Math.cos(a) * step;
+      if (hpa && hpa.isWalkable && !hpa.isWalkable(nx, nz)) continue;
+      pos.x = nx;
+      pos.z = nz;
+      pos.y = supportY(nx, nz) + 0.008;
+      c.root.rotation.y = a;
+      return d;
+    }
+    return d;
+  }
+
+  function startChase(c, st) {
+    st.mode = 'chase';
+    st.timer = 12;
+    busyCats.add(c);
+    if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.add(c);
+    if (hooks.clearCatTask) hooks.clearCatTask(c);
+    c.setMode('walk');
+    if (hooks.showBubble) hooks.showBubble(c, 'curious', 1.8);
+  }
+
+  function endPlay(c, st, cool) {
+    st.mode = 'rest';
+    st.timer = 0;
+    const limit = (c && PLAY_LIMITS[catKeyOf(c)]) || 0;
+    if (limit > 0 && (st.plays || 0) >= limit) {
+      st.plays = 0;
+      cool = 90;                     // 玩够了，长时间不再理会
+    } else if (limit > 0) {
+      cool = Math.max(cool, 10);
+    }
+    st.cool = cool;
+    busyCats.delete(c);
+    if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.delete(c);
+    if (hooks.walkStop) hooks.walkStop(c);
+    if (c && c.setMode) c.setMode('idle');
+  }
+
+  function updateCats(dt) {
+    if (!ball) return;
+    const cats = (hooks.getCats && hooks.getCats()) || [];
+    const bp = ball.group.position;
+    const speed = Math.hypot(ball.vel.x, ball.vel.z);
+
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      if (!c || !c.root) continue;
+      let st = catStates.get(c);
+      if (!st) {
+        st = { mode: 'rest', think: 0.4, cool: 0, timer: 0, plays: 0 };
+        catStates.set(c, st);
+      }
+      if (st.cool > 0) st.cool = Math.max(0, st.cool - dt);
+
+      if (st.mode !== 'rest') {
+        if (held.active) { endPlay(c, st, 2); continue; }   // 玩家把球拎起来了，猫先停下
+        const busy = hooks.isCatBusy && hooks.isCatBusy(c);
+        if (busy) { endPlay(c, st, 3); continue; }
+        st.timer -= dt;
+        if (st.timer <= 0) { endPlay(c, st, 6); continue; }
+        // 走 HPA 路径 + 步态动画追球（直接改坐标会变成「平移滑行」）
+        const runSpeed = 0.95;
+        const d = hooks.walkTo
+          ? hooks.walkTo(c, bp.x, bp.z, runSpeed, dt)
+          : steerCat(c, bp.x, bp.z, runSpeed, dt);
+        if (d >= 999) {
+          st.fail = (st.fail || 0) + 1;
+          if (st.fail > 20) endPlay(c, st, 4);
+          continue;
+        }
+        st.fail = 0;
+        if (d < ball.r * 2.2 + 0.35) {
+          // 一爪拍飞
+          const dx = bp.x - c.root.position.x, dz = bp.z - c.root.position.z;
+          const n = Math.hypot(dx, dz) || 1;
+          const power = 1.25 * (c.scaleRatio || 1);
+          giveImpulse((dx / n) * power, 0.85, (dz / n) * power);
+          if (c.playMeow) c.playMeow();
+          if (hooks.showBubble) hooks.showBubble(c, 'happy', 1.6);
+          const ck = catKeyOf(c);
+          const isMashu = ck === 'mashu';
+          if (PLAY_LIMITS[ck]) st.plays = (st.plays || 0) + 1;
+          // 麻薯拍完马上又扑上去，七七/奶油拍两下就走
+          endPlay(c, st, isMashu ? (1.2 + Math.random() * 1.6) : (5 + Math.random() * 5));
+          continue;
+        }
+        continue;
+      }
+
+      st.think -= dt;
+      if (st.think > 0 || st.cool > 0) continue;
+      st.think = 0.6;
+      const base = interestOf(c);
+      if (base <= 0) continue;                                   // coco 对球没有兴趣
+      if (hooks.isCatFree && !hooks.isCatFree(c)) continue;      // 必须处于游离状态
+      if (speed > 0.85) ball.lastMoveAt = performance.now();
+      const movedRecently = ball.lastMoveAt && (performance.now() - ball.lastMoveAt) < 2500;
+      const d = Math.hypot(bp.x - c.root.position.x, bp.z - c.root.position.z);
+      // 球在动 → 追；球就躺在猫跟前 → 也会上去拨两下
+      const near = d < 3.0;
+      if (!movedRecently && !near) continue;
+      if (d > 10) continue;
+      if (Math.random() < (movedRecently ? base * 0.8 : base * 0.55)) startChase(c, st);
+    }
+  }
+
+  // ---------------------------------------------------------------- 对外
+
+  function setArc(t) {
+    if (!progressMesh || !ball) return;
+    const r = ball.r;
+    progressMesh.geometry.dispose();
+    progressMesh.geometry = new THREE.RingGeometry(r * 1.32, r * 1.76, 48, 1, -Math.PI / 2, Math.max(0.001, Math.PI * 2 * t));
+  }
+
+  function updateRing(dt, elapsed) {
+    if (!ringMesh || !ball) return;
+    const p = ball.group.position;
+    const sy = supportY(p.x, p.z) + 0.02;
+    ringMesh.position.set(p.x, sy, p.z);
+    const speed = Math.hypot(ball.vel.x, ball.vel.z);
+    const hot = held.active || held.grabbing || speed > 0.35;
+    ringMesh.material.color.setHex(hot ? 0x38bdf8 : 0xc3c8cf);
+    ringMesh.material.opacity = held.active ? 0.95 : (hot ? 0.82 : 0.60 + 0.10 * Math.sin(elapsed * 2.0));
+    ringMesh.visible = true;
+
+    if (progressMesh) {
+      const show = held.grabbing && !held.active;
+      progressMesh.visible = show;
+      if (show) {
+        const t = Math.max(0, Math.min(1, (performance.now() - held.downAt) / HOLD_DELAY_MS));
+        progressMesh.position.copy(ringMesh.position);
+        setArc(t);
+      }
+    }
+  }
+
+  function update(dt, elapsed) {
+    if (!ball || !scene) return;
+    if (!held.active) integrate(dt);
+    updateRing(dt, elapsed || performance.now() / 1000);
+    updateCats(dt);
+  }
+
+  function setRoom(room, sceneRef) {
+    if (sceneRef) scene = sceneRef;
+    if (!scene) return;
+    const rid = room && room.id ? room.id : null;
+    if (rid !== roomId || !ball) {
+      disposeBall();
+      roomId = rid;
+      supportCache = { x: 1e9, z: 1e9, y: 0 };
+      catStates.clear();
+      busyCats.forEach((c) => { if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.delete(c); });
+      busyCats.clear();
+      if (!room) return;
+      const r = ballRadius();
+      buildBall(r, findSpawn(r));
+    }
+  }
+
+  function init(opts) {
+    hooks = opts || {};
+    scene = hooks.scene;
+    camera = hooks.camera;
+    renderer = hooks.renderer;
+    hpa = hooks.hpa;
+    raycaster = new THREE.Raycaster();
+    pointerVec = new THREE.Vector2();
+    if (!window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS = new Set();
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointermove', onPointerMove, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerUp, true);
+  }
+
+  return {
+    init, setRoom, update,
+    getBall: function () { return ball; },
+    giveImpulse: giveImpulse
+  };
+})();

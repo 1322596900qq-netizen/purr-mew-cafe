@@ -519,7 +519,7 @@ window.FarewellFlow = (function () {
           pick -= bandWeight[bi];
           if (pick <= 0) { band = bands[bi]; break; }
         }
-        const maxW = Math.max(56, Math.min(band.w - 6, 190));
+        const maxW = Math.max(140, Math.min(band.w - 6, 268));
         el.style.maxWidth = maxW + 'px';
         el.style.left = '';
         el.style.top = '';
@@ -957,7 +957,7 @@ window.FarewellFlow = (function () {
         '<p class="fw-title-sub">温暖的小屋与猫咪，一直在这里等你</p>' +
         '<div class="fw-title-actions">' +
           '<button type="button" class="fw-enter-btn" id="fw-btn-enter">进入</button>' +
-          '<button type="button" class="fw-album-btn" id="fw-btn-snap-album">📷 拍照相册</button>' +
+          '<button type="button" class="fw-album-btn" id="fw-btn-snap-album">📷 相册</button>' +
         '</div>' +
         wallChoiceHtml +
       '</div>';

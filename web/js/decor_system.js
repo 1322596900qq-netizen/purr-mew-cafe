@@ -49,6 +49,90 @@ window.DecorSystem = (function () {
     let foodCtrl = null;
     let toyCtrl = null;
 
+    // ===== v11.9 低模精细建模小工具（陶盆 / 叶片 / 枝条 / 卵石）=====
+    const LEAF = {
+      deep:  new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.74 }),
+      mid:   new THREE.MeshStandardMaterial({ color: 0x42894a, roughness: 0.70 }),
+      light: new THREE.MeshStandardMaterial({ color: 0x65a867, roughness: 0.66 }),
+      sage:  new THREE.MeshStandardMaterial({ color: 0x9bbb92, roughness: 0.62 }),
+      olive: new THREE.MeshStandardMaterial({ color: 0x6d8a52, roughness: 0.70 })
+    };
+    const PEBBLE_A = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.9 });
+    const PEBBLE_B = new THREE.MeshStandardMaterial({ color: 0x8f8b84, roughness: 0.95 });
+
+    // 陶瓷花盆：盆身 + 盆口圆唇 + 土面（局部原点在盆底中心）
+    function makePot(rTop, rBottom, hgt, bodyColor, rimColor, segs) {
+      const grp = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.50, metalness: 0.03 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, hgt, segs || 20), bodyMat);
+      body.position.y = hgt * 0.5;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(rTop * 0.99, Math.max(0.007, rTop * 0.055), 8, 24),
+        new THREE.MeshStandardMaterial({ color: rimColor || bodyColor, roughness: 0.44 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = hgt * 0.99;
+      const soil = new THREE.Mesh(
+        new THREE.CylinderGeometry(rTop * 0.90, rTop * 0.90, Math.max(0.012, hgt * 0.055), 18),
+        new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.98 })
+      );
+      soil.position.y = hgt * 0.93;
+      soil.receiveShadow = true;
+      grp.add(body, rim, soil);
+      return grp;
+    }
+
+    // 薄片叶片（球体压扁成椭圆片，低模但圆润）
+    function makeBlade(mat, w, thick, len) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), mat);
+      m.scale.set(w, thick, len);
+      m.castShadow = true;
+      return m;
+    }
+
+    function makeBranch(mat, len, rBase, rTop, segs) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBase, len, segs || 7), mat);
+      m.castShadow = true;
+      return m;
+    }
+
+    // 龟背竹单片大叶：中脉 + 一圈留缝的裂片，做出镂空开背的感觉
+    function buildMonsteraLeaf(size, mat) {
+      const leafG = new THREE.Group();
+      const rib = makeBranch(LEAF.deep, size * 0.70, size * 0.020, size * 0.010, 6);
+      rib.rotation.x = Math.PI / 2;
+      rib.position.set(0, 0, size * 0.28);
+      leafG.add(rib);
+      const lobes = [
+        { a: 0.00, w: 0.34, l: 0.50 },
+        { a: 0.55, w: 0.30, l: 0.46 }, { a: -0.55, w: 0.30, l: 0.46 },
+        { a: 1.10, w: 0.24, l: 0.38 }, { a: -1.10, w: 0.24, l: 0.38 },
+        { a: 1.62, w: 0.18, l: 0.28 }, { a: -1.62, w: 0.18, l: 0.28 }
+      ];
+      lobes.forEach((lb) => {
+        const blade = makeBlade(mat, lb.w * size, size * 0.028, lb.l * size);
+        blade.rotation.y = lb.a;
+        blade.rotation.x = -0.07;
+        const d = lb.l * size * 0.44;
+        blade.position.set(Math.sin(lb.a) * d, 0, Math.cos(lb.a) * d);
+        leafG.add(blade);
+      });
+      return leafG;
+    }
+
+    // 土面撒几颗小鹅卵石
+    function scatterPebbles(parent, count, radius, y, seed) {
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + (seed || 0);
+        const rr = radius * (0.30 + 0.62 * ((i * 37 % 11) / 11));
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.013 + (i % 3) * 0.004, 7, 5), i % 2 ? PEBBLE_A : PEBBLE_B);
+        p.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr);
+        parent.add(p);
+      }
+    }
+
     if (type === 'sofa_walnut') {
       const seat = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.34, 0.88), darkLeaMat);
       seat.position.y = 0.32;
@@ -727,6 +811,501 @@ window.DecorSystem = (function () {
         }
       };
       foodCtrl.syncVisual();
+    } else if (type === 'sofa_cream') {
+      // v11.9 云朵布艺沙发：奶油织物 + 圆润厚坐垫 + 卷边扶手 + 原木矮脚（低模精细）
+      const fabMain  = new THREE.MeshStandardMaterial({ color: 0xf4ecdd, roughness: 0.97, metalness: 0.0 });
+      const fabDeep  = new THREE.MeshStandardMaterial({ color: 0xe6d9c3, roughness: 0.97, metalness: 0.0 });
+      const fabShade = new THREE.MeshStandardMaterial({ color: 0xd8c7ac, roughness: 0.98, metalness: 0.0 });
+      const legWood  = new THREE.MeshStandardMaterial({ color: 0xb08a5c, roughness: 0.60 });
+
+      // 四只微外撇的锥形矮脚
+      [[-0.86, -0.30], [0.86, -0.30], [-0.86, 0.30], [0.86, 0.30]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.020, 0.13, 10), legWood);
+        leg.position.set(lx, 0.065, lz);
+        leg.rotation.z = lx > 0 ? -0.07 : 0.07;
+        leg.rotation.x = lz > 0 ? 0.06 : -0.06;
+        leg.castShadow = true;
+        g.add(leg);
+      });
+      // 原木底框 + 布艺座框
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.07, 0.80), legWood);
+      plinth.position.y = 0.155;
+      plinth.castShadow = plinth.receiveShadow = true;
+      const sofaFrame = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.22, 0.86), fabDeep);
+      sofaFrame.position.y = 0.30;
+      sofaFrame.castShadow = sofaFrame.receiveShadow = true;
+      g.add(plinth, sofaFrame);
+
+      // 三块云朵坐垫（椭圆厚垫 + 顶面压痕）
+      for (let i = 0; i < 3; i++) {
+        const cx = (i - 1) * 0.645;
+        const seat = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), fabMain);
+        seat.scale.set(0.64, 0.22, 0.80);
+        seat.position.set(cx, 0.50, 0.02);
+        seat.castShadow = seat.receiveShadow = true;
+        const dent = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), fabShade);
+        dent.scale.set(0.48, 0.075, 0.62);
+        dent.position.set(cx, 0.585, 0.03);
+        g.add(seat, dent);
+      }
+
+      // 靠背主体 + 三只厚靠垫 + 顶端卷边
+      const backBody = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.42, 0.16), fabDeep);
+      backBody.position.set(0, 0.62, -0.36);
+      backBody.castShadow = true;
+      const backRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 2.02, 16), fabMain);
+      backRoll.rotation.z = Math.PI / 2;
+      backRoll.position.set(0, 0.80, -0.335);
+      backRoll.castShadow = true;
+      g.add(backBody, backRoll);
+      for (let i = 0; i < 3; i++) {
+        const cx = (i - 1) * 0.645;
+        const bk = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), fabMain);
+        bk.scale.set(0.60, 0.44, 0.28);
+        bk.position.set(cx, 0.60, -0.22);
+        bk.rotation.x = -0.10;
+        bk.castShadow = true;
+        g.add(bk);
+      }
+
+      // 云朵卷边扶手
+      [-1, 1].forEach((sx) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.86, 18), fabMain);
+        arm.rotation.x = Math.PI / 2;
+        arm.position.set(sx * 0.97, 0.58, 0.0);
+        arm.castShadow = arm.receiveShadow = true;
+        const armPad = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), fabMain);
+        armPad.scale.set(0.20, 0.19, 0.90);
+        armPad.position.set(sx * 0.97, 0.615, 0.0);
+        const armBase = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.30, 0.86), fabDeep);
+        armBase.position.set(sx * 0.985, 0.34, 0);
+        armBase.castShadow = true;
+        g.add(arm, armPad, armBase);
+      });
+
+      // 两个撞色抱枕
+      const pillowA = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), new THREE.MeshStandardMaterial({ color: 0xa8b39a, roughness: 0.96 }));
+      pillowA.scale.set(0.33, 0.33, 0.13);
+      pillowA.position.set(-0.68, 0.66, -0.03);
+      pillowA.rotation.set(-0.14, 0.28, 0.20);
+      const pillowB = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), new THREE.MeshStandardMaterial({ color: 0xc2a184, roughness: 0.96 }));
+      pillowB.scale.set(0.31, 0.31, 0.12);
+      pillowB.position.set(0.62, 0.65, -0.01);
+      pillowB.rotation.set(-0.12, -0.34, -0.16);
+      pillowA.castShadow = pillowB.castShadow = true;
+      g.add(pillowA, pillowB);
+    } else if (type === 'coffee_walnut') {
+      // v11.9 胡桃木矮茶几：斜切桌面 + 抽屉 + 下层置物板 + 斜腿 + 桌面小景
+      const wTop  = new THREE.MeshStandardMaterial({ color: 0x5c3720, roughness: 0.46 });
+      const wMid  = new THREE.MeshStandardMaterial({ color: 0x7a4a2b, roughness: 0.52 });
+      const wDark = new THREE.MeshStandardMaterial({ color: 0x422616, roughness: 0.55 });
+      const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.045, 0.68), wTop);
+      tTop.position.y = 0.398;
+      tTop.castShadow = tTop.receiveShadow = true;
+      const tLip = new THREE.Mesh(new THREE.BoxGeometry(1.27, 0.020, 0.71), wMid);
+      tLip.position.y = 0.366;
+      const apron = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.085, 0.56), wMid);
+      apron.position.y = 0.325;
+      apron.castShadow = true;
+      g.add(tTop, tLip, apron);
+      // 抽屉面板 + 黄铜小拉手
+      const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.075, 0.018), wTop);
+      drawer.position.set(0.24, 0.325, 0.287);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), brassMat);
+      knob.position.set(0.24, 0.325, 0.298);
+      g.add(drawer, knob);
+      // 四条微外撇锥腿
+      [[-0.54, -0.28], [0.54, -0.28], [-0.54, 0.28], [0.54, 0.28]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.017, 0.36, 10), wDark);
+        leg.position.set(lx, 0.18, lz);
+        leg.rotation.z = lx > 0 ? -0.06 : 0.06;
+        leg.rotation.x = lz > 0 ? 0.05 : -0.05;
+        leg.castShadow = true;
+        g.add(leg);
+      });
+      // 下层置物板 + 两条横撑
+      const tShelf = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.028, 0.50), wMid);
+      tShelf.position.y = 0.105;
+      tShelf.castShadow = tShelf.receiveShadow = true;
+      [-0.49, 0.49].forEach((sx) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.50), wDark);
+        rail.position.set(sx, 0.135, 0);
+        g.add(rail);
+      });
+      g.add(tShelf);
+      // 桌面小景：两本书 + 咖啡杯 + 小花瓶
+      const bookA = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.030, 0.17), new THREE.MeshStandardMaterial({ color: 0x7d5340, roughness: 0.82 }));
+      bookA.position.set(-0.33, 0.436, 0.04);
+      bookA.rotation.y = 0.18;
+      const bookB = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.026, 0.15), new THREE.MeshStandardMaterial({ color: 0xb9a279, roughness: 0.85 }));
+      bookB.position.set(-0.32, 0.464, 0.05);
+      bookB.rotation.y = -0.12;
+      const cupBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.055, 14), creamMat);
+      cupBody.position.set(0.16, 0.449, 0.15);
+      const cupHandle = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.006, 6, 12), creamMat);
+      cupHandle.position.set(0.205, 0.449, 0.15);
+      cupHandle.rotation.y = Math.PI / 2;
+      const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.006, 12), new THREE.MeshStandardMaterial({ color: 0x4a2d1c, roughness: 0.35 }));
+      coffee.position.set(0.16, 0.474, 0.15);
+      const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.008, 16), creamMat);
+      saucer.position.set(0.16, 0.424, 0.15);
+      g.add(bookA, bookB, cupBody, cupHandle, coffee, saucer);
+      const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.045, 0.10, 12), new THREE.MeshStandardMaterial({ color: 0xdfd7c6, roughness: 0.45 }));
+      vase.position.set(-0.10, 0.471, -0.17);
+      g.add(vase);
+      for (let i = 0; i < 3; i++) {
+        const twig = makeBranch(LEAF.olive, 0.16 + i * 0.03, 0.004, 0.002, 5);
+        twig.position.set(-0.10 + (i - 1) * 0.012, 0.575 + i * 0.012, -0.17 + (i - 1) * 0.008);
+        twig.rotation.z = (i - 1) * 0.24;
+        g.add(twig);
+      }
+    } else if (type === 'bookshelf_oak') {
+      // v11.9 原木落地书架：木框 + 四层格 + 真实书脊 + 收纳筐 + 顶上小盆栽
+      const oakMain = new THREE.MeshStandardMaterial({ color: 0xc89a66, roughness: 0.62 });
+      const oakSide = new THREE.MeshStandardMaterial({ color: 0xb8874f, roughness: 0.66 });
+      const oakBack = new THREE.MeshStandardMaterial({ color: 0x8f6438, roughness: 0.78 });
+      [-1, 1].forEach((sx) => {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.80, 0.40), oakSide);
+        side.position.set(sx * 0.5625, 0.90, 0);
+        side.castShadow = side.receiveShadow = true;
+        g.add(side);
+        const bead = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.78, 8), oakMain);
+        bead.position.set(sx * 0.584, 0.90, 0.19);
+        g.add(bead);
+      });
+      const bsTop = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.035, 0.42), oakMain);
+      bsTop.position.y = 1.782;
+      const bsBottom = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.035, 0.42), oakMain);
+      bsBottom.position.y = 0.018;
+      const bsBack = new THREE.Mesh(new THREE.BoxGeometry(1.10, 1.72, 0.014), oakBack);
+      bsBack.position.set(0, 0.90, -0.202);
+      bsTop.castShadow = bsBottom.castShadow = true;
+      g.add(bsTop, bsBottom, bsBack);
+      [0.44, 0.88, 1.32].forEach((sy) => {
+        const sh = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.025, 0.375), oakMain);
+        sh.position.set(0, sy, 0);
+        sh.castShadow = sh.receiveShadow = true;
+        g.add(sh);
+      });
+      const bsDivider = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.72, 0.355), oakSide);
+      bsDivider.position.set(0, 0.89, 0.01);
+      g.add(bsDivider);
+      // 书：按格摆放，高低厚薄按序号确定
+      const bookCols = [0x7a4b3a, 0x3f5c6b, 0x8a6f42, 0x6b4462, 0xa2543f, 0x4c6b4f, 0xc9a15a, 0x54627e, 0x8c5a4a];
+      const bookLevels = [0.036, 0.455, 0.895, 1.335];
+      bookLevels.forEach((ly, li) => {
+        [-1, 1].forEach((sideSign) => {
+          if (li === 0 && sideSign > 0) return; // 右下角留给收纳筐
+          let cursor = sideSign * 0.05;
+          const count = 5 + ((li + (sideSign > 0 ? 1 : 0)) % 3);
+          for (let i = 0; i < count; i++) {
+            const th = 0.022 + ((i * 13) % 4) * 0.004;
+            const hgt = 0.19 + ((i * 7 + li * 3) % 5) * 0.014;
+            const dep = 0.20 + ((i * 5) % 3) * 0.02;
+            const bk = new THREE.Mesh(
+              new THREE.BoxGeometry(th, hgt, dep),
+              new THREE.MeshStandardMaterial({ color: bookCols[(li * 4 + i) % bookCols.length], roughness: 0.86 })
+            );
+            bk.position.set(cursor + sideSign * th * 0.5, ly + hgt * 0.5, 0.03);
+            bk.castShadow = true;
+            g.add(bk);
+            cursor += sideSign * (th + 0.004);
+          }
+          const lean = new THREE.Mesh(
+            new THREE.BoxGeometry(0.026, 0.21, 0.19),
+            new THREE.MeshStandardMaterial({ color: bookCols[(li + 3) % bookCols.length], roughness: 0.86 })
+          );
+          lean.position.set(cursor + sideSign * 0.03, ly + 0.105, 0.03);
+          lean.rotation.z = sideSign * 0.24;
+          lean.castShadow = true;
+          g.add(lean);
+        });
+      });
+      // 收纳筐（右下格）
+      const basketMat = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.92, side: THREE.DoubleSide });
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.20, 14, 1, true), basketMat);
+      basket.position.set(0.30, 0.14, 0.02);
+      basket.castShadow = true;
+      g.add(basket);
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.006, 6, 18), new THREE.MeshStandardMaterial({ color: 0xa87d4c, roughness: 0.9 }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0.30, 0.07 + i * 0.065, 0.02);
+        g.add(ring);
+      }
+      // 顶上小盆栽
+      const shelfPot = makePot(0.056, 0.045, 0.085, 0xe8e2d4, 0xd3c9b6, 14);
+      shelfPot.position.set(-0.34, 1.80, 0.02);
+      g.add(shelfPot);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const lf = makeBlade(i % 2 ? LEAF.mid : LEAF.light, 0.075, 0.010, 0.095);
+        lf.position.set(-0.34 + Math.cos(a) * 0.035, 1.905 + (i % 3) * 0.022, 0.02 + Math.sin(a) * 0.035);
+        lf.rotation.set(-0.5, -a, 0);
+        g.add(lf);
+      }
+    } else if (type === 'plant_monstera') {
+      // v11.9 龟背竹：奶油陶瓷盆 + 六片开背大叶（低模镂空感）
+      const potG = makePot(0.225, 0.165, 0.36, 0xf2ece1, 0xdcd2c0, 24);
+      g.add(potG);
+      scatterPebbles(g, 7, 0.16, 0.352, 0.6);
+      const specs = [
+        { h: 0.36, ox: -0.20, oz: 0.06, size: 0.80, spin: 0.5 },
+        { h: 0.48, ox: 0.19, oz: -0.10, size: 0.92, spin: 2.4 },
+        { h: 0.55, ox: 0.05, oz: 0.19, size: 1.00, spin: 1.1 },
+        { h: 0.66, ox: -0.13, oz: -0.15, size: 0.86, spin: 3.4 },
+        { h: 0.60, ox: 0.24, oz: 0.12, size: 0.72, spin: 5.1 },
+        { h: 0.72, ox: -0.03, oz: 0.02, size: 0.64, spin: 0.2 }
+      ];
+      const upVec = new THREE.Vector3(0, 1, 0);
+      specs.forEach((sp) => {
+        const base = new THREE.Vector3(0, 0.34, 0);
+        const tip = new THREE.Vector3(sp.ox, 0.34 + sp.h, sp.oz);
+        const dir = tip.clone().sub(base);
+        const stem = makeBranch(LEAF.mid, dir.length(), 0.016, 0.010, 7);
+        stem.position.copy(base).addScaledVector(dir, 0.5);
+        stem.quaternion.setFromUnitVectors(upVec, dir.clone().normalize());
+        g.add(stem);
+        const leaf = buildMonsteraLeaf(sp.size, sp.size > 0.8 ? LEAF.deep : LEAF.mid);
+        leaf.position.copy(tip);
+        leaf.rotation.y = sp.spin;
+        leaf.rotation.x = -0.32;
+        g.add(leaf);
+      });
+    } else if (type === 'plant_pothos') {
+      // v11.9 绿萝：灰绿陶瓷盆 + 三条垂蔓 + 心形叶
+      const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.012, 18), new THREE.MeshStandardMaterial({ color: 0xf1ece0, roughness: 0.5 }));
+      saucer.position.y = 0.006;
+      saucer.castShadow = saucer.receiveShadow = true;
+      g.add(saucer);
+      const potG = makePot(0.115, 0.090, 0.17, 0xdfe6dc, 0xc6d2c3, 20);
+      potG.position.y = 0.012;
+      g.add(potG);
+      [0.5, 2.4, 4.3].forEach((a, vi) => {
+        const pts = [];
+        const drop = 0.18 + vi * 0.05;
+        for (let i = 0; i < 4; i++) {
+          const t = i / 3;
+          const r = 0.05 + (0.13 + vi * 0.035) * t;
+          const y = 0.30 + 0.10 * Math.sin(t * Math.PI * 0.9) - drop * t * t;
+          pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.0055, 5, false), LEAF.mid);
+        tube.castShadow = true;
+        g.add(tube);
+        for (let k = 0; k < 4; k++) {
+          const p = curve.getPoint(Math.min(1, 0.22 + k * 0.22));
+          const lf = makeBlade(k % 2 ? LEAF.mid : LEAF.light, 0.085, 0.010, 0.105);
+          lf.position.copy(p);
+          lf.rotation.set(-0.25 - (k % 3) * 0.12, -a + (k - 1.5) * 0.5, 0.18);
+          g.add(lf);
+        }
+      });
+    } else if (type === 'plant_succulent') {
+      // v11.9 多肉：陶土浅盆 + 三株层叠莲座 + 铺面石
+      const potG = makePot(0.135, 0.112, 0.11, 0xc98a63, 0xb87a55, 20);
+      g.add(potG);
+      scatterPebbles(g, 9, 0.10, 0.108, 1.1);
+      const rosette = (cx, cz, s, baseColor, tipColor) => {
+        const matMain = new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.55 });
+        const matTip = new THREE.MeshStandardMaterial({ color: tipColor, roughness: 0.5 });
+        for (let ring = 0; ring < 3; ring++) {
+          const count = 6 + ring * 3;
+          const rr = (0.018 + ring * 0.026) * s;
+          for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2 + ring * 0.45;
+            const lf = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), ring === 2 ? matTip : matMain);
+            lf.scale.set(0.034 * s, 0.016 * s, 0.062 * s);
+            lf.position.set(cx + Math.cos(a) * rr, 0.115 + (0.030 - ring * 0.006) * s, cz + Math.sin(a) * rr);
+            lf.rotation.y = -a;
+            lf.rotation.x = -0.55 + ring * 0.22;
+            lf.castShadow = true;
+            g.add(lf);
+          }
+        }
+      };
+      rosette(0, 0, 1.15, 0x9fbf95, 0xc9948a);
+      rosette(0.062, 0.030, 0.75, 0xa9c49b, 0xcba08f);
+      rosette(-0.052, 0.036, 0.62, 0x8fb58a, 0xbf8f86);
+    } else if (type === 'plant_osmanthus') {
+      // v11.9 桂花：木桶 + 主干分枝 + 叶簇 + 金黄小花
+      const barrelMat = new THREE.MeshStandardMaterial({ color: 0x8a5a35, roughness: 0.86 });
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.150, 0.30, 14), barrelMat);
+      barrel.position.y = 0.15;
+      barrel.castShadow = barrel.receiveShadow = true;
+      g.add(barrel);
+      [0.07, 0.23].forEach((hy) => {
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.183, 0.010, 6, 20), new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.45, metalness: 0.5 }));
+        hoop.rotation.x = Math.PI / 2;
+        hoop.position.y = hy;
+        g.add(hoop);
+      });
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.168, 0.02, 16), new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.98 }));
+      soil.position.y = 0.292;
+      g.add(soil);
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.9 });
+      const trunk = makeBranch(barkMat, 0.52, 0.032, 0.020, 8);
+      trunk.position.y = 0.55;
+      g.add(trunk);
+      [
+        { a: 0.4, tilt: 0.38, y: 0.86, len: 0.34 },
+        { a: 2.5, tilt: 0.44, y: 0.80, len: 0.30 },
+        { a: 4.6, tilt: 0.30, y: 0.92, len: 0.28 }
+      ].forEach((b) => {
+        const br = makeBranch(barkMat, b.len, 0.014, 0.008, 6);
+        br.position.set(Math.cos(b.a) * b.len * 0.35, b.y, Math.sin(b.a) * b.len * 0.35);
+        br.rotation.z = Math.cos(b.a) * b.tilt;
+        br.rotation.x = -Math.sin(b.a) * b.tilt;
+        g.add(br);
+      });
+      const clusters = [];
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + 0.3;
+        const rad = 0.16 + ((i * 7) % 5) * 0.022;
+        const cy = 0.98 + ((i * 5) % 4) * 0.055;
+        const cx = Math.cos(a) * rad;
+        const cz = Math.sin(a) * rad;
+        clusters.push({ x: cx, y: cy, z: cz });
+        for (let k = 0; k < 4; k++) {
+          const lf = makeBlade([LEAF.deep, LEAF.mid, LEAF.olive][(i + k) % 3], 0.085, 0.012, 0.125);
+          lf.position.set(cx + Math.cos(a + k * 1.6) * 0.045, cy + (k % 2) * 0.035, cz + Math.sin(a + k * 1.6) * 0.045);
+          lf.rotation.set(-0.35 + (k % 2) * 0.3, -a + k * 0.8, 0.2);
+          g.add(lf);
+        }
+      }
+      const flowerMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0x6a4a08, emissiveIntensity: 0.25, roughness: 0.6 });
+      clusters.forEach((c, ci) => {
+        for (let f = 0; f < 4; f++) {
+          const fl = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 5), flowerMat);
+          fl.position.set(c.x + Math.cos(ci + f * 2) * 0.05, c.y + 0.012 * (f % 2), c.z + Math.sin(ci + f * 2) * 0.05);
+          g.add(fl);
+        }
+      });
+    } else if (type === 'plant_narcissus') {
+      // v11.9 水仙：青瓷浅盆 + 清水 + 鹅卵石 + 白花黄心
+      const bowl = makePot(0.170, 0.140, 0.095, 0xdce7e2, 0xbdd0c9, 24);
+      g.add(bowl);
+      const water = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.158, 0.158, 0.014, 22),
+        new THREE.MeshStandardMaterial({ color: 0xa9d8dc, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.62 })
+      );
+      water.position.y = 0.092;
+      g.add(water);
+      scatterPebbles(g, 8, 0.12, 0.10, 2.2);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.4;
+        const lf = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.34 + (i % 3) * 0.05, 0.008), i % 2 ? LEAF.mid : LEAF.light);
+        lf.position.set(Math.cos(a) * 0.055, 0.26, Math.sin(a) * 0.055);
+        lf.rotation.y = -a;
+        lf.rotation.z = Math.cos(a) * 0.28;
+        lf.rotation.x = -Math.sin(a) * 0.28;
+        lf.castShadow = true;
+        g.add(lf);
+      }
+      const petalMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf2, roughness: 0.5 });
+      const cupMat = new THREE.MeshStandardMaterial({ color: 0xf0a934, roughness: 0.45, emissive: 0x4a2a00, emissiveIntensity: 0.15 });
+      [-0.4, 0.5, 1.6].forEach((a, fi) => {
+        const stemH = 0.30 + fi * 0.03;
+        const stem = makeBranch(LEAF.mid, stemH, 0.006, 0.004, 5);
+        stem.position.set(Math.cos(a) * 0.05, 0.10 + stemH * 0.5, Math.sin(a) * 0.05);
+        stem.rotation.z = Math.cos(a) * 0.18;
+        stem.rotation.x = -Math.sin(a) * 0.18;
+        g.add(stem);
+        const head = new THREE.Group();
+        head.position.set(Math.cos(a) * 0.10, 0.11 + stemH, Math.sin(a) * 0.10);
+        head.rotation.set(-0.55, -a, 0);
+        for (let p = 0; p < 6; p++) {
+          const pa = (p / 6) * Math.PI * 2;
+          const petal = makeBlade(petalMat, 0.055, 0.005, 0.032);
+          petal.position.set(Math.cos(pa) * 0.026, 0, Math.sin(pa) * 0.026);
+          petal.rotation.y = -pa;
+          head.add(petal);
+        }
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.014, 0.020, 10), cupMat);
+        cup.position.y = 0.006;
+        head.add(cup);
+        g.add(head);
+      });
+    } else if (type === 'plant_stand') {
+      // v11.9 原木植物花架：A 字三层 + 三联小盆栽
+      const standMat = new THREE.MeshStandardMaterial({ color: 0xc79a66, roughness: 0.62 });
+      const standDark = new THREE.MeshStandardMaterial({ color: 0xa87a4c, roughness: 0.68 });
+      [-1, 1].forEach((sz) => {
+        [-1, 1].forEach((sx) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 1.28, 8), standMat);
+          leg.position.set(sx * 0.36, 0.64, sz * 0.135);
+          leg.rotation.z = sx * 0.05;
+          leg.rotation.x = -sz * 0.05;
+          leg.castShadow = true;
+          g.add(leg);
+        });
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.88, 0.018), standDark);
+        brace.position.set(0, 0.62, sz * 0.155);
+        brace.castShadow = true;
+        g.add(brace);
+      });
+      [0.34, 0.74, 1.14].forEach((sy) => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.026, 0.32), standMat);
+        shelf.position.y = sy;
+        shelf.castShadow = shelf.receiveShadow = true;
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.030, 0.016), standDark);
+        lip.position.set(0, sy + 0.026, 0.152);
+        g.add(shelf, lip);
+      });
+      // 第一层：陶盆多肉 + 奶油小盆绿植
+      const p1 = makePot(0.070, 0.058, 0.075, 0xc98a63, 0xb87a55, 16);
+      p1.position.set(-0.16, 0.353, 0.02);
+      g.add(p1);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const lf = makeBlade(LEAF.sage, 0.040, 0.014, 0.055);
+        lf.position.set(-0.16 + Math.cos(a) * 0.028, 0.442, 0.02 + Math.sin(a) * 0.028);
+        lf.rotation.set(-0.5, -a, 0);
+        g.add(lf);
+      }
+      const p2 = makePot(0.062, 0.052, 0.085, 0xe6decd, 0xd2c6b1, 16);
+      p2.position.set(0.14, 0.353, 0.0);
+      g.add(p2);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.6;
+        const lf = makeBlade(i % 2 ? LEAF.mid : LEAF.light, 0.055, 0.012, 0.07);
+        lf.position.set(0.14 + Math.cos(a) * 0.035, 0.455 + (i % 3) * 0.022, Math.sin(a) * 0.035);
+        lf.rotation.set(-0.45, -a, 0);
+        g.add(lf);
+      }
+      // 第二层：小绿萝
+      const p3 = makePot(0.075, 0.062, 0.090, 0xdfe6dc, 0xc6d2c3, 16);
+      p3.position.set(-0.02, 0.753, 0.0);
+      g.add(p3);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        const lf = makeBlade(i % 2 ? LEAF.mid : LEAF.olive, 0.062, 0.012, 0.078);
+        lf.position.set(-0.02 + Math.cos(a) * 0.05, 0.855 + (i % 4) * 0.018, Math.sin(a) * 0.05);
+        lf.rotation.set(-0.35, -a, 0.15);
+        g.add(lf);
+      }
+      // 第三层：小桂花
+      const p4 = makePot(0.066, 0.055, 0.080, 0x8a5a35, 0x6d4527, 16);
+      p4.position.set(0.06, 1.153, 0.0);
+      g.add(p4);
+      const standBark = new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.9 });
+      const twig = makeBranch(standBark, 0.16, 0.010, 0.006, 6);
+      twig.position.set(0.06, 1.305, 0.0);
+      g.add(twig);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const lf = makeBlade(i % 2 ? LEAF.deep : LEAF.olive, 0.05, 0.010, 0.07);
+        lf.position.set(0.06 + Math.cos(a) * 0.05, 1.355 + (i % 3) * 0.022, Math.sin(a) * 0.05);
+        lf.rotation.set(-0.3, -a, 0.2);
+        g.add(lf);
+      }
+      const standFlowerMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0x6a4a08, emissiveIntensity: 0.2, roughness: 0.6 });
+      for (let f = 0; f < 6; f++) {
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.010, 6, 5), standFlowerMat);
+        fl.position.set(0.06 + Math.cos(f) * 0.055, 1.375 + ((f * 3) % 4) * 0.018, Math.sin(f) * 0.055);
+        g.add(fl);
+      }
     }
 
     if (!g.children.length && window.FurnitureDecoupler && (window.FurnitureDecoupler.hasExtractedModel && window.FurnitureDecoupler.hasExtractedModel(type) || window.FurnitureDecoupler.getEntry(type))) {
@@ -796,6 +1375,24 @@ window.DecorSystem = (function () {
       photoWallCtrl = pwBuilt.photoWallCtrl;
       if (pwBuilt.extraLight) extraLight = pwBuilt.extraLight;
     }
+
+    // v11.11：程序化材质里写的十六进制色值本质是 sRGB，而 three 的 material.color 按线性空间参与光照计算，
+    // 不转换的话绿植/原木在房间强光 + ACES 下会整体泛白（只剩一点绿）。这里统一转成线性空间。
+    // 带贴图的材质（原生家具、照片画布）已经由贴图做了 sRGB 解码，跳过避免二次变暗。
+    g.traverse(function (o) {
+      if (!o.isMesh && !o.isSprite) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(function (m) {
+        if (!m || !m.color || m.map) return;
+        if (m.userData && m.userData.__srgbLinear) return;
+        m.color.convertSRGBToLinear();
+        if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0) {
+          m.emissive.convertSRGBToLinear();
+        }
+        m.userData = m.userData || {};
+        m.userData.__srgbLinear = true;
+      });
+    });
 
     return { group: g, extraLight, litterCtrl, foodCtrl, toyCtrl, photoWallCtrl };
   }
@@ -1646,5 +2243,6 @@ window.DecorSystem = (function () {
     };
   }
 
-  return { createDecorSystem, CATALOG };
+  // v11.9：把 createItemMesh 暴露出去，图鉴预览 / 解耦家具预览才能拿到真实模型（之前拿不到就画成白方块）
+  return { createDecorSystem, CATALOG, createItemMesh };
 })();

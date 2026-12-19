@@ -120,19 +120,19 @@ window.MEMORIES_DATA = {
       {
         "src": "memories/xmas_duplex/018.jpg",
         "title": "",
-        "date": "",
+        "date": "2026.12.16",
         "note": "时间停一下就好了。"
       },
       {
         "src": "memories/xmas_duplex/019.jpg",
         "title": "",
-        "date": "",
+        "date": "2026.12.16",
         "note": "这一页，写给当时的我们。"
       },
       {
         "src": "memories/xmas_duplex/020.jpg",
         "title": "",
-        "date": "",
+        "date": "2026.12.16",
         "note": "当时没觉得，后来才发现很好。"
       }
     ],

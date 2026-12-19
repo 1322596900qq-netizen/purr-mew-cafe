@@ -856,16 +856,16 @@
   pointer-events: none;
   box-sizing: border-box;
   border: 1px solid rgba(205, 188, 200, 0.20);
-  border-radius: 3px;
+  border-radius: 6px;
   background: rgba(34, 28, 38, 0.62);
   color: rgba(202, 190, 200, 0.56);
   font-family: inherit;
   font-weight: 400;
-  font-size: 12px;
-  line-height: 1.24;
+  font-size: 21px;
+  line-height: 1.28;
   letter-spacing: 0.2px;
-  padding: 5px 9px;
-  max-width: 150px;
+  padding: 9px 14px;
+  max-width: 268px;
   white-space: normal;
   overflow-wrap: break-word;
   cursor: pointer;
@@ -947,8 +947,9 @@
 .fw-tag-cloud-mobile .fw-tag {
   position: static;
   flex: 0 0 auto;
-  max-width: 24%;
-  padding: 4px 7px;
+  max-width: 31%;
+  font-size: 17px;
+  padding: 6px 9px;
   transform: rotate(var(--fw-tag-rot, 0deg));
 }
 .fw-tag-cloud-mobile .fw-tag.fw-tag-in {

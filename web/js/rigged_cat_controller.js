@@ -107,7 +107,7 @@ window.RiggedCatController = (function () {
     isMuted: function () { return catMuted; }
   };
 
-  function playMeow() {
+  function playMeowSynth() {
     const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -129,6 +129,62 @@ window.RiggedCatController = (function () {
     gain.connect(catOutput(ctx));
     osc.start(now);
     osc.stop(now + 0.44);
+  }
+
+  // v11.7：真实猫叫采样。coco 只用自己那一条，其余三只共用四条随机轮询
+  const MEOW_COMMON = [
+    'audio/meows/meow1.wav',
+    'audio/meows/meow2.wav',
+    'audio/meows/meow3.wav',
+    'audio/meows/meow4.wav'
+  ];
+  const MEOW_COCO = ['audio/meows/coco1.wav'];
+  const meowBusy = Object.create(null);
+  const meowCache = Object.create(null);
+  let meowCursor = 0;
+
+  function getMeowEl(src) {
+    let el = meowCache[src];
+    if (!el) {
+      el = new Audio(src);
+      el.preload = 'auto';
+      meowCache[src] = el;
+    }
+    return el;
+  }
+
+  window.CatAudio.playMeow = function (catKey) {    if (catMuted || catVolume <= 0) return false;
+    const key = catKey || 'common';
+    // 非队列事件：这只猫正在叫就直接丢弃本次请求
+    if (meowBusy[key]) return false;
+    const isCoco = (key === 'coco');
+    const pool = isCoco ? MEOW_COCO : MEOW_COMMON;
+    let src;
+    if (isCoco) {
+      src = pool[0];
+    } else {
+      src = pool[meowCursor % pool.length];
+      meowCursor = (meowCursor + 1) % pool.length;
+    }
+    const el = getMeowEl(src);
+    el.volume = Math.max(0, Math.min(1, catVolume)) * 0.95;
+    meowBusy[key] = true;
+    const release = function () { meowBusy[key] = false; };
+    el.onended = release;
+    el.onerror = release;
+    try { el.currentTime = 0; } catch (e) {}
+    const p = el.play();
+    if (p && p.catch) p.catch(release);
+    return true;
+  };
+
+  // 每只猫的叫声入口：优先用真实采样；它正在叫就直接丢弃这次请求
+  function playMeow() {
+    if (window.CatAudio && typeof window.CatAudio.playMeow === 'function') {
+      window.CatAudio.playMeow(meowKey);
+      return;
+    }
+    playMeowSynth();
   }
 
   function playPurr() {
@@ -223,6 +279,7 @@ window.RiggedCatController = (function () {
   function createRiggedCat(scene, opts) {
     opts = opts || {};
     const catName = opts.name || '七七';
+    const meowKey = opts.key || '';
     const skin = opts.skin || null;
     const data = window.RIGGED_CAT_DATA;
     if (!data) throw new Error('RIGGED_CAT_DATA 未加载');
@@ -1101,6 +1158,12 @@ window.RiggedCatController = (function () {
 
     function update(dt, t, obstacles, cameraPos, allCats, bounds) {
       const safeDt = Math.min(dt, 0.05);
+      // 记录上一帧真实位移：只要身体挪动了，就必须迈腿，禁止平移滑行
+      const lastAX = state._animX, lastAZ = state._animZ;
+      const movedD = (typeof lastAX === 'number')
+        ? Math.hypot(catRoot.position.x - lastAX, catRoot.position.z - lastAZ) : 0;
+      state._animX = catRoot.position.x;
+      state._animZ = catRoot.position.z;
       state.modeTimer += safeDt;
       if (state.mode === 'pet') {
         addMood(safeDt * 6.5);
@@ -1170,12 +1233,18 @@ window.RiggedCatController = (function () {
         }
       }
 
+      const glideMoving = movedD > 0.012 && state.mode !== 'sleep' && state.mode !== 'held' && state.mode !== 'jump';
       if (state.externalWalk && state.mode === 'walk') {
         isMoving = true;
         state.walkPhase += safeDt * 1.18;
       } else if (state.mode === 'walk') {
         // v10.7.0: 禁用无 HPA* 的直线盲走兜底，绝不绕过 HPA* 盲目撞墙
-        isMoving = false;
+        isMoving = glideMoving;
+        if (isMoving) state.walkPhase += safeDt * Math.min(2.4, 0.9 + movedD * 40);
+      } else if (glideMoving) {
+        // 兜底步态：任何外部逻辑挪动了猫（任务位移、绕圈、进场等）都强制迈腿
+        isMoving = true;
+        state.walkPhase += safeDt * Math.min(2.4, 0.9 + movedD * 40);
       } else if (state.mode === 'call' || ((state.mode === 'eat' || state.mode === 'scratch') && state.propSubState === 'approach')) {
         const dx = state.targetPos.x - catRoot.position.x;
         const dz = state.targetPos.z - catRoot.position.z;
@@ -2020,7 +2089,7 @@ window.RiggedCatController = (function () {
     }
 
     return {
-      name: catName, scale: catScale, scaleRatio: scaleRatio, root: catRoot, catRoot, mesh, bones, boneMap, skeleton, state,
+      name: catName, key: opts.key || '', scale: catScale, scaleRatio: scaleRatio, root: catRoot, catRoot, mesh, bones, boneMap, skeleton, state,
       setMode, setFurEnabled, setSkeletonVisible, update, getFocusPoint, getHeadPoint,
       playMeow, playPurr, addMood, getMoodInfo, addCraving, getCravingInfo, getActivePropCollider, isMovingNow
     };

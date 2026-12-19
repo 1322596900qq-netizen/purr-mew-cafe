@@ -17,7 +17,8 @@ window.FurnitureDecoupler = (function () {
     { id: 'sofa_bed',  label: '沙发与床' },
     { id: 'desk_pc',   label: '桌椅电脑' },
     { id: 'table',     label: '茶几餐桌' },
-    { id: 'cabinet',   label: '柜灯摆件' }
+    { id: 'cabinet',   label: '柜灯摆件' },
+    { id: 'plant',     label: '绿植盆栽' }
   ];
 
   const ROOM_LABELS = {
@@ -42,13 +43,18 @@ window.FurnitureDecoupler = (function () {
 
     // 8 件通用装修家具
     { id: 'sofa_walnut',   name: '中古胡桃皮沙发', icon: '🛋️', group: 'furniture', category: 'sofa_bed', decorTab: 'sofa',  room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 2.34, d: 0.88, h: 0.96, hx: 1.17, hz: 0.44 }, perchY: 0.49, desc: '胡桃木框架与深色真皮坐垫，猫咪可跃上小憩。' },
-    { id: 'sofa_cream',    name: '云朵布艺沙发',   icon: '🛋️', group: 'furniture', category: 'sofa_bed', decorTab: 'sofa',  room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 2.10, d: 0.92, h: 0.86, hx: 1.05, hz: 0.46 }, perchY: 0.44, desc: '柔和奶油色布艺双人沙发，百搭各房间配色。' },
+    { id: 'sofa_cream',    name: '云朵布艺沙发',   icon: '🛋️', group: 'furniture', category: 'sofa_bed', decorTab: 'sofa',  room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 2.24, d: 0.92, h: 0.90, hx: 1.12, hz: 0.46 }, perchY: 0.46, desc: '柔和奶油色布艺双人沙发，百搭各房间配色。' },
     { id: 'coffee_walnut', name: '胡桃木矮茶几',   icon: '☕', group: 'furniture', category: 'table',    decorTab: 'sofa',  room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 1.24, d: 0.68, h: 0.42, hx: 0.62, hz: 0.34 }, perchY: 0.42, desc: '低矮实木茶几，适合放在沙发前作为猫咪跳板。' },
     { id: 'desk_oak',      name: '原木书桌',       icon: '🖥️', group: 'furniture', category: 'desk_pc',  decorTab: 'desk',  room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 1.56, d: 0.72, h: 0.78, hx: 0.78, hz: 0.36 }, perchY: 0.78, desc: '宽敞橡木桌面，支持猫咪跳上桌陪你办公。' },
     { id: 'chair_accent',  name: '奶油休闲单椅',   icon: '🪑', group: 'furniture', category: 'desk_pc',  decorTab: 'desk',  room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.46, h: 0.86 }, perchY: 0.45, desc: '圆润弧背单人休闲椅，灵活适配角落布局。' },
-    { id: 'bookshelf_oak', name: '原木落地书架',   icon: '📚', group: 'furniture', category: 'cabinet',  decorTab: 'light', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 1.16, d: 0.42, h: 1.80, hx: 0.58, hz: 0.21 }, perchY: null, desc: '多层原木收纳书架，适合靠墙摆放。' },
+    { id: 'bookshelf_oak', name: '原木落地书架',   icon: '📚', group: 'furniture', category: 'cabinet',  decorTab: 'furn',  room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 1.16, d: 0.42, h: 1.80, hx: 0.58, hz: 0.21 }, perchY: null, desc: '多层原木收纳书架，适合靠墙摆放。' },
     { id: 'floor_lamp',    name: '黄铜暖光落地灯', icon: '💡', group: 'furniture', category: 'cabinet',  decorTab: 'light', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.34, h: 1.72 }, perchY: null, desc: '自带实时暖光光源，夜间模式自动增亮。' },
-    { id: 'plant_monstera',name: '龟背竹绿植盆栽', icon: '🪴', group: 'furniture', category: 'cabinet',  decorTab: 'light', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.38, h: 1.15 }, perchY: null, desc: '陶瓷盆龟背竹，为任意毛坯空房增添自然生机。' },
+    { id: 'plant_monstera',name: '龟背竹绿植盆栽', icon: '🪴', group: 'furniture', category: 'plant',    decorTab: 'plant', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.46, h: 1.15 }, perchY: null, desc: '陶瓷盆龟背竹，为任意毛坯空房增添自然生机。' },
+    { id: 'plant_pothos',   name: '绿萝垂吊盆栽',   icon: '🌿', group: 'furniture', category: 'plant',    decorTab: 'plant', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.22, h: 0.62 }, perchY: null, desc: '灰绿陶瓷盆绿萝，藤蔓垂下来，放茶几或书架边最有生机。' },
+    { id: 'plant_succulent',name: '多肉组合小盆栽', icon: '🌵', group: 'furniture', category: 'plant',    decorTab: 'plant', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.17, h: 0.32 }, perchY: null, desc: '陶土浅盆里三株胖乎乎的多肉，桌面小景。' },
+    { id: 'plant_osmanthus',name: '桂花木桶盆栽',   icon: '🌼', group: 'furniture', category: 'plant',    decorTab: 'plant', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.30, h: 1.22 }, perchY: null, desc: '木桶栽种的桂花树，枝叶间点点金黄，安静又香。' },
+    { id: 'plant_narcissus',name: '水仙青瓷浅盆',   icon: '🏵️', group: 'furniture', category: 'plant',    decorTab: 'plant', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.22, h: 0.55 }, perchY: null, desc: '青瓷浅盆水培水仙，白花黄心配鹅卵石，冬天最应景。' },
+    { id: 'plant_stand',    name: '原木植物花架',   icon: '🪜', group: 'furniture', category: 'plant',    decorTab: 'plant', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 0.88, d: 0.38, h: 1.42, hx: 0.44, hz: 0.19 }, perchY: null, desc: '三层原木花架，专门用来摆各种盆栽，靠墙一放就很好看。' },
 
     // 22 件 6 房原生解耦家具（切分后自动绑定原版 Blender GLB 模型与真实尺寸）
     { id: 'room_bruno_desk',   name: '赛博双屏电脑长桌', icon: '🖥️', group: 'furniture', category: 'desk_pc',  decorTab: 'desk',  room: 'bruno', decoupleType: 'extracted_glb', collider: { shape: 'box', w: 3.4, d: 1.1, h: 1.6, hx: 1.7, hz: 0.55 }, perchY: 0.95, desc: 'Bruno 暖光房原版双屏电脑长桌（含发光屏幕、笔记本与麦克风）。' },
@@ -269,13 +275,22 @@ window.FurnitureDecoupler = (function () {
     return g;
   }
 
+  // 装修抽屉的分类映射：猫咪 / 家具 / 灯光 / 植物（v11.9：沙发、茶几等不再落到「全部」里看不见）
+  function decorTabOf(e) {
+    if (e.group === 'pet_decor') return 'cat';
+    if (e.category === 'plant' || e.decorTab === 'plant') return 'plant';
+    if (e.decorTab === 'light') return 'light';
+    return 'furn';
+  }
+
   function getDecorMeta(id) {
     const e = ENTRY_MAP[id];
     if (!e || e.group === 'cat' || isRemovedNative(id)) return null;
+    const tab = decorTabOf(e);
     if (e.collider.shape === 'box') {
-      return { id: e.id, name: e.name, icon: e.icon, cat: e.decorTab || (e.category === 'pet_decor' ? 'cat' : 'furn'), colType: 'box', hx: e.collider.hx, hz: e.collider.hz };
+      return { id: e.id, name: e.name, icon: e.icon, cat: tab, colType: 'box', hx: e.collider.hx, hz: e.collider.hz };
     }
-    return { id: e.id, name: e.name, icon: e.icon, cat: e.decorTab || (e.category === 'pet_decor' ? 'cat' : 'furn'), colType: 'circle', r: e.collider.r };
+    return { id: e.id, name: e.name, icon: e.icon, cat: tab, colType: 'circle', r: e.collider.r };
   }
 
   function getAllPlaceableDecorMeta() {

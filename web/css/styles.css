@@ -171,9 +171,19 @@ html, body {
 }
 .decor-cards {
   display: flex; align-items: stretch; gap: 8px; overflow-x: auto;
-  padding-bottom: 2px; scrollbar-width: none;
+  padding-bottom: 10px; touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scrollbar-color: #b08a63 rgba(168, 134, 100, 0.20);
 }
-.decor-cards::-webkit-scrollbar { display: none; }
+.decor-cards::-webkit-scrollbar { height: 8px; display: block; }
+.decor-cards::-webkit-scrollbar-track {
+  background: rgba(168, 134, 100, 0.18); border-radius: 999px; margin: 0 4px;
+}
+.decor-cards::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #c9a67d, #9a744f);
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.decor-cards::-webkit-scrollbar-thumb:active { background: linear-gradient(180deg, #b08a63, #7f5c3b); }
 .decor-card {
   flex: 0 0 78px; background: #fffcf7;
   border: 2px solid rgba(205, 178, 148, 0.42); border-radius: 15px;
@@ -1147,3 +1157,105 @@ html, body {
   background: rgba(255, 255, 255, 0.07);
   color: #d1d5db;
 }
+
+/* ---------------------------------------------------------------
+   v11.5 相册大图查看器：按图片原比例完整显示，留言固定在照片下方
+   --------------------------------------------------------------- */
+.pw-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(16, 11, 9, 0.93);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.pw-lightbox.hidden { display: none; }
+.pwlb-stage {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 92vw;
+  max-height: 92vh;
+}
+.pwlb-img {
+  max-width: min(92vw, 1100px);
+  max-height: 68vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #0c0807;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.62);
+}
+.pwlb-cap {
+  max-width: min(92vw, 900px);
+  max-height: 30vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 216, 166, 0.55) rgba(255, 255, 255, 0.08);
+  padding-right: 2px;
+  text-align: center;
+  color: #f6ecdf;
+  font: 13px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.pwlb-title {
+  font-weight: 600;
+  color: #ffd8a6;
+  margin-bottom: 3px;
+}
+.pwlb-note {
+  white-space: pre-wrap;
+  opacity: 0.93;
+  letter-spacing: 0.2px;
+}
+.pwlb-nav {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff3e4;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pwlb-nav:hover { background: rgba(255, 255, 255, 0.2); }
+.pwlb-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff3e4;
+  font-size: 15px;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .pwlb-nav { width: 36px; height: 36px; font-size: 20px; }
+  .pwlb-img { max-height: 60vh; }
+  .pwlb-cap { font-size: 12px; }
+}
+
+/* v11.8：进入房间时的场景提示卡（地名牌） */
+.room-intro { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8600; opacity: 0; pointer-events: none; transition: opacity 0.55s ease; background: radial-gradient(circle at 50% 46%, rgba(14, 10, 20, 0.52), rgba(8, 6, 12, 0.78)); backdrop-filter: blur(2px); }
+.room-intro.show { opacity: 1; pointer-events: auto; }
+.room-intro-card { text-align: center; padding: 0 26px; transform: translateY(10px); transition: transform 0.6s ease; }
+.room-intro.show .room-intro-card { transform: translateY(0); }
+.room-intro-title { font-size: 34px; font-weight: 700; letter-spacing: 8px; color: #fdf6ec; text-shadow: 0 2px 18px rgba(255, 190, 120, 0.35); }
+.room-intro-line { width: 118px; height: 1px; margin: 16px auto 18px; background: linear-gradient(90deg, rgba(255, 214, 150, 0), rgba(255, 214, 150, 0.9), rgba(255, 214, 150, 0)); }
+.room-intro-sub { font-size: 16px; line-height: 1.9; color: rgba(250, 244, 236, 0.92); max-width: 620px; margin: 0 auto; letter-spacing: 0.6px; }
+.room-intro-hint { margin-top: 22px; font-size: 12px; letter-spacing: 2px; color: rgba(255, 240, 220, 0.45); }
+@media (max-width: 560px) { .room-intro-title { font-size: 24px; letter-spacing: 4px; } .room-intro-sub { font-size: 14px; } }
+
