@@ -6,8 +6,34 @@
   <title>呼噜喵语馆 v10.9.1 · 四猫多场景互动小屋</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/farewell.css">
+  <link rel="stylesheet" href="css/music.css">
 </head>
 <body>
+  <!-- 源码版（file://）提示：浏览器会拦截本地图片上墙，单文件版不受影响 -->
+  <div id="file-protocol-tip" class="file-protocol-tip hidden">
+    <div class="fpt-text">
+      <strong>当前是源码版（file:// 打开）</strong>，浏览器会拦截本地照片上墙。<br>
+      想看完整相册，请双击同目录的 <a href="index_standalone.html">index_standalone.html</a>（单文件版），或在本地服务器下打开。
+    </div>
+    <button type="button" id="file-protocol-tip-close" aria-label="关闭提示">✕</button>
+  </div>
+  <style>
+    .file-protocol-tip { position: fixed; left: 10px; right: 10px; top: 10px; z-index: 10060; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(28, 20, 16, .95); color: #fff3e6; font: 12px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .18); }
+    .file-protocol-tip.hidden { display: none; }
+    .file-protocol-tip .fpt-text { flex: 1; }
+    .file-protocol-tip a { color: #ffd28a; text-decoration: underline; }
+    .file-protocol-tip button { flex: none; border: 0; background: rgba(255, 255, 255, .14); color: #fff3e6; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; line-height: 1; cursor: pointer; }
+  </style>
+  <script>
+    (function () {
+      if (location.protocol !== 'file:' || window.__PURR_MEW_TEST_BUILD__ || window.__PURR_MEW_STANDALONE__) return;
+      var tip = document.getElementById('file-protocol-tip');
+      if (!tip) return;
+      tip.classList.remove('hidden');
+      var close = document.getElementById('file-protocol-tip-close');
+      if (close) close.addEventListener('click', function () { tip.classList.add('hidden'); });
+    })();
+  </script>
   <!-- v10.9.2 静态首页：HTML 一解析就直接显示主页面，不等 52MB 脚本加载完，避免先闪出游戏界面/加载 -->
   <div id="fw-boot" class="fw-root fw-white-mode fw-cover-mode" data-step="boot_title" data-cover="before">
     <!-- v10.9.9 封面，共四张，按屏幕方向 + 分手状态选一张，cover 铺满：
@@ -95,17 +121,17 @@
   <!-- 手机顶部栏：11场景切换条 + 切猫栏 + 核心工具 -->
   <div class="top-bar">
     <div class="room-switcher" id="room-switcher">
-      <button class="room-tab active" data-room="bruno">🔥 Bruno暖光</button>
+      <button class="room-tab active" data-room="xmas_duplex">🎅 圣诞双层小屋</button>
+      <button class="room-tab" data-room="christmas">🎄 圣诞阁楼</button>
+      <button class="room-tab" data-room="bruno">🔥 Bruno暖光</button>
       <button class="room-tab" data-room="at">🛏️ AT卧室</button>
-      <button class="room-tab" data-room="gpt6">🧸 软陶书房</button>
-      <button class="room-tab" data-room="apt_living">🛋️ 公寓客厅</button>
-      <button class="room-tab" data-room="apt_kitchen">🍳 公寓厨房</button>
+      <button class="room-tab" data-room="sakura">🌸 樱花庭院</button>
       <button class="room-tab" data-room="sooah">💜 Sooah紫房</button>
       <button class="room-tab" data-room="ivan">🌌 08紫夜卧</button>
+      <button class="room-tab" data-room="apt_living">🛋️ 公寓客厅</button>
+      <button class="room-tab" data-room="gpt6">🧸 软陶书房</button>
+      <button class="room-tab" data-room="apt_kitchen">🍳 公寓厨房</button>
       <button class="room-tab" data-room="anuj">🍑 13暖橘屋</button>
-      <button class="room-tab" data-room="sakura">🌸 樱花庭院</button>
-      <button class="room-tab" data-room="christmas">🎄 圣诞阁楼</button>
-      <button class="room-tab" data-room="xmas_duplex">🎅 圣诞双层小屋</button>
     </div>
     <div class="cat-switcher" id="cat-switcher">
       <button class="cat-tab" data-cat="qiqi">🟠 七七</button>
@@ -347,6 +373,24 @@
 
   <input id="photo-wall-file-input" type="file" accept="image/*" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;" />
 
+  <!-- v10.10.0 音乐播放器：日常猫咖 / 回忆相册分手歌单 -->
+  <div id="music-player" class="music-player hidden" role="group" aria-label="音乐播放器">
+    <button type="button" id="mp-toggle" class="mp-btn mp-play" aria-label="播放/暂停">▶</button>
+    <div class="mp-info">
+      <div class="mp-title" id="mp-title">猫咖音乐</div>
+      <div class="mp-sub" id="mp-sub">猫咖歌单 · 1/4</div>
+    </div>
+    <button type="button" id="mp-next" class="mp-btn" aria-label="下一首">⏭</button>
+    <button type="button" id="mp-settings" class="mp-btn mp-gear" aria-label="音量设置">⚙</button>
+    <div class="mp-progress"><i id="mp-progress-fill"></i></div>
+  </div>
+  <div id="music-settings" class="music-settings hidden" role="dialog" aria-label="音量设置">
+    <div class="ms-head"><span>🎧 音量设置</span><button type="button" id="ms-close" aria-label="关闭">✕</button></div>
+    <label class="ms-row"><span>总音量</span><input type="range" id="ms-master" min="0" max="100" value="80"><span class="ms-val" id="ms-master-val">80</span></label>
+    <label class="ms-row"><span>音乐</span><input type="range" id="ms-music" min="0" max="100" value="80"><span class="ms-val" id="ms-music-val">80</span></label>
+    <label class="ms-row"><span>猫叫</span><input type="range" id="ms-cat" min="0" max="100" value="80"><span class="ms-val" id="ms-cat-val">80</span></label>
+  </div>
+
 
   <!-- 互动模式底栏（v10.9.1 精简为 3 个人类可控动作按钮） -->
   <div class="bottom-dock" id="play-dock">
@@ -480,6 +524,7 @@
   <script src="js/assets/cat_avatars.js"></script>
   <script src="js/cat_personality.js"></script>
   <script src="js/rigged_cat_controller.js"></script>
+  <script src="js/music_manager.js"></script>
   <script src="js/cat_outfits.js"></script>
   <script src="js/cat_outfits_pack1.js"></script>
   <script src="js/cat_outfits_pack2.js"></script>

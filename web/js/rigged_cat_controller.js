@@ -74,6 +74,39 @@ window.RiggedCatController = (function () {
     }
   }
 
+  // v10.10.0：所有猫叫 / 呼噜 / 咀嚼 / 抓挠统一走一个音量总线，便于音量设置与静音
+  let catBusNode = null;
+  let catVolume = 1;
+  let catMuted = false;
+  function catOutput(ctx) {
+    if (!catBusNode) {
+      catBusNode = ctx.createGain();
+      catBusNode.gain.value = catMuted ? 0 : catVolume;
+      catBusNode.connect(ctx.destination);
+    }
+    return catBusNode;
+  }
+  function applyCatGain() {
+    if (!catBusNode || !audioCtx) return;
+    try {
+      catBusNode.gain.setTargetAtTime(catMuted ? 0 : catVolume, audioCtx.currentTime, 0.03);
+    } catch (e) {
+      catBusNode.gain.value = catMuted ? 0 : catVolume;
+    }
+  }
+  window.CatAudio = {
+    setVolume: function (v) {
+      catVolume = Math.max(0, Math.min(1, typeof v === 'number' ? v : 1));
+      applyCatGain();
+    },
+    getVolume: function () { return catVolume; },
+    setMuted: function (m) {
+      catMuted = !!m;
+      applyCatGain();
+    },
+    isMuted: function () { return catMuted; }
+  };
+
   function playMeow() {
     const ctx = getAudioCtx();
     if (!ctx) return;
@@ -93,7 +126,7 @@ window.RiggedCatController = (function () {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(catOutput(ctx));
     osc.start(now);
     osc.stop(now + 0.44);
   }
@@ -118,7 +151,7 @@ window.RiggedCatController = (function () {
     lfo.connect(lfoGain);
     lfoGain.connect(gain.gain);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(catOutput(ctx));
     osc.start(now);
     lfo.start(now);
     osc.stop(now + 1.08);
@@ -139,7 +172,7 @@ window.RiggedCatController = (function () {
     gain.gain.linearRampToValueAtTime(0.075, now + 0.06);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(catOutput(ctx));
     osc.start(now + 0.02);
     osc.stop(now + 0.26);
   }
@@ -159,7 +192,7 @@ window.RiggedCatController = (function () {
     gain.gain.linearRampToValueAtTime(0.055, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(catOutput(ctx));
     osc.start(now);
     osc.stop(now + 0.08);
   }
@@ -183,7 +216,7 @@ window.RiggedCatController = (function () {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     src.connect(flt);
     flt.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(catOutput(ctx));
     src.start(now);
   }
 
