@@ -309,18 +309,30 @@ window.MusicManager = (function () {
     function retry() {
       if (!state.initialized) return;
       if (state.ctx && state.ctx.state === 'suspended') { try { state.ctx.resume(); } catch (e) {} }
-      if (state.mode === 'cafe' && state.cafe && !state.cafe.playing && !state.cafe.pausedByUser) {
-        playTrack(state.cafe, state.cafe.index, RESUME_FADE_MS);
-      }
-      if ((state.mode === 'album' || state.mode === 'farewell') && state.farewell && !state.farewell.playing) {
-        playTrack(state.farewell, state.farewell.index, RESUME_FADE_MS);
-      }
-      if (state.mode === 'xmas' && state.christmas && !state.christmas.playing) {
-        playTrack(state.christmas, state.christmas.index, RESUME_FADE_MS);
-      }
+      if (state.mode === 'cafe' && state.cafe) wakeDeck(state.cafe);
+      if ((state.mode === 'album' || state.mode === 'farewell') && state.farewell) wakeDeck(state.farewell);
+      if (state.mode === 'xmas' && state.christmas) wakeDeck(state.christmas);
     }
     document.addEventListener('pointerdown', retry, { passive: true });
     document.addEventListener('touchstart', retry, { passive: true });
+  }
+
+  // 手势补播：只负责把"被浏览器自动播放策略拦下"的播放救回来。
+  // 已经在播 / 正在排队自动切下一首（gapTimer）/ 用户主动暂停的，一律不插手，
+  // 否则点猫猫、点按钮时会取消自动切歌并把当前这首从头重播（听起来就是"播完不换歌"）。
+  function wakeDeck(deck) {
+    if (!deck || !state.initialized) return;
+    if (deck.playing || deck.gapTimer || deck.pausedByUser) return;
+    const el = deck.el;
+    if (el.ended) {
+      playTrack(deck, deck.index + 1, RESUME_FADE_MS);
+      return;
+    }
+    if (el.paused && el.src) {
+      resumeDeck(deck, RESUME_FADE_MS);
+      return;
+    }
+    if (!el.src) playTrack(deck, deck.index, RESUME_FADE_MS);
   }
 
   function deckList(deck) {
