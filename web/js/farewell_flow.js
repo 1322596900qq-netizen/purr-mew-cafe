@@ -31,18 +31,69 @@ window.FarewellFlow = (function () {
   const WALL_NOTE_KEY = 'cat_house_photo_wall_note_v1';
   const FAREWELL_IMG = 'assets/farewell_suitcase.png';
 
-  // A2 散落话语（昏暗夜色中的记忆回声）—— 可点，点了只淡出消失，不推进流程
-  const A2_ECHOES = [
-    { text: '我需要你...', x: 3, y: 7, rot: -4 },
-    { text: '别留下我一个人...', x: 48, y: 5, rot: 3 },
-    { text: '我舍不得你...', x: 6, y: 16, rot: 3 },
-    { text: '求你回来我身边', x: 55, y: 14, rot: -3 },
-    { text: '"我们别勉强下去了..."', x: 2, y: 25, rot: -2 },
-    { text: '我不能没有你', x: 58, y: 24, rot: 4 },
-    { text: '让我想想办法...', x: 4, y: 73, rot: 2 },
-    { text: '我还爱你...', x: 62, y: 71, rot: -3 },
-    { text: '不要离开我...', x: 8, y: 83, rot: -2 },
-    { text: '求你不要走...', x: 52, y: 85, rot: 3 }
+  // A2 挽留标签：一开始是灰色，点一下变黑、闪成晶亮后消失；
+  // 每点掉一个，底部「取消」就亮一点，全部点完时「取消」最亮。
+  const A2_TAGS = [
+    '我真的很舍不得你...',
+    '我还是很想你...',
+    '我还是很喜欢你...',
+    '还是放不下你...',
+    '心里一直都有你...',
+    '你对我真的很重要...',
+    '还是好想见你...',
+    '想起你还是会心软...',
+    '我一直都没忘...',
+    '坤坤，我好想你...',
+    '想再抱抱你...',
+    '还没好好抱够你...',
+    '还想牵你的手...',
+    '想再听听你的声音...',
+    '想再看看你笑...',
+    '还想待在你身边...',
+    '再一起吃顿饭好不好...',
+    '想再认真看你一眼...',
+    '好想再见你一面...',
+    '坤坤，再抱一下好不好...',
+    '我还是很在意你...',
+    '一直都在牵挂你...',
+    '舍不得看你难过...',
+    '别自己偷偷哭...',
+    '别委屈自己...',
+    '记得按时吃饭...',
+    '怕你太累了...',
+    '要好好照顾自己...',
+    '我一直都在...',
+    '别忘了我...',
+    '总是不自觉想起你...',
+    '有好多话想跟你说...',
+    '你是我最舍不得的人...',
+    '没有你总觉得少了点什么...',
+    '满脑子都是你...',
+    '这份喜欢一直都在...',
+    '关于你的一切我都记得...',
+    '坤坤，我还在想你...',
+    '好怀念有你在的时候...',
+    '心里最念着的还是你...',
+    '想再静静陪着你...',
+    '想再牵着你慢慢走...',
+    '想再叫你一声坤坤...',
+    '想再听你跟我分享日常...',
+    '想把温柔都留给你...',
+    '还想再陪你吹吹风...',
+    '还想再摸摸你的头...',
+    '还想再看看你的眼睛...',
+    '坤坤公主，我想你了...',
+    '还想再陪你散散步...',
+    '怕你一个人难过...',
+    '希望你每天都开心...',
+    '难过的时候记得找我...',
+    '累了就好好休息...',
+    '晚上记得早点睡...',
+    '别把委屈憋在心里...',
+    '你真的很好...',
+    '想到你就会觉得很温暖...',
+    '我还是很心疼你...',
+    '随时都可以来找我...'
   ];
 
   // 不同情绪阶段的节奏参数（毫秒）
@@ -95,6 +146,7 @@ window.FarewellFlow = (function () {
   let textDone = false;
   let transitioning = false;
   let stepSeq = 0;
+  let tagResizeHandler = null;
   const activeTimers = new Set();
 
   function later(fn, ms) {
@@ -241,12 +293,12 @@ window.FarewellFlow = (function () {
     clearTimers();
     const p = PACING[pacingKey] || PACING.normal;
     const card = rootEl ? rootEl.querySelector('.fw-card') : null;
-    const echoes = rootEl ? rootEl.querySelector('.fw-echoes') : null;
+    const tags = rootEl ? rootEl.querySelector('.fw-tag-cloud') : null;
     if (card) {
       card.classList.remove('fw-card-enter');
       card.classList.add('fw-card-leave');
     }
-    if (echoes) echoes.classList.add('fw-echoes-leave');
+    if (tags) tags.classList.add('fw-tag-cloud-leave');
     const mySeq = ++stepSeq;
     later(function () {
       if (mySeq !== stepSeq) return;
@@ -257,9 +309,13 @@ window.FarewellFlow = (function () {
 
   // opts: { id, text, buttons:[{label, kind, onClick}], image, emoji, pacing,
   //         duskScene, darkLeave, sobGlitch, sobGentle, softBless, finalBreathe,
-  //         requireDoubleConfirm, echoes }
+  //         requireDoubleConfirm, tagCloud }
   function showStep(opts) {
     clearTimers();
+    if (tagResizeHandler) {
+      window.removeEventListener('resize', tagResizeHandler);
+      tagResizeHandler = null;
+    }
     const mySeq = ++stepSeq;
     const root = ensureRoot();
     const p = PACING[opts.pacing] || PACING.normal;
@@ -292,7 +348,7 @@ window.FarewellFlow = (function () {
         const list = splitGraphemes(opts.emoji);
         html += '<div class="fw-emoji fw-bless-row" aria-hidden="true">';
         list.forEach((ch) => {
-          const big = ch === '🥹' ? ' fw-emo-big' : '';
+          const big = ch === '🥺' ? ' fw-emo-big' : '';
           html += '<span class="' + big.trim() + '">' + ch + '</span>';
         });
         html += '</div>';
@@ -332,27 +388,15 @@ window.FarewellFlow = (function () {
     }
     html += '</div>';
 
-    // A2：弹窗周围散落记忆回声（文字播完后逐条浮现，点击仅淡出，不改变流程）
-    if (opts.echoes && opts.echoes.length) {
-      html += '<div class="fw-echoes" aria-hidden="false">';
-      opts.echoes.forEach((ec, i) => {
-        html += '<button type="button" class="fw-echo" data-fw-echo="' + i + '"'
-          + ' style="left:' + ec.x + '%;top:' + ec.y + '%;--fw-erot:' + ec.rot + 'deg">'
-          + '<span>' + escapeHtml(ec.text) + '</span></button>';
+    // A2：卡片周围逐渐浮现的挽留标签（不遮住中间面板，点一个亮一个）
+    if (opts.tagCloud && opts.tagCloud.length) {
+      html += '<div class="fw-tag-cloud" aria-label="想对你说的话">';
+      opts.tagCloud.forEach((text, i) => {
+        html += '<button type="button" class="fw-tag" data-fw-tag="' + i + '"><span>' + escapeHtml(text) + '</span></button>';
       });
       html += '</div>';
     }
     root.innerHTML = html;
-
-    // 散落话语点击：柔和淡出消失
-    root.querySelectorAll('[data-fw-echo]').forEach((el) => {
-      el.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (el.classList.contains('fw-echo-gone')) return;
-        el.classList.add('fw-echo-gone');
-        later(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 650);
-      });
-    });
 
     // 每一步通用的「取消」：随时可点，单次即柔和退出，不推进也不删除
     const cancelEl = root.querySelector('[data-fw-cancel]');
@@ -378,8 +422,12 @@ window.FarewellFlow = (function () {
           if (primedBtn !== idx) {
             btnEls.forEach((x) => x.classList.remove('fw-btn-primed'));
             el.classList.add('fw-btn-primed');
+            // 第一次点不推进，但必须给出明确提示，避免看起来“点了没反应”
+            el.querySelectorAll('.fw-btn-main, .fw-btn-glitch').forEach(function (node) {
+              node.textContent = '再点一次，真的要分开吗…';
+            });
             primedBtn = idx;
-            return; // 第一次点仅加深，需二次确认
+            return; // 第一次点仅进入二次确认
           }
         }
         b.onClick();
@@ -390,35 +438,205 @@ window.FarewellFlow = (function () {
     const mainChars = root.querySelectorAll('.fw-text-main .fw-ch');
     const g1Chars = hasGlitch ? root.querySelectorAll('.fw-glitch-layer.fw-g1 .fw-ch') : null;
     const g2Chars = hasGlitch ? root.querySelectorAll('.fw-glitch-layer.fw-g2 .fw-ch') : null;
-    const echoEls = Array.from(root.querySelectorAll('[data-fw-echo]'));
 
-    let idx = 0;
-    function unlockButtons() {
-      if (mySeq !== stepSeq) return;
-      textDone = true;
-      if (btnsWrap) {
-        btnsWrap.classList.remove('fw-btns-locked');
-        btnsWrap.removeAttribute('aria-hidden');
-      }
-      btnEls.forEach((b) => {
-        b.disabled = false;
-        b.removeAttribute('aria-disabled');
-      });
-      // A2 回声在文字结束后错落浮现
-      if (echoEls.length) {
-        echoEls.forEach((el, k) => {
-          later(function () {
-            if (mySeq !== stepSeq) return;
-            el.classList.add('fw-echo-in');
-          }, 180 + k * 210);
+    // ---------- A2 挽留标签云 ----------
+    const tagCloudEl = root.querySelector('.fw-tag-cloud');
+    const tagEls = Array.from(root.querySelectorAll('[data-fw-tag]'));
+    const tagTotal = tagEls.length;
+    let tagsShown = 0;
+    let clickedTags = 0;
+    let textTyped = false;
+    let uiUnlocked = false;
+
+    function setTagFont() {
+      const vw = window.innerWidth;
+      const mobile = vw < 560 && window.innerHeight > vw;
+      const fs = mobile ? 9.5 : (vw < 520 ? 10.5 : 12);
+      tagEls.forEach(function (el) { el.style.fontSize = fs + 'px'; });
+    }
+
+    // 60 个标签零散随机散布在卡片四周的环带里（允许重叠），不压住中间面板
+    function layoutTags() {
+      if (!tagCloudEl || !tagEls.length) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const card = root.querySelector('.fw-card');
+      if (!card) return;
+
+      // 手机竖屏：卡片置顶，60 个标签在下方可滚动的标签区里正常换行，绝不盖住卡片
+      const mobile = vw < 560 && vh > vw;
+      root.classList.toggle('fw-tag-mobile', mobile);
+      tagCloudEl.classList.toggle('fw-tag-cloud-mobile', mobile);
+      if (mobile) {
+        tagEls.forEach(function (el) {
+          el.style.left = '';
+          el.style.top = '';
+          el.style.maxWidth = '';
         });
+        const cr = card.getBoundingClientRect();
+        tagCloudEl.style.top = Math.round(cr.bottom + 10) + 'px';
+        tagCloudEl.style.bottom = '8px';
+        return;
+      }
+      tagCloudEl.style.top = '';
+      tagCloudEl.style.bottom = '';
+
+      const cr = card.getBoundingClientRect();
+      const pad = 8;
+      const cx1 = Math.max(pad, cr.left - 16);
+      const cx2 = Math.min(vw - pad, cr.right + 16);
+      const cy1 = Math.max(pad, cr.top - 16);
+      const cy2 = Math.min(vh - pad, cr.bottom + 16);
+
+      // 卡片四周的可用环带（左 / 右 / 上 / 下），标签在这些环带里零散随机分布，允许彼此重叠
+      const bands = [];
+      if (cx1 - pad >= 56) bands.push({ x: pad, y: pad, w: cx1 - pad, h: vh - pad * 2 });
+      if (vw - pad - cx2 >= 56) bands.push({ x: cx2, y: pad, w: vw - pad - cx2, h: vh - pad * 2 });
+      if (cy1 - pad >= 36) bands.push({ x: cx1, y: pad, w: Math.max(0, cx2 - cx1), h: cy1 - pad });
+      if (vh - pad - cy2 >= 36) bands.push({ x: cx1, y: cy2, w: Math.max(0, cx2 - cx1), h: vh - pad - cy2 });
+      if (!bands.length) return;
+
+      const bandWeight = [];
+      let weightSum = 0;
+      bands.forEach(function (bd) {
+        const wt = Math.max(1, bd.w * bd.h);
+        weightSum += wt;
+        bandWeight.push(wt);
+      });
+
+      // 固定的伪随机序列：同一次布局多次调用位置一致，不会来回跳动
+      function rnd(idx, salt) {
+        const v = Math.sin(idx * 12.9898 + salt * 78.233) * 43758.5453;
+        return v - Math.floor(v);
+      }
+
+      tagEls.forEach(function (el, idx) {
+        if (!el.parentNode) return;
+        // 按面积加权挑一条环带，再在带内随机落点
+        let pick = rnd(idx, 1) * weightSum;
+        let band = bands[0];
+        for (let bi = 0; bi < bands.length; bi++) {
+          pick -= bandWeight[bi];
+          if (pick <= 0) { band = bands[bi]; break; }
+        }
+        const maxW = Math.max(56, Math.min(band.w - 6, 190));
+        el.style.maxWidth = maxW + 'px';
+        el.style.left = '';
+        el.style.top = '';
+        const w = Math.min(maxW, el.offsetWidth || maxW);
+        const h = el.offsetHeight || 26;
+        const spanX = Math.max(0, band.w - w - 6);
+        const spanY = Math.max(0, band.h - h - 6);
+        const px = band.x + 3 + rnd(idx, 2) * spanX;
+        const py = band.y + 3 + rnd(idx, 3) * spanY;
+        el.style.left = Math.round(px) + 'px';
+        el.style.top = Math.round(py) + 'px';
+        el.style.zIndex = String(10 + Math.floor(rnd(idx, 4) * 50));
+        el.style.setProperty('--fw-tag-rot', ((rnd(idx, 5) - 0.5) * 16).toFixed(2) + 'deg');
+      });
+    }
+
+    // 取消按钮亮度：严格按「已点标签数 / 总数」从暗到亮计算，越点越亮，满点后金光透亮
+    function updateCancelGlow(p) {
+      if (!cancelEl) return;
+      const t = Math.max(0, Math.min(1, p));
+      const e = Math.pow(t, 0.72);
+      const r = Math.round(150 + (255 - 150) * e);
+      const g = Math.round(140 + (228 - 140) * e);
+      const b = Math.round(152 + (132 - 152) * e);
+      const a = 0.42 + 0.58 * e;
+      cancelEl.style.color = 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3) + ')';
+      cancelEl.style.textShadow =
+        '0 0 ' + (2 + 26 * e).toFixed(1) + 'px rgba(255,238,180,' + (0.98 * e).toFixed(3) + '),' +
+        ' 0 0 ' + (8 + 70 * e).toFixed(1) + 'px rgba(255,198,92,' + (0.92 * e).toFixed(3) + ')';
+      cancelEl.style.background = 'rgba(255,214,126,' + (0.03 + 0.60 * e).toFixed(3) + ')';
+      cancelEl.style.boxShadow = '0 0 ' + (4 + 30 * e).toFixed(1) + 'px rgba(255,222,138,' + (0.95 * e).toFixed(3) + ')';
+      cancelEl.style.transform = 'scale(' + (1 + 0.08 * e).toFixed(3) + ')';
+      cancelEl.classList.toggle('fw-cancel-full', t >= 0.999);
+    }
+
+    function burstTag(el) {
+      for (let i = 0; i < 8; i++) {
+        const s = document.createElement('span');
+        s.className = 'fw-tag-spark';
+        const ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+        const dist = 18 + Math.random() * 22;
+        s.style.setProperty('--sx', Math.cos(ang) * dist + 'px');
+        s.style.setProperty('--sy', Math.sin(ang) * dist + 'px');
+        s.style.animationDelay = (Math.random() * 40) + 'ms';
+        el.appendChild(s);
+        later(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 900);
       }
     }
 
+    function tryUnlock() {
+      if (mySeq !== stepSeq || uiUnlocked) return;
+      if (!textTyped) return;
+      if (tagTotal && tagsShown < tagTotal) return;
+      // 标签没点完：分手按钮保持可见，但灰掉不可点
+      const blocked = !!(tagTotal && clickedTags < tagTotal);
+      if (btnsWrap) {
+        btnsWrap.classList.remove('fw-btns-locked');
+        btnsWrap.removeAttribute('aria-hidden');
+        btnsWrap.classList.toggle('fw-btns-wait', blocked);
+      }
+      if (blocked) {
+        btnEls.forEach(function (b) {
+          b.disabled = true;
+          b.setAttribute('aria-disabled', 'true');
+        });
+        return;
+      }
+      uiUnlocked = true;
+      textDone = true;
+      btnEls.forEach(function (b) {
+        b.disabled = false;
+        b.removeAttribute('aria-disabled');
+      });
+    }
+
+    if (tagTotal) {
+      updateCancelGlow(0);
+      setTagFont();
+      layoutTags();
+      requestAnimationFrame(layoutTags);
+      later(layoutTags, 1100);
+      if (tagResizeHandler) window.removeEventListener('resize', tagResizeHandler);
+      tagResizeHandler = function () { layoutTags(); };
+      window.addEventListener('resize', tagResizeHandler, { passive: true });
+
+      const revealStagger = window.innerWidth < 520 ? 68 : 55;
+      tagEls.forEach(function (el, k) {
+        later(function () {
+          if (mySeq !== stepSeq) return;
+          el.classList.add('fw-tag-in');
+          tagsShown++;
+          if (tagsShown >= tagTotal) later(tryUnlock, 320);
+        }, p.preTypeMs + 180 + k * revealStagger);
+      });
+
+      tagEls.forEach(function (el) {
+        el.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (el.classList.contains('fw-tag-gone') || el.classList.contains('fw-tag-hit')) return;
+          el.classList.add('fw-tag-hit');
+          clickedTags++;
+          updateCancelGlow(clickedTags / tagTotal);
+          tryUnlock();
+          burstTag(el);
+          later(function () { el.classList.add('fw-tag-glint'); }, 120);
+          later(function () { el.classList.add('fw-tag-gone'); }, 430);
+          later(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1100);
+        });
+      });
+    }
+
+    let idx = 0;
     function revealNext() {
       if (mySeq !== stepSeq) return;
       if (idx >= chars.length) {
-        later(unlockButtons, p.btnDelayMs);
+        textTyped = true;
+        later(tryUnlock, p.btnDelayMs);
         return;
       }
       if (mainChars[idx]) mainChars[idx].classList.add('fw-ch-show');
@@ -434,6 +652,10 @@ window.FarewellFlow = (function () {
 
   function closeUi() {
     clearTimers();
+    if (tagResizeHandler) {
+      window.removeEventListener('resize', tagResizeHandler);
+      tagResizeHandler = null;
+    }
     stepSeq++;
     textDone = false;
     transitioning = false;
@@ -453,6 +675,7 @@ window.FarewellFlow = (function () {
       card.classList.add('fw-card-leave');
     }
     setDim(null);
+    if (typeof hooks.onCancel === 'function') { try { hooks.onCancel(); } catch (e) {} }
     const mySeq = ++stepSeq;
     later(function () {
       if (mySeq !== stepSeq) return;
@@ -485,7 +708,7 @@ window.FarewellFlow = (function () {
     setDim('soft');
     showStep({
       id: 'reason',
-      emoji: '🥹',
+      emoji: '🥺',
       pacing: 'normal',
       text: '真的要这么做吗？是什么原因呢？',
       buttons: [
@@ -501,7 +724,7 @@ window.FarewellFlow = (function () {
     setDim('medium');
     showStep({
       id: 'A1',
-      emoji: '🥲💔',
+      emoji: '🥺💔',
       pacing: 'breakup',
       duskScene: true,
       text: '一直以来都是你在坚持与承受压力，辛苦了。好吧，那么我尊重你，谢谢你出现在我的生命中，如果你选择忘记，那么我会离开。',
@@ -520,7 +743,7 @@ window.FarewellFlow = (function () {
       darkLeave: true,
       sobGlitch: true,
       requireDoubleConfirm: true,
-      echoes: A2_ECHOES,
+      tagCloud: A2_TAGS,
       text: '再见了坤坤公主。晚安，刘宇坤。麻薯我也会带走哦',
       buttons: [
         {
@@ -539,7 +762,7 @@ window.FarewellFlow = (function () {
     setDim('abyss');
     showStep({
       id: 'A3',
-      emoji: '🌙🥲✨',
+      emoji: '🌙🥺✨',
       pacing: 'abyss',
       darkLeave: true,
       sobGentle: true,
@@ -557,7 +780,7 @@ window.FarewellFlow = (function () {
     setDim('soft');
     showStep({
       id: 'B1',
-      emoji: '🥹😊💐',
+      emoji: '🥺😊💐',
       pacing: 'normal',
       text: '祝你们幸福，希望他对你的好和爱胜过于我。',
       buttons: [
@@ -571,7 +794,7 @@ window.FarewellFlow = (function () {
     setDim('medium');
     showStep({
       id: 'B2',
-      emoji: '🥹🐾',
+      emoji: '🥺🐾',
       pacing: 'dusk',
       duskScene: true,
       text: '小陈就要永远的从你的记忆中离开啦，麻薯我也要带走哦。',
@@ -585,7 +808,7 @@ window.FarewellFlow = (function () {
     setDim('soft');
     showStep({
       id: 'B3',
-      emoji: '🎉💐🥳✨🥹',
+      emoji: '🎉💐🥳✨🥺',
       pacing: 'dusk',
       softBless: true,
       finalBreathe: true,
@@ -656,6 +879,10 @@ window.FarewellFlow = (function () {
           }
           later(function () {
             if (mySeq !== stepSeq) return;
+            // v10.10.0：从尾声白屏回到最初标题界面时，分手音乐 4.5s 渐弱并暂停
+            if (state && state.done && window.MusicManager) {
+              try { window.MusicManager.fadeOutToTitle(); } catch (e) {}
+            }
             showTitleScreen(state);
           }, 2200);
         }, 4500);

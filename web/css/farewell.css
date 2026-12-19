@@ -309,6 +309,15 @@
   color: #f3dce4 !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(235, 188, 204, 0.28) !important;
 }
+/* 标签没点完：分手按钮保留在卡片里，只是灰掉不可点 */
+.fw-btns.fw-btns-wait .fw-btn {
+  background: rgba(96, 90, 104, 0.40) !important;
+  color: rgba(228, 216, 228, 0.40) !important;
+  box-shadow: 0 2px 0 rgba(8, 5, 10, 0.40), inset 0 0 0 1px rgba(220, 205, 220, 0.10) !important;
+  filter: saturate(0.25);
+  cursor: default;
+  pointer-events: none;
+}
 
 /* ===================== 哭泣节奏微颤 + 模糊闪烁 + 赛博拉伸/电视花屏 ===================== */
 /* 字体本身自带朦胧泪眼模糊，随哭泣呼吸节拍（静默 → 抽泣一颤 → 停顿 → 余颤 → 缓呼）闪烁并拉出电视花屏错位 */
@@ -829,6 +838,143 @@
   transition: opacity 0.6s ease, transform 0.6s ease, filter 0.6s ease;
 }
 
+/* ===================== A2 挽留标签云（灰 → 黑 → 晶亮 → 消失） ===================== */
+.fw-tag-cloud {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.9s ease;
+}
+.fw-tag-cloud.fw-tag-cloud-leave {
+  opacity: 0;
+}
+.fw-tag {
+  position: absolute;
+  appearance: none;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px solid rgba(205, 188, 200, 0.20);
+  border-radius: 3px;
+  background: rgba(34, 28, 38, 0.62);
+  color: rgba(202, 190, 200, 0.56);
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.24;
+  letter-spacing: 0.2px;
+  padding: 5px 9px;
+  max-width: 150px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 0;
+  transform: rotate(var(--fw-tag-rot, 0deg)) translateY(5px);
+  transition: opacity 0.55s ease, transform 0.55s ease, background 0.24s ease,
+    color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, filter 0.24s ease;
+}
+.fw-tag.fw-tag-in {
+  opacity: 0.82;
+  pointer-events: auto;
+  transform: rotate(var(--fw-tag-rot, 0deg)) translateY(0);
+}
+.fw-tag:hover {
+  border-color: rgba(235, 215, 225, 0.45);
+  color: rgba(232, 218, 228, 0.90);
+}
+/* 点下去的瞬间：变黑 */
+.fw-tag.fw-tag-hit {
+  opacity: 1;
+  background: #070509;
+  color: #fff6ee;
+  border-color: rgba(255, 238, 210, 0.55);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 230, 190, 0.12);
+  transform: rotate(var(--fw-tag-rot, 0deg)) scale(1.04);
+}
+/* 再亮一下：晶亮 */
+.fw-tag.fw-tag-glint {
+  opacity: 1;
+  background: linear-gradient(120deg, #fff9e8 0%, #ffd99e 45%, #fffdf5 100%);
+  color: #2a1a10;
+  border-color: #fff2cf;
+  box-shadow: 0 0 18px rgba(255, 226, 150, 0.90), 0 0 34px rgba(255, 210, 120, 0.55);
+  filter: brightness(1.12);
+  transform: rotate(var(--fw-tag-rot, 0deg)) scale(1.08);
+}
+.fw-tag.fw-tag-gone {
+  opacity: 0;
+  filter: blur(1.6px);
+  pointer-events: none;
+  transform: rotate(var(--fw-tag-rot, 0deg)) translateY(-7px) scale(0.90);
+}
+.fw-tag-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: #fff6cc;
+  box-shadow: 0 0 6px #ffe08a, 0 0 12px rgba(255, 255, 255, 0.9);
+  animation: fw-tag-spark 0.75s ease-out forwards;
+}
+
+/* 手机竖屏：卡片置顶，标签在下方可滚动区域里正常换行，不会被面板挡住 */
+.fw-root.fw-tag-mobile {
+  align-items: flex-start;
+}
+.fw-tag-cloud.fw-tag-cloud-mobile {
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  pointer-events: auto;
+  padding: 2px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.fw-tag-cloud.fw-tag-cloud-mobile::-webkit-scrollbar {
+  display: none;
+}
+.fw-tag-cloud-mobile .fw-tag {
+  position: static;
+  flex: 0 0 auto;
+  max-width: 24%;
+  padding: 4px 7px;
+  transform: rotate(var(--fw-tag-rot, 0deg));
+}
+.fw-tag-cloud-mobile .fw-tag.fw-tag-in {
+  transform: rotate(var(--fw-tag-rot, 0deg));
+}
+.fw-tag-cloud-mobile .fw-tag.fw-tag-hit {
+  transform: rotate(var(--fw-tag-rot, 0deg)) scale(1.02);
+}
+.fw-tag-cloud-mobile .fw-tag.fw-tag-glint {
+  transform: rotate(var(--fw-tag-rot, 0deg)) scale(1.04);
+}
+.fw-tag-cloud-mobile .fw-tag.fw-tag-gone {
+  transform: rotate(var(--fw-tag-rot, 0deg)) translateY(-6px) scale(0.90);
+}
+@keyframes fw-tag-spark {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--sx, 0), var(--sy, 0)) scale(0.2);
+  }
+}
+
+
 /* ===================== B3：欣慰温柔祝福 ===================== */
 .fw-soft-bless .fw-backdrop {
   background: rgba(26, 18, 16, 0.42);
@@ -948,19 +1094,28 @@
   margin-top: 12px;
   text-align: center;
 }
+/* v11.1：取消按钮与上方主按钮同尺寸（整卡宽度、同高同字号） */
 .fw-cancel-link {
   appearance: none;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(206, 168, 128, 0.42);
   background: transparent;
-  padding: 7px 18px;
-  font-size: 13.5px;
+  min-height: 52px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: 1px;
   color: rgba(138, 106, 86, 0.78);
   cursor: pointer;
   font-family: inherit;
-  border-radius: 10px;
+  border-radius: 16px;
   touch-action: manipulation;
-  transition: opacity 0.25s ease, color 0.25s ease, background 0.25s ease;
+  transition: opacity 0.25s ease, color 0.3s ease, background 0.3s ease,
+    transform 0.3s ease, text-shadow 0.3s ease, box-shadow 0.3s ease;
 }
 .fw-cancel-link:hover,
 .fw-cancel-link:active {
@@ -969,11 +1124,33 @@
 }
 .fw-dark-leave .fw-cancel-link {
   color: rgba(212, 194, 206, 0.56);
+  /* 与上方 .fw-btn 完全同尺寸 */
+  width: 72%;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  border-radius: 13px;
+  letter-spacing: 0.5px;
 }
 .fw-dark-leave .fw-cancel-link:hover,
 .fw-dark-leave .fw-cancel-link:active {
   background: rgba(255, 255, 255, 0.06);
   color: rgba(238, 222, 232, 0.88);
+}
+/* 60 个挽留标签全部点完：取消按钮变成金光透亮的实心金白按钮（字改金黄，底发光） */
+.fw-cancel-link.fw-cancel-full {
+  color: #a86f06 !important;
+  font-weight: 700;
+  border: 1px solid #fff8dd !important;
+  background: linear-gradient(180deg, #fffdf4 0%, #ffeec0 52%, #ffd98c 100%) !important;
+  text-shadow: 0 0 10px rgba(255, 255, 232, 0.95), 0 0 2px rgba(255, 220, 140, 0.9) !important;
+  box-shadow: 0 0 42px rgba(255, 240, 190, 1), 0 0 96px rgba(255, 206, 108, 0.9),
+    inset 0 0 26px rgba(255, 255, 244, 0.95) !important;
+  animation: fw-cancel-crystal 1.5s ease-in-out infinite;
+}
+@keyframes fw-cancel-crystal {
+  0%, 100% { filter: brightness(1.04) saturate(1.05); }
+  50% { filter: brightness(1.4) saturate(1.15); }
 }
 
 /* ===================== 渐白转场 + 行李箱离去尾声 + 呼噜喵语馆开屏 ===================== */
