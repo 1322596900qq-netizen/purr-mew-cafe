@@ -47,6 +47,12 @@ public class DecorSystem : MonoBehaviour
         new CatalogMeta { id = "plant_fiddle",    name = "复古盆绿植", icon = "🪴", category = "plant", isCircle = true, r = 0.30f, height = 0.92f }
     };
 
+    public class DecorHitTag : MonoBehaviour
+    {
+        public DecorItem item;
+        public int clumpIndex = -1; // >= 0 仅用于猫砂盆内的单个结块
+    }
+
     public class DecorItem
     {
         public int uid;
@@ -112,6 +118,7 @@ public class DecorSystem : MonoBehaviour
                 }
             }
         }
+        SelectedItem = null;
         SyncHpaObstacles();
     }
 
@@ -169,6 +176,7 @@ public class DecorSystem : MonoBehaviour
             SetSolidColor(kibble, new Color(0.54f, 0.34f, 0.16f));
             item.kibbleMound = kibble.transform;
             item.foodLevel = 1.0f;
+            AttachHitTags(item);
             return;
         }
         if (item.type == "litter_box")
@@ -186,17 +194,22 @@ public class DecorSystem : MonoBehaviour
             SetSolidColor(sand, new Color(0.86f, 0.81f, 0.72f));
 
             item.clumpGos = new GameObject[3];
-            Vector3[] offsets = { new Vector3(-0.15f, 0.23f, 0.06f), new Vector3(0.14f, 0.23f, -0.05f), new Vector3(0.02f, 0.23f, 0.10f) };
+            Vector3[] offsets = { new Vector3(-0.15f, 0.24f, 0.06f), new Vector3(0.14f, 0.24f, -0.05f), new Vector3(0.02f, 0.24f, 0.10f) };
             for (int i = 0; i < 3; i++)
             {
                 var cl = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                cl.name = "LitterClump_" + i;
                 cl.transform.SetParent(item.root.transform, false);
                 cl.transform.localPosition = offsets[i];
-                cl.transform.localScale = new Vector3(0.11f, 0.07f, 0.09f);
-                SetSolidColor(cl, new Color(0.56f, 0.45f, 0.32f));
+                cl.transform.localScale = new Vector3(0.14f, 0.09f, 0.12f);
+                SetSolidColor(cl, new Color(0.54f, 0.41f, 0.27f));
+                var cTag = cl.AddComponent<DecorHitTag>();
+                cTag.item = item;
+                cTag.clumpIndex = i;
                 cl.SetActive(false);
                 item.clumpGos[i] = cl;
             }
+            AttachHitTags(item);
             return;
         }
         if (item.type == "scratch_ball")
@@ -213,16 +226,31 @@ public class DecorSystem : MonoBehaviour
             ball.transform.localScale = Vector3.one * 0.28f;
             SetSolidColor(ball, new Color(0.85f, 0.75f, 0.58f));
             item.toySpinNode = ball.transform;
+            AttachHitTags(item);
             return;
         }
 
-        // 所有静态家具与 9 件新增绿植家具：单 Mesh 单 DrawCall 合并！
+        // 所有静态家具与 9 件新增绿植家具：单 Mesh 单 DrawCall 合并 + BoxCollider 供装修点击与高台落猫！
         Mesh merged = DecorMeshBuilder.BuildMergedStaticMesh(item.type);
         item.runtimeMesh = merged;
         var mf = item.root.AddComponent<MeshFilter>();
         mf.sharedMesh = merged;
         var mr = item.root.AddComponent<MeshRenderer>();
         mr.sharedMaterial = sharedMat;
+        var bc = item.root.AddComponent<BoxCollider>();
+        if (merged != null && merged.bounds.size.sqrMagnitude > 0.0001f)
+        {
+            bc.center = merged.bounds.center;
+            bc.size = merged.bounds.size;
+        }
+        else
+        {
+            float sx = item.meta.isCircle ? item.meta.r * 2f : item.meta.hx * 2f;
+            float sz = item.meta.isCircle ? item.meta.r * 2f : item.meta.hz * 2f;
+            bc.center = new Vector3(0f, item.meta.height * 0.5f, 0f);
+            bc.size = new Vector3(Mathf.Max(0.25f, sx), Mathf.Max(0.15f, item.meta.height), Mathf.Max(0.25f, sz));
+        }
+        AttachHitTags(item);
 
         if (item.type == "floor_lamp" || item.type == "neon_cat_lamp")
         {
@@ -341,6 +369,110 @@ public class DecorSystem : MonoBehaviour
         if (undoStack.Count > 24) { /* bounded stack */ }
     }
 
+    static void AttachHitTags(DecorItem item)
+    {
+        if (item == null || item.root == null) return;
+        foreach (var col in item.root.GetComponentsInChildren<Collider>(true))
+        {
+            if (col.GetComponent<DecorHitTag>() == null)
+            {
+                var t = col.gameObject.AddComponent<DecorHitTag>();
+                t.item = item;
+                t.clumpIndex = -1;
+            }
+        }
+    }
+
+    public List<DecorItem> FindItemsByType(string typeId)
+    {
+        var list = new List<DecorItem>();
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i].type == typeId && Items[i].root != null) list.Add(Items[i]);
+        return list;
+    }
+
+    public DecorItem FindItemByTransform(Transform tr)
+    {
+        if (tr == null) return null;
+        var tag = tr.GetComponentInParent<DecorHitTag>();
+        if (tag != null && tag.item != null) return tag.item;
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i].root != null && tr.IsChildOf(Items[i].root.transform)) return Items[i];
+        return null;
+    }
+
+    public void PourSingleBowl(DecorItem bowl)
+    {
+        if (bowl == null || bowl.type != "food_bowl") return;
+        bowl.foodLevel = 1.0f;
+        SyncFoodVisual(bowl);
+    }
+
+    public int GetTotalLitterClumps()
+    {
+        int sum = 0;
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i].type == "litter_box") sum += Items[i].litterClumps;
+        return sum;
+    }
+
+    public DecorItem FindDirtyLitterBox()
+    {
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i].type == "litter_box" && Items[i].litterClumps > 0) return Items[i];
+        return null;
+    }
+
+    public bool ScoopSingleClump(DecorItem box, int clumpIndex)
+    {
+        if (box == null || box.type != "litter_box" || box.clumpGos == null) return false;
+        if (clumpIndex >= 0 && clumpIndex < box.clumpGos.Length && box.clumpGos[clumpIndex] != null && box.clumpGos[clumpIndex].activeSelf)
+        {
+            box.clumpGos[clumpIndex].SetActive(false);
+            RecountClumps(box);
+            return true;
+        }
+        // Fallback: remove first active clump if user clicked the litter box itself
+        for (int i = box.clumpGos.Length - 1; i >= 0; i--)
+        {
+            if (box.clumpGos[i] != null && box.clumpGos[i].activeSelf)
+            {
+                box.clumpGos[i].SetActive(false);
+                RecountClumps(box);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static void RecountClumps(DecorItem box)
+    {
+        int n = 0;
+        if (box.clumpGos != null)
+            for (int i = 0; i < box.clumpGos.Length; i++)
+                if (box.clumpGos[i] != null && box.clumpGos[i].activeSelf) n++;
+        box.litterClumps = n;
+    }
+
+    public void ResetToDefaultForCurrentRoom()
+    {
+        var spec = RoomManager.Instance != null ? RoomManager.Instance.ActiveSpec : null;
+        if (spec == null) return;
+        PushUndo();
+        ClearAllItems(false);
+        if (spec.defaultDecor != null)
+        {
+            for (int i = 0; i < spec.defaultDecor.Length; i++)
+            {
+                var d = spec.defaultDecor[i];
+                AddItem(d.type, d.x, d.z, d.rotYDeg, false);
+            }
+        }
+        SyncHpaObstacles();
+        SaveToDisk();
+        OnLayoutChanged?.Invoke();
+    }
+
     // ---------- 猫咪交互设施查询 ----------
     public DecorItem FindFoodBowl(bool requireFood)
     {
@@ -398,10 +530,16 @@ public class DecorSystem : MonoBehaviour
 
     public void AddLitterClump(DecorItem box)
     {
-        if (box == null || box.litterClumps >= 3) return;
-        if (box.clumpGos != null && box.litterClumps < box.clumpGos.Length && box.clumpGos[box.litterClumps] != null)
-            box.clumpGos[box.litterClumps].SetActive(true);
-        box.litterClumps++;
+        if (box == null || box.clumpGos == null || box.litterClumps >= 3) return;
+        for (int i = 0; i < box.clumpGos.Length; i++)
+        {
+            if (box.clumpGos[i] != null && !box.clumpGos[i].activeSelf)
+            {
+                box.clumpGos[i].SetActive(true);
+                break;
+            }
+        }
+        RecountClumps(box);
     }
 
     public int ScoopAllLitter()

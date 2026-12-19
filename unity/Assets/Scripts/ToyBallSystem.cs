@@ -123,6 +123,30 @@ public class ToyBallSystem : MonoBehaviour
         c.externalWalk = false;
     }
 
+    public void BeginGrab()
+    {
+        IsHeld = true;
+        Velocity = Vector3.zero;
+    }
+
+    public void DragBallTo(float wx, float wz)
+    {
+        if (!IsHeld || BallTransform == null || currentSpec == null) return;
+        var b = currentSpec.bounds;
+        float pad = BallRadius * 0.9f;
+        wx = Mathf.Clamp(wx, b.minX + pad, b.maxX - pad);
+        wz = Mathf.Clamp(wz, b.minZ + pad, b.maxZ - pad);
+        float y = (HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(wx, wz) : 0f) + BallRadius + 0.35f;
+        BallTransform.position = new Vector3(wx, y, wz);
+    }
+
+    public void ReleaseThrow(Vector3 throwVel)
+    {
+        IsHeld = false;
+        Velocity = Vector3.zero;
+        GiveImpulse(throwVel);
+    }
+
     public void GiveImpulse(Vector3 impulse)
     {
         Velocity += impulse;

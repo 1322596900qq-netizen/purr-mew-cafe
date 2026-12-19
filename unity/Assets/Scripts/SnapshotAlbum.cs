@@ -73,6 +73,69 @@ public class SnapshotAlbum : MonoBehaviour
         return index.shots[n - 1 - i];
     }
 
+    public Texture2D CapturePreviewTexture(Camera cam)
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null) return null;
+
+        int w = Mathf.Min(960, Screen.width > 0 ? Screen.width : 720);
+        int h = Mathf.Min(960, Screen.height > 0 ? Screen.height : 1280);
+        if (w < 64) w = 480;
+        if (h < 64) h = 640;
+
+        var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+        var prevTarget = cam.targetTexture;
+        var prevActive = RenderTexture.active;
+        try
+        {
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+            return tex;
+        }
+        catch { return null; }
+        finally
+        {
+            cam.targetTexture = prevTarget;
+            RenderTexture.active = prevActive;
+            RenderTexture.ReleaseTemporary(rt);
+        }
+    }
+
+    public ShotMeta SavePreviewTexture(Texture2D tex, string roomName)
+    {
+        if (tex == null) return null;
+        try
+        {
+            Directory.CreateDirectory(SnapDir);
+            string id = "shot_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+            string file = Path.Combine(SnapDir, id + ".png");
+            File.WriteAllBytes(file, tex.EncodeToPNG());
+            var meta = new ShotMeta
+            {
+                id = id,
+                filePath = file,
+                title = (string.IsNullOrEmpty(roomName) ? "呼噜喵语馆" : roomName) + " 留影",
+                date = DateTime.Now.ToString("yyyy.MM.dd"),
+                room = RoomManager.Instance != null ? RoomManager.Instance.ActiveRoomId : "",
+                note = ""
+            };
+            index.shots.Insert(0, meta);
+            while (index.shots.Count > MaxShots)
+            {
+                var last = index.shots[index.shots.Count - 1];
+                index.shots.RemoveAt(index.shots.Count - 1);
+                try { if (File.Exists(last.filePath)) File.Delete(last.filePath); } catch { }
+            }
+            SaveIndex();
+            return meta;
+        }
+        catch { return null; }
+    }
+
     public ShotMeta CaptureCamera(Camera cam, string roomName)
     {
         if (cam == null) cam = Camera.main;

@@ -1,9 +1,11 @@
 # 呼噜喵语馆（Purr Mew Cafe）Web → Unity/Tuanjie 1:1 移植说明（PORTING.md）
 
 > 引擎版本：Tuanjie `2022.3.62t16`（Unity 2022.3 LTS 内核）  
-> 目标平台：Android ARM64（IL2CPP，API 24+，APK Signature Scheme v2）  
+> 目标平台：Windows x64 (`Mono2x`) + Android ARM64 (`IL2CPP`，API 24+，APK Signature Scheme v2)，共用同一套代码与资产  
 > 分支：`perf/unity-port`  
-> 产物：`unity/Build/Android/PurrMewCafe.apk`（125.11 MB，gitignored，不入库）
+> 产物：
+> - Windows：`unity/Build/Windows/PurrMewCafe.exe`（gitignored）
+> - Android：`unity/Build/Android/PurrMewCafe.apk`（**131.42 MB**，gitignored）
 
 ---
 
@@ -46,37 +48,37 @@
 
 1. **资源加载方式**：Web 版运行时解压 base64+gzip GLB 与 WebP；Unity 版在编辑器构建期预先将 38 张外部 WebP 与 2 个 GLB 内嵌的 46 张 WebP 转为原生 JPG/PNG，并将 11 套房间预装配为 Prefab + Android ASTC 6x6 硬件压缩贴图，消除移动端首次进房解析卡顿。
 2. **Shader 与光照**：Web 版使用 Three.js `ShaderMaterial` + `MeshStandardMaterial`；Unity 版使用自定义 `PurrMew/BakedDayNight`、`PurrMew/PBRVertexColor`、`PurrMew/PBRGlass`，并主动从 `AlwaysIncludedShaders` 中移除 Built-in `Standard`（避免 49,152 无用变体膨胀 APK 与首帧编译卡顿）。
-3. **UI 渲染方式**：Unity 版采用 SafeArea 适配的自适应缩放中文 IMGUI（动态加载系统 CJK 字体 `Noto Sans CJK SC / PingFang SC / YaHei`），所有面板、灯箱、告别流与调试浮窗均针对竖屏与横屏手机触控做了尺寸与防穿透处理。
-4. **存档位置**：Web 版使用 `localStorage` + `IndexedDB`；Unity Android 版统一使用 `Application.persistentDataPath`（`decor_<room>.json`、`farewell_state.json`、`user_album_v1.json`、`Snapshots/`）与 `PlayerPrefs`（音量与画质档位）。
+3. **UI 渲染方式（99% Web 视觉对齐 UGUI）**：Unity 版采用纯 UGUI + 程序化抗锯齿 9-Slice 圆角精灵与矢量图标（`UiSpriteFactory.cs`、`CoverScreen.cs`、`PurrMewHud.cs`、`PurrMewOverlays.cs`），桌面横屏（`1280×720`）与手机竖屏（`390×844`）双端自适应，1:1 复刻 Web 的封面/耳机提示卡、顶栏三排控制条、左上角圆形猫头像状态卡、右下角悬浮音乐胶囊与音量设置、底栏 4 键交互条、右侧 32 套换装衣橱、奶油色底部装修抽屉与右侧竖栏、3D 照片墙 HUD、无裁切大图灯箱与 60 标签告别仪式。
+4. **存档位置**：Web 版使用 `localStorage` + `IndexedDB`；Unity 双端统一使用 `Application.persistentDataPath`（`decor_<room>.json`、`farewell_state.json`、`user_album_v1.json`、`Snapshots/`）与 `PlayerPrefs`（音量与画质档位）。
 
 ---
 
-## 4. Unity 6 场景自动化与 Profiler 性能基线
+## 4. Unity 6 场景自动化与双端对照验收（v2 99% Web 对齐重制版）
 
 数据来源：`unity/Docs/unity_verify_report.json`（Tuanjie `2022.3.62t16` batchmode 实跑 `PurrMewVerificationTest.RunMatrix`）：
 
 | 场景 | 校验内容 | 结果 | 耗时 | 实测指标 |
 |---|---|---|---|---|
-| **A** | 11 房 Prefab + 4 高模骨骼猫与贴图校验 | **PASS** | 754.5 ms | `rooms=11/11 (meshes=1698)`, `riggedCats=4/4` |
-| **B** | 4 猫 AI 调度与玩具球 60s（1,200 tick）回归 | **PASS** | 411.8 ms | `completed=4 (eat=1, lit=1, slp=1, ply=1)`, `oob=0`, `nan=0`, `timeouts=0`（单步 0.34 ms） |
-| **C** | 11 房双轮连续切房（22 次）+ LRU 缓存上限 | **PASS** | 4,630.6 ms | `switches=22`, `maxCached=2 (limit=2)`（移动端自动降至 1） |
-| **D** | 188 回忆 + 157 原样留言 + 20 次翻页 LRU | **PASS** | 3,169.0 ms | `manifest=188/188`, `filesOnDisk=188/188`, `firstNoteOk=True`, `emptyPreserved=2`, `texLRU=16/16` |
-| **E** | 装修 9 件新绿植/家具 × 20 轮增删 & 1-DC 合批 | **PASS** | 728.9 ms | `ops=360`, `meshFiltersPerItem=1` (1 DrawCall/件), `finalItems=4==base(4)` |
-| **F** | 音频资产/并发上限 + 31 换装 + 60 告别挽留标签 | **PASS** | 10.7 ms | `audio=14/14`, `covers=4/4`, `suitcase=True`, `farewellA2Tags=60`, `outfits=32 (none+31)` |
+| **A** | 11 房 Prefab + 4 高模骨骼猫与贴图校验 | **PASS** | 462.1 ms | `rooms=11/11 (meshes=1714)`, `riggedCats=4/4` |
+| **B** | 4 猫 AI 调度与玩具球 60s（1,200 tick）回归 | **PASS** | 227.9 ms | `completed=4 (eat=2, lit=1, slp=0, ply=1)`, `oob=0`, `nan=0`, `timeouts=0` |
+| **C** | 11 房双轮连续切房（22 次）+ LRU 缓存上限 | **PASS** | 3,116.4 ms | `switches=22`, `maxCached=2 (limit=2)`（移动端自动降至 1） |
+| **D** | 188 回忆 + 157 原样留言 + 20 次翻页 LRU | **PASS** | 621.0 ms | `manifest=188/188`, `filesOnDisk=188/188`, `firstNoteOk=True`, `emptyPreserved=2`, `texLRU=16/16` |
+| **E** | 装修 9 件新绿植/家具 × 20 轮增删 & 1-DC 合批 | **PASS** | 658.5 ms | `ops=360`, `meshFiltersPerItem=1` (1 DrawCall/件), `finalItems=3==base(3)` |
+| **F** | 音频资产/并发上限 + 31 换装 + 60 告别挽留标签 | **PASS** | 13.0 ms | `audio=14/14 (5 meows+9 bgms)`, `covers=4/4`, `suitcase=True`, `farewellA2Tags=60`, `outfits=32` |
 
-- **托管堆内存（GC Managed Heap）**：测试前 `10.22 MB` → 全 6 场景压测并回收后 **`8.31 MB`**（零托管泄漏）。
-- **Android 移动端运行预期**：默认中画质（`ScalableBuffer 0.92×`、Fur LOD `0.72×`、单房 LRU 缓存上限 `1`、相册纹理 LRU `16`、ASTC 6x6 显存压缩、单装修件 1 DC）。
+### Web vs Unity Windows 逐图视觉对齐修复清单（21 张横屏 + 21 张竖屏实测）
+- **音乐修复**：修复 `MusicManager` `Boot/Title` 拦截、将 9 首 BGM 从易失败的 `Streaming` 改为 `CompressedInMemory` + `Vorbis 0.65` + `preloadAudioData=true`，实测进入房间自动播放且切房平滑切换圣诞/猫咖/回忆三歌单（`musicPlaying: true`, `musicVolume: 0.64`）。
+- **11 套房间渲染与位置 1:1 对齐**：修复 `christmas` 纯黑木纹/砖墙程序化材质与镜头、`bruno`/`at` 线性 `lightMap` + 霓虹着色器属性 + 相机距离上限、`sakura` 视角与天蓝背景、`sooah` Union-Find 5 家具簇拆解与新木地板/粉紫墙/蓝天窗、`ivan` 真实窗洞星空与光照贴图、`gpt6` 扩展橡木地板与象牙底座、`anuj` 透明玻璃柜与 4 张海报、`apt_living` 去左墙红框，以及全部 10 间带墙房间的胡桃木软木 3D 拍立得照片墙。
+- **猫猫交互与拖拽 1:1 对齐**：实现 `0.65s` 长按提猫 + `34px` 屏幕容差拾取 + 绿色环形进度条 + 3D 落点光环 + Layer 9 家具高台/二层落猫 + `1.3m` 设施吸附 + 左右摇晃 3 次眩晕 + 两步摸头（五指卡通手）/倒猫粮/单坨手动铲屎 + 3D 沙滩球抓取抛投。
 
 ---
 
-## 5. Android APK 构建与验收记录
+## 5. Windows 与 Android ARM64 双端构建验收记录
 
-- **一键构建脚本**：`unity/script/build_android.bat`（执行 `BuildScripts.BuildAndroid`）
-- **APK 产物路径**：`D:\gitcode\purr-mew-cafe\unity\Build\Android\PurrMewCafe.apk`
-- **包体规格**：
-  - 大小：**125.11 MB**（LZ4 压缩，构建 0 Errors，耗时 422.0s）
+- **Windows 产物**：`D:\gitcode\purr-mew-cafe\unity\Build\Windows\PurrMewCafe.exe`（Mono2x + LZ4，横屏 `1280×720` 与模拟手机竖屏 `390×844` 全量 21 图对照通过）
+- **Android APK 产物**：`D:\gitcode\purr-mew-cafe\unity\Build\Android\PurrMewCafe.apk`
+  - 大小：**131.42 MB**（LZ4 压缩，构建 0 Errors）
   - 包名：`com.purrmew.cafe`，应用名：`呼噜喵语馆`，版本：`1.0.0` (versionCode `100`)
-  - 架构：`arm64-v8a`（IL2CPP，`libil2cpp.so` 11.09 MB + `libtuanjie.so` 33.35 MB + `libmain.so` 0.21 MB + `classes.dex`）
-  - 最低系统：Android 7.0 (API 24)，目标版本：Auto，支持竖屏/横屏自动旋转
-  - 内置资源：`assets/Memories/` 完整包含 **188 张回忆 JPG**（9.97 MB）；`assets/bin/Data/` 包含 11 房 Prefab、4 只高模骨骼猫与 14 份真实音频（102.56 MB）
-  - 签名校验：`apksigner verify --verbose` 返回 **`Verifies`**（APK Signature Scheme v2: `true`，1 signer），可直接 `adb install -r PurrMewCafe.apk` 或拷贝至 Android 手机安装。
+  - 架构：`arm64-v8a`（IL2CPP，`libil2cpp.so` 22.06 MB + `libtuanjie.so` 33.35 MB + `libmain.so` 0.21 MB + `libunity.so`）
+  - 内置资源：`assets/Memories/` 完整包含 **188 张回忆 JPG**；`assets/bin/Data/` 包含 11 房 Prefab、4 只高模骨骼猫、4 张原生 PNG 头像与 14 份音频
+  - 签名校验：`apksigner verify --verbose` 返回 **`Verifies`**（APK Signature Scheme v2: `true`，1 signer），可直接安装至 Android 手机运行。

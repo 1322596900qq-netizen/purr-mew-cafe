@@ -98,6 +98,8 @@ public class GameManager : MonoBehaviour
         if (ToyBallSystem.Instance != null) ToyBallSystem.Instance.SetRoom(spec);
         if (CatAiCoordinator.Instance != null) CatAiCoordinator.Instance.PlaceCatsForRoom(spec);
         if (PhotoWallSystem.Instance != null) PhotoWallSystem.Instance.RebuildForRoom(spec);
+        if (CatAiCoordinator.Instance != null)
+            CatAiCoordinator.Instance.SetStatusMessage($"已进入「{spec.shortLabel}」· 轻点猫猫看面板 / 摸头伸手撸猫 / 长按提猫放高处！");
 
         ApplyCameraForRoom(spec);
     }

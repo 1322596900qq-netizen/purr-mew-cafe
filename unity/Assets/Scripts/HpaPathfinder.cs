@@ -194,34 +194,73 @@ public class HpaPathfinder : MonoBehaviour
         return FindNearestWalkable(fromX, fromZ, 12, out result);
     }
 
-    public bool SamplePerchAt(float wx, float wz, out Vector3 perchPos)
+    public struct SupportSample
     {
-        perchPos = Vector3.zero;
-        if (!IsPointInBounds(wx, wz, 0.35f)) return false;
-        // 先检查静态/动态家具顶面
-        float bestY = -1f;
+        public float y;
+        public bool onTop;
+        public string name;
+    }
+
+    public SupportSample SampleSupportAt(float wx, float wz)
+    {
+        float floorY = SampleHeight(wx, wz);
+        float bestY = floorY;
+        bool onTop = false;
+        string bestName = "";
+
         for (int i = 0; i < allObstacles.Count; i++)
         {
             var o = allObstacles[i];
-            if (o.topY < 0.35f || o.topY > 3.5f) continue;
+            if (o.topY < 0.25f || o.topY > 6.5f) continue;
             bool inside = o.isCircle
                 ? ((wx - o.x) * (wx - o.x) + (wz - o.z) * (wz - o.z) <= o.r * o.r)
                 : (wx >= o.minX && wx <= o.maxX && wz >= o.minZ && wz <= o.maxZ);
-            if (inside && o.topY > bestY) bestY = o.topY;
-        }
-        if (bestY > 0.35f)
-        {
-            perchPos = new Vector3(wx, bestY, wz);
-            return true;
-        }
-        // 射线探测场景真实二楼/家具面
-        if (Physics.Raycast(new Vector3(wx, 6.0f, wz), Vector3.down, out RaycastHit hit, 6.5f))
-        {
-            if (hit.point.y >= 0.35f && hit.point.y <= 3.8f && hit.normal.y > 0.72f)
+            if (inside && o.topY > bestY + 0.08f)
             {
-                perchPos = hit.point;
+                bestY = o.topY;
+                onTop = true;
+                bestName = string.IsNullOrEmpty(o.name) ? "家具台面" : o.name;
+            }
+        }
+
+        // Layer 9 (FurniturePerch) 真实三维家具/阁楼二层表面射线采样
+        if (Physics.Raycast(new Vector3(wx, 8.0f, wz), Vector3.down, out RaycastHit hit, 8.5f, 1 << 9))
+        {
+            if (hit.point.y > bestY + 0.08f && hit.point.y <= 7.2f && hit.normal.y > 0.65f)
+            {
+                bestY = hit.point.y;
+                onTop = true;
+                bestName = hit.collider != null ? hit.collider.name : "高处台面";
+            }
+        }
+        return new SupportSample { y = bestY, onTop = onTop, name = bestName };
+    }
+
+    public bool RaycastPerchSurface(Ray ray, out Vector3 perchPoint, out string meshName)
+    {
+        perchPoint = Vector3.zero;
+        meshName = "";
+        if (Physics.Raycast(ray, out RaycastHit hit, 140f, 1 << 9))
+        {
+            if (hit.normal.y > 0.62f && hit.point.y >= 0.24f && hit.point.y <= 7.5f && IsPointInBounds(hit.point.x, hit.point.z, 0.22f))
+            {
+                perchPoint = hit.point;
+                meshName = hit.collider != null ? hit.collider.name : "家具台面";
                 return true;
             }
+        }
+        return false;
+    }
+
+    public bool SamplePerchAt(float wx, float wz, out Vector3 perchPos)
+    {
+        perchPos = Vector3.zero;
+        if (!IsPointInBounds(wx, wz, 0.30f)) return false;
+        var sup = SampleSupportAt(wx, wz);
+        if (sup.onTop && sup.y > 0.25f)
+        {
+            perchPos = new Vector3(wx, sup.y, wz);
+            return true;
         }
         return false;
     }

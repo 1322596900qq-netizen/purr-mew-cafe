@@ -1,8 +1,9 @@
 using System;
 using System.IO;
 using UnityEngine;
+using UnityEngine.UI;
 
-// v10.9.9+ 完整四态封面 + 戴上耳机提示 + 拍照相册入口 + 分手回标题贴照片提示
+// 1:1 复刻 Web 封面页与耳机提示卡（UGUI 高清圆角矢量风，自适应桌面横屏 & 手机竖屏，四态封面 + 耳机提示 + 拍照相册 + 分手后贴照片提示）
 public class CoverScreen : MonoBehaviour
 {
     public const string FarewellKey = "purr_mew_farewell_v1";
@@ -16,30 +17,29 @@ public class CoverScreen : MonoBehaviour
 
     enum Stage { Title, HeadphoneTip, PostFarewellAsk }
 
-    Texture2D beforeLandscape;
-    Texture2D beforePortrait;
-    Texture2D afterLandscape;
-    Texture2D afterPortrait;
+    Texture2D beforeLandscape, beforePortrait, afterLandscape, afterPortrait;
     bool afterFarewell;
     bool dismissed;
     Stage stage = Stage.Title;
     float fade = 1f;
     bool fading;
     bool enteredOnce;
+    bool lastPortrait;
 
-    Font cjkFont;
-    GUIStyle titleStyle;
-    GUIStyle subStyle;
-    GUIStyle enterStyle;
-    GUIStyle secStyle;
-    GUIStyle tipBoxStyle;
-    GUIStyle tipTitleStyle;
-    GUIStyle tipBodyStyle;
-    Texture2D btnTex;
-    Texture2D btnTexDown;
-    Texture2D secBtnTex;
-    Texture2D tipCardTex;
-    int styleKey = -1;
+    Canvas canvas;
+    CanvasScaler scaler;
+    CanvasGroup rootGroup;
+
+    GameObject titlePanel;
+    RawImage coverRaw;
+    AspectRatioFitter coverFitter;
+    RectTransform landBar;
+    RectTransform portBar;
+    Text albumLandLabel;
+    Text albumPortLabel;
+
+    GameObject headphonePanel;
+    GameObject postFarewellPanel;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
@@ -58,12 +58,12 @@ public class CoverScreen : MonoBehaviour
             string p = Path.Combine(Application.persistentDataPath, "farewell_state.json");
             if (File.Exists(p) && JsonDone(File.ReadAllText(p))) return true;
         }
-        catch (Exception) { }
+        catch { }
         try
         {
             if (PlayerPrefs.HasKey(FarewellKey) && JsonDone(PlayerPrefs.GetString(FarewellKey, ""))) return true;
         }
-        catch (Exception) { }
+        catch { }
         return false;
     }
 
@@ -74,10 +74,14 @@ public class CoverScreen : MonoBehaviour
         return s.Contains("\"done\":true");
     }
 
+    public bool IsCoverVisible => !dismissed;
+
     void Awake()
     {
         if (instance != null && instance != this) { Destroy(gameObject); return; }
         instance = this;
+        UiSpriteFactory.EnsureEventSystem();
+
         afterFarewell = IsAfterFarewell();
         beforeLandscape = Resources.Load<Texture2D>(BeforeLandscapeRes);
         beforePortrait = Resources.Load<Texture2D>(BeforePortraitRes);
@@ -87,12 +91,214 @@ public class CoverScreen : MonoBehaviour
         {
             Debug.LogWarning("[CoverScreen] cover texture missing, skip cover");
             dismissed = true;
+            return;
         }
-        try
+
+        BuildUI();
+        RefreshVisuals(force: true);
+    }
+
+    void BuildUI()
+    {
+        var canvasGo = new GameObject("CoverCanvas");
+        canvasGo.transform.SetParent(transform, false);
+        canvas = canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 1000;
+
+        scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280f, 720f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+
+        canvasGo.AddComponent<GraphicRaycaster>();
+        rootGroup = canvasGo.AddComponent<CanvasGroup>();
+
+        // ========== 1. 封面页 ==========
+        var titleRt = UiSpriteFactory.CreateRect("TitlePanel", canvas.transform);
+        UiSpriteFactory.StretchFill(titleRt);
+        titlePanel = titleRt.gameObject;
+
+        var bgFill = UiSpriteFactory.CreateImage("WarmBack", titleRt, null, UiSpriteFactory.Hex("#3b2a20"), true, Image.Type.Simple);
+        UiSpriteFactory.StretchFill(bgFill.rectTransform);
+
+        var imgRt = UiSpriteFactory.CreateRect("CoverPhoto", titleRt);
+        UiSpriteFactory.StretchFill(imgRt);
+        coverRaw = imgRt.gameObject.AddComponent<RawImage>();
+        coverRaw.raycastTarget = false;
+        coverFitter = imgRt.gameObject.AddComponent<AspectRatioFitter>();
+        coverFitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+
+        var grad = UiSpriteFactory.CreateImage("BottomGrad", titleRt, UiSpriteFactory.BottomGradSprite, Color.white, false, Image.Type.Simple);
+        grad.rectTransform.anchorMin = new Vector2(0f, 0f);
+        grad.rectTransform.anchorMax = new Vector2(1f, 0.36f);
+        grad.rectTransform.offsetMin = Vector2.zero;
+        grad.rectTransform.offsetMax = Vector2.zero;
+
+        // 1a. 横屏底部单行（与 00_cover_land.png 1:1 一致）
+        landBar = UiSpriteFactory.CreateRect("LandBar", titleRt);
+        landBar.anchorMin = new Vector2(0.5f, 0f);
+        landBar.anchorMax = new Vector2(0.5f, 0f);
+        landBar.pivot = new Vector2(0.5f, 0f);
+        landBar.anchoredPosition = new Vector2(0f, 22f);
+        landBar.sizeDelta = new Vector2(460f, 48f);
+        var hlg = landBar.gameObject.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 16f;
+        hlg.childAlignment = TextAnchor.MiddleCenter;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+
+        var lTitle = UiSpriteFactory.CreateText("Title", landBar, "呼噜喵语馆", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+        lTitle.rectTransform.sizeDelta = new Vector2(162f, 44f);
+        var sh = lTitle.gameObject.AddComponent<Shadow>();
+        sh.effectColor = new Color(0.10f, 0.05f, 0.02f, 0.85f);
+        sh.effectDistance = new Vector2(0f, -2f);
+
+        UiSpriteFactory.CreatePillButton("BtnEnter", landBar, "进入", 16, UiSpriteFactory.Hex("#df8752"), Color.white, OnEnterClicked, out var enterBg, out _);
+        enterBg.rectTransform.sizeDelta = new Vector2(118f, 42f);
+
+        UiSpriteFactory.CreatePillButton("BtnAlbum", landBar, "相册", 15, new Color(0.96f, 0.93f, 0.89f, 0.86f), UiSpriteFactory.Hex("#3c2b22"), OnAlbumClicked, out var albumBg, out albumLandLabel);
+        albumBg.rectTransform.sizeDelta = new Vector2(118f, 42f);
+
+        // 1b. 竖屏底部叠放布局（与 00_cover_port.png 1:1 一致）
+        portBar = UiSpriteFactory.CreateRect("PortBar", titleRt);
+        portBar.anchorMin = new Vector2(0.5f, 0f);
+        portBar.anchorMax = new Vector2(0.5f, 0f);
+        portBar.pivot = new Vector2(0.5f, 0f);
+        portBar.anchoredPosition = new Vector2(0f, 34f);
+        portBar.sizeDelta = new Vector2(320f, 190f);
+        var vlg = portBar.gameObject.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 10f;
+        vlg.childAlignment = TextAnchor.LowerCenter;
+        vlg.childControlWidth = false;
+        vlg.childControlHeight = false;
+
+        var pTitle = UiSpriteFactory.CreateText("Title", portBar, "呼噜喵语馆", 30, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+        pTitle.rectTransform.sizeDelta = new Vector2(300f, 42f);
+        var sh2 = pTitle.gameObject.AddComponent<Shadow>();
+        sh2.effectColor = new Color(0.10f, 0.05f, 0.02f, 0.85f);
+        sh2.effectDistance = new Vector2(0f, -2f);
+
+        var pSub = UiSpriteFactory.CreateText("Sub", portBar, "温暖的小屋与猫咪，一直在这里等你", 13, new Color(1f, 0.97f, 0.93f, 0.94f), TextAnchor.MiddleCenter);
+        pSub.rectTransform.sizeDelta = new Vector2(300f, 22f);
+
+        UiSpriteFactory.CreatePillButton("BtnEnterPort", portBar, "进入", 16, UiSpriteFactory.Hex("#df8752"), Color.white, OnEnterClicked, out var peBg, out _);
+        peBg.rectTransform.sizeDelta = new Vector2(204f, 44f);
+
+        UiSpriteFactory.CreatePillButton("BtnAlbumPort", portBar, "相册", 14, new Color(0.96f, 0.93f, 0.89f, 0.86f), UiSpriteFactory.Hex("#3c2b22"), OnAlbumClicked, out var paBg, out albumPortLabel);
+        paBg.rectTransform.sizeDelta = new Vector2(204f, 38f);
+
+        // ========== 2. 戴上耳机提示（与 00b_headphone_tip.png 1:1 一致：奶白底 #fdfaf6 + 柔光卡片 + 耳机圆徽章） ==========
+        var hpRt = UiSpriteFactory.CreateRect("HeadphonePanel", canvas.transform);
+        UiSpriteFactory.StretchFill(hpRt);
+        headphonePanel = hpRt.gameObject;
+
+        var hpBg = UiSpriteFactory.CreateImage("IvoryBackdrop", hpRt, null, UiSpriteFactory.Hex("#fdfaf6"), true, Image.Type.Simple);
+        UiSpriteFactory.StretchFill(hpBg.rectTransform);
+
+        var hpShadow = UiSpriteFactory.CreateImage("CardShadow", hpRt, UiSpriteFactory.CardSprite, new Color(0.60f, 0.46f, 0.34f, 0.12f), false);
+        hpShadow.rectTransform.sizeDelta = new Vector2(348f, 280f);
+        hpShadow.rectTransform.anchoredPosition = new Vector2(0f, -6f);
+
+        var hpCardBorder = UiSpriteFactory.CreateImage("CardBorder", hpRt, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#efe0cf"), true);
+        hpCardBorder.rectTransform.sizeDelta = new Vector2(336f, 268f);
+
+        var hpCard = UiSpriteFactory.CreateImage("CardInner", hpCardBorder.transform, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#fffdf9"), true);
+        UiSpriteFactory.StretchFill(hpCard.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
+
+        var circleBadge = UiSpriteFactory.CreateImage("HpCircle", hpCard.transform, UiSpriteFactory.CircleSprite, UiSpriteFactory.Hex("#f5e3d3"), false, Image.Type.Simple);
+        circleBadge.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+        circleBadge.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+        circleBadge.rectTransform.pivot = new Vector2(0.5f, 1f);
+        circleBadge.rectTransform.anchoredPosition = new Vector2(0f, -28f);
+        circleBadge.rectTransform.sizeDelta = new Vector2(62f, 62f);
+
+        var hpIcon = UiSpriteFactory.CreateImage("HpIcon", circleBadge.transform, UiSpriteFactory.HeadphoneIconSprite, Color.white, false, Image.Type.Simple);
+        hpIcon.rectTransform.sizeDelta = new Vector2(44f, 44f);
+
+        var hpTitle = UiSpriteFactory.CreateText("HpTitle", hpCard.transform, "戴上耳机体验更佳", 18, UiSpriteFactory.Hex("#3a281e"), TextAnchor.MiddleCenter, FontStyle.Bold);
+        hpTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
+        hpTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
+        hpTitle.rectTransform.pivot = new Vector2(0.5f, 1f);
+        hpTitle.rectTransform.anchoredPosition = new Vector2(0f, -104f);
+        hpTitle.rectTransform.sizeDelta = new Vector2(-32f, 28f);
+
+        var hpSub = UiSpriteFactory.CreateText("HpSub", hpCard.transform, "静谧轻音乐与猫咪呼噜声\n佩戴耳机可获得更好的沉浸体验", 13, UiSpriteFactory.Hex("#8a7468"), TextAnchor.MiddleCenter);
+        hpSub.lineSpacing = 1.25f;
+        hpSub.rectTransform.anchorMin = new Vector2(0f, 1f);
+        hpSub.rectTransform.anchorMax = new Vector2(1f, 1f);
+        hpSub.rectTransform.pivot = new Vector2(0.5f, 1f);
+        hpSub.rectTransform.anchoredPosition = new Vector2(0f, -138f);
+        hpSub.rectTransform.sizeDelta = new Vector2(-40f, 44f);
+
+        UiSpriteFactory.CreatePillButton("BtnHpOk", hpCard.transform, "好的，进入", 15, UiSpriteFactory.Hex("#df8752"), Color.white, () =>
         {
-            cjkFont = Font.CreateDynamicFontFromOSFont(new[] { "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "微软雅黑", "SimHei", "Droid Sans Fallback", "Arial" }, 32);
+            enteredOnce = true;
+            BeginFadeDismiss();
+        }, out var hpBtnBg, out _);
+        hpBtnBg.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+        hpBtnBg.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        hpBtnBg.rectTransform.pivot = new Vector2(0.5f, 0f);
+        hpBtnBg.rectTransform.anchoredPosition = new Vector2(0f, 22f);
+        hpBtnBg.rectTransform.sizeDelta = new Vector2(284f, 44f);
+
+        // ========== 3. 分手回标题贴照片询问弹窗 ==========
+        var pfRt = UiSpriteFactory.CreateRect("PostFarewellPanel", canvas.transform);
+        UiSpriteFactory.StretchFill(pfRt);
+        postFarewellPanel = pfRt.gameObject;
+
+        var pfScrim = UiSpriteFactory.CreateImage("Scrim", pfRt, null, new Color(0.08f, 0.06f, 0.05f, 0.62f), true, Image.Type.Simple);
+        UiSpriteFactory.StretchFill(pfScrim.rectTransform);
+
+        var pfCard = UiSpriteFactory.CreateImage("Card", pfRt, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#fffdf9"), true);
+        pfCard.rectTransform.sizeDelta = new Vector2(348f, 214f);
+
+        var pfTitle = UiSpriteFactory.CreateText("Title", pfCard.transform, "新的空白照片墙", 18, UiSpriteFactory.Hex("#3a281e"), TextAnchor.MiddleCenter, FontStyle.Bold);
+        pfTitle.rectTransform.anchoredPosition = new Vector2(0f, 56f);
+        pfTitle.rectTransform.sizeDelta = new Vector2(300f, 30f);
+
+        var pfBody = UiSpriteFactory.CreateText("Body", pfCard.transform, "要把拍照相册里的照片贴到墙上吗？", 14, UiSpriteFactory.Hex("#7c6558"), TextAnchor.MiddleCenter);
+        pfBody.rectTransform.anchoredPosition = new Vector2(0f, 12f);
+        pfBody.rectTransform.sizeDelta = new Vector2(300f, 42f);
+
+        UiSpriteFactory.CreatePillButton("BtnApply", pfCard.transform, "贴到墙上", 15, UiSpriteFactory.Hex("#df8752"), Color.white, () =>
+        {
+            if (SnapshotAlbum.Instance != null) SnapshotAlbum.Instance.ApplyToWallAlbum();
+            if (PhotoWallSystem.Instance != null) PhotoWallSystem.Instance.RefreshCards();
+            stage = Stage.Title;
+            RefreshVisuals(force: true);
+        }, out var appBg, out _);
+        appBg.rectTransform.anchoredPosition = new Vector2(-74f, -54f);
+        appBg.rectTransform.sizeDelta = new Vector2(132f, 42f);
+
+        UiSpriteFactory.CreatePillButton("BtnSkip", pfCard.transform, "先不用", 14, UiSpriteFactory.Hex("#ede5dc"), UiSpriteFactory.Hex("#5a473c"), () =>
+        {
+            stage = Stage.Title;
+            RefreshVisuals(force: true);
+        }, out var skipBg, out _);
+        skipBg.rectTransform.anchoredPosition = new Vector2(74f, -54f);
+        skipBg.rectTransform.sizeDelta = new Vector2(132f, 42f);
+    }
+
+    void OnEnterClicked()
+    {
+        if (!enteredOnce)
+        {
+            stage = Stage.HeadphoneTip;
+            RefreshVisuals(force: true);
         }
-        catch (Exception) { cjkFont = null; }
+        else
+        {
+            BeginFadeDismiss();
+        }
+    }
+
+    void OnAlbumClicked()
+    {
+        enteredOnce = true;
+        BeginFadeDismiss();
+        if (PurrMewHud.Instance != null) PurrMewHud.Instance.OpenAlbumDirectly();
     }
 
     public void ShowAfterFarewell()
@@ -104,235 +310,91 @@ public class CoverScreen : MonoBehaviour
         stage = (SnapshotAlbum.Instance != null && SnapshotAlbum.Instance.Count > 0)
             ? Stage.PostFarewellAsk
             : Stage.Title;
+        RefreshVisuals(force: true);
     }
 
-    void Update()
+    public void QaAdvanceToHeadphoneTip()
     {
-        if (fading)
-        {
-            fade -= Time.unscaledDeltaTime / 0.45f;
-            if (fade <= 0f)
-            {
-                fade = 0f;
-                dismissed = true;
-                fading = false;
-                if (GameManager.Instance != null) GameManager.Instance.OnCoverEnteredGame();
-            }
-        }
+        dismissed = false;
+        fading = false;
+        fade = 1f;
+        stage = Stage.HeadphoneTip;
+        RefreshVisuals(force: true);
     }
 
-    public bool IsCoverVisible => !dismissed;
+    public void QaDismissInstant()
+    {
+        dismissed = true;
+        fading = false;
+        fade = 0f;
+        enteredOnce = true;
+        if (canvas != null) canvas.gameObject.SetActive(false);
+        if (GameManager.Instance != null) GameManager.Instance.OnCoverEnteredGame();
+    }
 
     void BeginFadeDismiss()
     {
         if (!fading) fading = true;
     }
 
-    static void DrawTex(Rect r, Texture t, ScaleMode mode, Color tint)
+    void Update()
     {
-        Color old = GUI.color;
-        GUI.color = tint;
-        GUI.DrawTexture(r, t, mode, false);
-        GUI.color = old;
+        if (canvas == null) return;
+        if (dismissed)
+        {
+            if (canvas.gameObject.activeSelf) canvas.gameObject.SetActive(false);
+            return;
+        }
+
+        if (fading)
+        {
+            fade -= Time.unscaledDeltaTime / 0.42f;
+            if (fade <= 0f)
+            {
+                fade = 0f;
+                dismissed = true;
+                fading = false;
+                canvas.gameObject.SetActive(false);
+                if (GameManager.Instance != null) GameManager.Instance.OnCoverEnteredGame();
+                return;
+            }
+        }
+        if (rootGroup != null) rootGroup.alpha = Mathf.Clamp01(fade);
+
+        bool portrait = Screen.height >= Screen.width;
+        if (portrait != lastPortrait) RefreshVisuals(force: true);
     }
 
-    Texture2D Solid(Color c)
+    void RefreshVisuals(bool force)
     {
-        var t = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        t.SetPixel(0, 0, c);
-        t.Apply();
-        return t;
-    }
-
-    void EnsureStyles(float scale)
-    {
-        int key = Mathf.RoundToInt(scale * 100f);
-        if (styleKey == key && titleStyle != null) return;
-        styleKey = key;
-        if (btnTex == null) btnTex = Solid(new Color(0.86f, 0.55f, 0.33f, 0.96f));
-        if (btnTexDown == null) btnTexDown = Solid(new Color(0.78f, 0.46f, 0.26f, 0.98f));
-        if (secBtnTex == null) secBtnTex = Solid(new Color(0.24f, 0.19f, 0.16f, 0.84f));
-        if (tipCardTex == null) tipCardTex = Solid(new Color(0.14f, 0.11f, 0.10f, 0.94f));
-
-        titleStyle = new GUIStyle(GUI.skin.label);
-        titleStyle.alignment = TextAnchor.MiddleCenter;
-        titleStyle.fontStyle = FontStyle.Bold;
-        titleStyle.fontSize = Mathf.RoundToInt(30f * scale);
-        titleStyle.normal.textColor = new Color(1f, 0.98f, 0.95f, 1f);
-        if (cjkFont != null) titleStyle.font = cjkFont;
-
-        subStyle = new GUIStyle(titleStyle);
-        subStyle.fontStyle = FontStyle.Normal;
-        subStyle.fontSize = Mathf.RoundToInt(14.5f * scale);
-        subStyle.normal.textColor = new Color(1f, 0.965f, 0.925f, 0.95f);
-
-        enterStyle = new GUIStyle(GUI.skin.button);
-        enterStyle.fontSize = Mathf.RoundToInt(16f * scale);
-        enterStyle.fontStyle = FontStyle.Bold;
-        enterStyle.normal.textColor = Color.white;
-        enterStyle.hover.textColor = Color.white;
-        enterStyle.active.textColor = Color.white;
-        enterStyle.normal.background = btnTex;
-        enterStyle.hover.background = btnTex;
-        enterStyle.active.background = btnTexDown;
-        enterStyle.border = new RectOffset(0, 0, 0, 0);
-        if (cjkFont != null) enterStyle.font = cjkFont;
-
-        secStyle = new GUIStyle(enterStyle);
-        secStyle.fontSize = Mathf.RoundToInt(14f * scale);
-        secStyle.fontStyle = FontStyle.Normal;
-        secStyle.normal.background = secBtnTex;
-        secStyle.hover.background = secBtnTex;
-        secStyle.active.background = btnTexDown;
-
-        tipBoxStyle = new GUIStyle(GUI.skin.box);
-        tipBoxStyle.normal.background = tipCardTex;
-
-        tipTitleStyle = new GUIStyle(titleStyle);
-        tipTitleStyle.fontSize = Mathf.RoundToInt(20f * scale);
-
-        tipBodyStyle = new GUIStyle(subStyle);
-        tipBodyStyle.wordWrap = true;
-        tipBodyStyle.fontSize = Mathf.RoundToInt(14f * scale);
-    }
-
-    Texture2D PickCover(bool portrait)
-    {
-        if (portrait) return afterFarewell ? afterPortrait : beforePortrait;
-        return afterFarewell ? afterLandscape : beforeLandscape;
-    }
-
-    void OnGUI()
-    {
+        if (canvas == null) return;
+        canvas.gameObject.SetActive(!dismissed);
         if (dismissed) return;
-        float W = Screen.width;
-        float H = Screen.height;
-        bool portrait = H >= W;
-        Texture2D cover = PickCover(portrait);
-        if (cover == null) return;
-        GUI.depth = -1000;
 
-        float scale = Mathf.Clamp(Mathf.Min(W, H) / 430f, 0.75f, 2.2f);
-        EnsureStyles(scale);
+        bool portrait = Screen.height >= Screen.width;
+        lastPortrait = portrait;
+        scaler.referenceResolution = portrait ? new Vector2(390f, 844f) : new Vector2(1280f, 720f);
+        scaler.matchWidthOrHeight = portrait ? 0f : 0.5f;
 
-        float alpha = Mathf.Clamp01(fade);
-        Rect full = new Rect(0, 0, W, H);
-        DrawTex(full, Texture2D.whiteTexture, ScaleMode.StretchToFill, new Color(0.23f, 0.165f, 0.125f, alpha));
-        DrawTex(full, cover, ScaleMode.ScaleAndCrop, new Color(1f, 1f, 1f, alpha));
-
-        int bands = 24;
-        float gradH = H * (portrait ? 0.48f : 0.36f);
-        for (int i = 0; i < bands; i++)
+        Texture2D tex = portrait
+            ? (afterFarewell ? afterPortrait : beforePortrait)
+            : (afterFarewell ? afterLandscape : beforeLandscape);
+        if (tex != null && coverRaw != null)
         {
-            float t = (i + 0.5f) / bands;
-            float a = 0.70f * t * t * alpha;
-            float y0 = H - gradH + gradH * i / bands;
-            DrawTex(new Rect(0, y0, W, gradH / bands + 1f), Texture2D.whiteTexture, ScaleMode.StretchToFill, new Color(0.12f, 0.07f, 0.04f, a));
+            coverRaw.texture = tex;
+            coverFitter.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
         }
 
-        Color oldColor = GUI.color;
-        GUI.color = new Color(1f, 1f, 1f, alpha);
+        int snaps = SnapshotAlbum.Instance != null ? SnapshotAlbum.Instance.Count : 0;
+        if (albumLandLabel != null) albumLandLabel.text = snaps > 0 ? $"相册 ({snaps})" : "相册";
+        if (albumPortLabel != null) albumPortLabel.text = snaps > 0 ? $"拍照相册 ({snaps})" : "相册";
 
-        if (stage == Stage.HeadphoneTip)
-        {
-            DrawTex(full, Texture2D.whiteTexture, ScaleMode.StretchToFill, new Color(0.05f, 0.04f, 0.04f, 0.62f * alpha));
-            float cw = Mathf.Min(340f * scale, W * 0.86f);
-            float ch = 220f * scale;
-            Rect card = new Rect((W - cw) * 0.5f, (H - ch) * 0.5f, cw, ch);
-            GUI.Box(card, GUIContent.none, tipBoxStyle);
-            GUI.Label(new Rect(card.x + 16f * scale, card.y + 24f * scale, card.width - 32f * scale, 34f * scale), "🎧 戴上耳机体验更佳", tipTitleStyle);
-            GUI.Label(new Rect(card.x + 20f * scale, card.y + 66f * scale, card.width - 40f * scale, 64f * scale),
-                "静谧轻音乐与猫咪呼噜声\n佩戴耳机可获得更好的沉浸体验", tipBodyStyle);
-            float bw = 170f * scale, bh = 44f * scale;
-            if (GUI.Button(new Rect(card.x + (card.width - bw) * 0.5f, card.yMax - bh - 22f * scale, bw, bh), "好的，进入", enterStyle))
-            {
-                enteredOnce = true;
-                BeginFadeDismiss();
-            }
-        }
-        else if (stage == Stage.PostFarewellAsk)
-        {
-            DrawTex(full, Texture2D.whiteTexture, ScaleMode.StretchToFill, new Color(0.05f, 0.04f, 0.04f, 0.58f * alpha));
-            float cw = Mathf.Min(356f * scale, W * 0.88f);
-            float ch = 220f * scale;
-            Rect card = new Rect((W - cw) * 0.5f, (H - ch) * 0.5f, cw, ch);
-            GUI.Box(card, GUIContent.none, tipBoxStyle);
-            GUI.Label(new Rect(card.x + 16f * scale, card.y + 24f * scale, card.width - 32f * scale, 34f * scale), "新的空白照片墙", tipTitleStyle);
-            GUI.Label(new Rect(card.x + 20f * scale, card.y + 64f * scale, card.width - 40f * scale, 58f * scale),
-                "要把拍照相册里的照片贴到墙上吗？", tipBodyStyle);
-            float bw = (card.width - 46f * scale) * 0.5f, bh = 44f * scale;
-            float by = card.yMax - bh - 22f * scale;
-            if (GUI.Button(new Rect(card.x + 18f * scale, by, bw, bh), "贴到墙上", enterStyle))
-            {
-                if (SnapshotAlbum.Instance != null) SnapshotAlbum.Instance.ApplyToWallAlbum();
-                if (PhotoWallSystem.Instance != null) PhotoWallSystem.Instance.RefreshCards();
-                stage = Stage.Title;
-            }
-            if (GUI.Button(new Rect(card.x + 28f * scale + bw, by, bw, bh), "先不用", secStyle))
-            {
-                stage = Stage.Title;
-            }
-        }
-        else
-        {
-            string title = "呼噜喵语馆";
-            string sub = "温暖的小屋与猫咪，一直在这里等你";
-            bool enterClicked = false;
-            bool albumClicked = false;
+        if (landBar != null) landBar.gameObject.SetActive(!portrait);
+        if (portBar != null) portBar.gameObject.SetActive(portrait);
 
-            if (portrait)
-            {
-                float bw = Mathf.Min(196f * scale, W * 0.6f);
-                float bh = 48f * scale;
-                float abh = 40f * scale;
-                float bottom = H - 22f * scale;
-                Rect albumR = new Rect((W - bw) * 0.5f, bottom - abh, bw, abh);
-                Rect enterR = new Rect((W - bw) * 0.5f, albumR.y - 10f * scale - bh, bw, bh);
-                float subH = 22f * scale;
-                Rect subR = new Rect(0, enterR.y - 14f * scale - subH, W, subH);
-                float titleH = 42f * scale;
-                Rect titleR = new Rect(0, subR.y - 10f * scale - titleH, W, titleH);
-                GUI.Label(titleR, title, titleStyle);
-                GUI.Label(subR, sub, subStyle);
-                enterClicked = GUI.Button(enterR, "进入", enterStyle);
-                int snaps = SnapshotAlbum.Instance != null ? SnapshotAlbum.Instance.Count : 0;
-                albumClicked = GUI.Button(albumR, snaps > 0 ? $"📷 拍照相册 ({snaps})" : "📷 相册", secStyle);
-            }
-            else
-            {
-                float bh = 40f * scale;
-                float bw = 112f * scale;
-                float abw = 118f * scale;
-                GUIContent tc = new GUIContent(title);
-                float tw = titleStyle.CalcSize(tc).x + 8f * scale;
-                float gap = 12f * scale;
-                float total = tw + gap + bw + gap + abw;
-                float x = (W - total) * 0.5f;
-                float y = H - 14f * scale - bh;
-                GUI.Label(new Rect(x, y, tw, bh), title, titleStyle);
-                enterClicked = GUI.Button(new Rect(x + tw + gap, y, bw, bh), "进入", enterStyle);
-                albumClicked = GUI.Button(new Rect(x + tw + gap + bw + gap, y, abw, bh), "📷 相册", secStyle);
-            }
-
-            if (enterClicked)
-            {
-                if (!enteredOnce) stage = Stage.HeadphoneTip;
-                else BeginFadeDismiss();
-            }
-            if (albumClicked)
-            {
-                enteredOnce = true;
-                BeginFadeDismiss();
-                if (PurrMewHud.Instance != null) PurrMewHud.Instance.OpenAlbumDirectly();
-            }
-        }
-
-        GUI.color = oldColor;
-
-        Event e = Event.current;
-        if (e.type == EventType.MouseDown || e.type == EventType.MouseUp || e.type == EventType.ScrollWheel)
-        {
-            e.Use();
-        }
+        if (titlePanel != null) titlePanel.SetActive(stage == Stage.Title || stage == Stage.PostFarewellAsk);
+        if (headphonePanel != null) headphonePanel.SetActive(stage == Stage.HeadphoneTip);
+        if (postFarewellPanel != null) postFarewellPanel.SetActive(stage == Stage.PostFarewellAsk);
+        if (rootGroup != null) rootGroup.alpha = Mathf.Clamp01(fade);
     }
 }

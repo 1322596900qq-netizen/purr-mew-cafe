@@ -64,6 +64,22 @@ public class CatAiCoordinator : MonoBehaviour
 
     public RiggedCatController HeldCat { get; private set; }
     public RiggedCatController PettingCat { get; private set; }
+    public RiggedCatController ActivePetHandCat { get; private set; }
+    public float PetHandTimer { get; private set; }
+    public float PetHandDuration { get; private set; } = 3.6f;
+
+    public bool IsPetMode { get; private set; }
+    public bool IsPourMode { get; private set; }
+    public bool IsScoopMode { get; private set; }
+    public DecorSystem.DecorItem ScoopTargetBox { get; private set; }
+
+    bool heldDropIsPerch;
+    Vector3 heldDropPos;
+    string heldDropPerchName = "";
+    Vector2 heldLastValidXZ;
+    GameObject dropRingGo;
+    Material dropRingMat;
+
     float petTimer;
     float needCheckTimer;
 
@@ -130,11 +146,24 @@ public class CatAiCoordinator : MonoBehaviour
         return $"{c.displayName}[{c.mode}/{tk}] ({p.x:F1},{p.y:F1},{p.z:F1}) 馋{c.craving:F0} 厕{c.toilet:F0} 困{c.sleepy:F0} 玩{c.play:F0}";
     }
 
+    public void SetStatusMessage(string msg) => SetStatus(msg);
+
+    public void ExitAllInteractiveModes(bool glideBack = false)
+    {
+        ExitPetMode();
+        ExitPourMode(glideBack);
+        ExitScoopMode(glideBack);
+    }
+
     public void ResetAllCatAI()
     {
+        ExitAllInteractiveModes(false);
         HeldCat = null;
         PettingCat = null;
+        ActivePetHandCat = null;
+        PetHandTimer = 0f;
         petTimer = 0f;
+        SetDropRingVisible(false);
         tasks.Clear();
         jumps.Clear();
         perches.Clear();
@@ -189,18 +218,193 @@ public class CatAiCoordinator : MonoBehaviour
         }
     }
 
-    // ---------- 玩家交互指令 ----------
+    // ---------- 玩家交互指令（1:1 Web 两步互动：摸头 / 倒猫粮 / 手动铲屎） ----------
+    Vector2 GetOpenCornerDir()
+    {
+        var orb = OrbitCameraTouch.Instance;
+        var spec = RoomManager.Instance?.ActiveSpec;
+        if (spec != null)
+        {
+            Vector3 c = (Screen.height >= Screen.width ? spec.camPortrait : spec.camLandscape) - spec.camTarget;
+            Vector2 d = new Vector2(c.x, c.z);
+            if (d.sqrMagnitude > 0.01f) return d.normalized;
+        }
+        if (orb != null)
+        {
+            Vector3 f = -orb.transform.forward;
+            Vector2 d = new Vector2(f.x, f.z);
+            if (d.sqrMagnitude > 0.01f) return d.normalized;
+        }
+        return new Vector2(0.707f, 0.707f);
+    }
+
+    public void EnterPetMode()
+    {
+        if (DecorSystem.Instance != null) DecorSystem.Instance.IsDecorMode = false;
+        ExitScoopMode(false);
+        ExitPourMode(false);
+        if (OrbitCameraTouch.Instance != null) OrbitCameraTouch.Instance.StopFollowCat();
+        IsPetMode = true;
+        SetStatus("🖐️ 已进入抚摸模式！轻点任意一只猫猫，伸手慢慢撸它（会蹭手手哦～）");
+    }
+
+    public void ExitPetMode()
+    {
+        IsPetMode = false;
+        ActivePetHandCat = null;
+        PetHandTimer = 0f;
+    }
+
+    public void StartSingleCatHandPet(RiggedCatController target)
+    {
+        if (target == null || !target.gameObject.activeInHierarchy) return;
+        PetCat(target);
+        ActivePetHandCat = target;
+        PetHandDuration = 3.6f;
+        PetHandTimer = PetHandDuration;
+        if (PurrMewHud.Instance != null) PurrMewHud.Instance.SelectCatOnly(target);
+    }
+
+    public bool EnterPourMode()
+    {
+        if (DecorSystem.Instance == null) return false;
+        DecorSystem.Instance.IsDecorMode = false;
+        ExitScoopMode(false);
+        ExitPetMode();
+        if (OrbitCameraTouch.Instance != null) OrbitCameraTouch.Instance.StopFollowCat();
+        var bowls = DecorSystem.Instance.FindItemsByType("food_bowl");
+        if (bowls.Count == 0)
+        {
+            SetStatus("🥣 房间里还没有猫粮盆哦！点右上角「装修 → 猫咪」摆一个再倒猫粮～");
+            return false;
+        }
+        IsPourMode = true;
+        DecorSystem.DecorItem prefer = bowls[0];
+        for (int i = 0; i < bowls.Count; i++)
+            if (bowls[i].foodLevel <= 0.05f) { prefer = bowls[i]; break; }
+        GlideCameraToFacility(prefer.root.transform.position, 2.9f, 1.9f);
+        SetStatus("🥣 已进入倒猫粮模式！点击猫粮盆倒满粮，点「退出」推回镜头～");
+        return true;
+    }
+
+    public void ExitPourMode(bool glideBack = true)
+    {
+        if (!IsPourMode) return;
+        IsPourMode = false;
+        if (glideBack && OrbitCameraTouch.Instance != null)
+            OrbitCameraTouch.Instance.ApplyDefaultOverview(false);
+    }
+
+    public bool PourIntoBowl(DecorSystem.DecorItem bowl)
+    {
+        if (bowl == null || bowl.type != "food_bowl" || DecorSystem.Instance == null) return false;
+        DecorSystem.Instance.PourSingleBowl(bowl);
+        GlideCameraToFacility(bowl.root.transform.position, 2.9f, 1.9f);
+        if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlaySfx("munch");
+
+        RiggedCatController best = null;
+        float bestCrav = 9.9f;
+        var cats = RiggedCatController.AllCats;
+        for (int i = 0; i < cats.Count; i++)
+        {
+            var c = cats[i];
+            if (c == null || !c.gameObject.activeInHierarchy || HeldCat == c || jumps.ContainsKey(c)) continue;
+            if (!IsCatRoaming(c) && c.craving < 50f) continue;
+            if (c.craving > bestCrav) { bestCrav = c.craving; best = c; }
+        }
+        if (best != null && !IsItemOccupied(bowl))
+        {
+            ClearTask(best);
+            if (TryAssignFacilityTask(best, TaskKind.Eat, bowl))
+            {
+                best.ShowBubble("😋", 2.6f);
+                SetStatus($"🥣 倒满啦！「{best.displayName}」跑来干饭～ 再点其他盆可继续倒，或点「退出」");
+                return true;
+            }
+        }
+        SetStatus("🥣 已倒满这个猫粮盆～ 再点其他盆可继续倒，或点「退出」推回镜头");
+        return true;
+    }
+
+    public bool EnterScoopMode()
+    {
+        if (DecorSystem.Instance == null) return false;
+        DecorSystem.Instance.IsDecorMode = false;
+        ExitPourMode(false);
+        ExitPetMode();
+        if (OrbitCameraTouch.Instance != null) OrbitCameraTouch.Instance.StopFollowCat();
+        var dirty = DecorSystem.Instance.FindDirtyLitterBox();
+        if (dirty == null)
+        {
+            SetStatus("✨ 猫砂盆现在很干净，暂时不用铲屎～");
+            return false;
+        }
+        IsScoopMode = true;
+        ScoopTargetBox = dirty;
+        GlideCameraToFacility(dirty.root.transform.position, 2.6f, 2.0f);
+        SetStatus($"🧹 已进入铲屎模式！点击猫砂盆里的猫屎结块清理（剩余 {dirty.litterClumps} 坨）");
+        return true;
+    }
+
+    public void ExitScoopMode(bool glideBack = true)
+    {
+        if (!IsScoopMode) return;
+        IsScoopMode = false;
+        ScoopTargetBox = null;
+        if (glideBack && OrbitCameraTouch.Instance != null)
+            OrbitCameraTouch.Instance.ApplyDefaultOverview(false);
+    }
+
+    public bool ScoopSingleClump(DecorSystem.DecorItem box, int clumpIndex)
+    {
+        if (DecorSystem.Instance == null || box == null) return false;
+        if (!DecorSystem.Instance.ScoopSingleClump(box, clumpIndex)) return false;
+        if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlaySfx("scratch");
+
+        int leftTotal = DecorSystem.Instance.GetTotalLitterClumps();
+        if (leftTotal <= 0)
+        {
+            var cats = RiggedCatController.AllCats;
+            for (int i = 0; i < cats.Count; i++)
+            {
+                var c = cats[i];
+                if (c == null || !c.gameObject.activeInHierarchy) continue;
+                c.mood = Mathf.Clamp(c.mood + 12f, 0f, 100f);
+                c.ShowBubble("✨", 2.8f);
+            }
+            SetStatus("✨ 猫砂盆全部铲干净啦！四只小猫开心心情 +12～");
+            ExitScoopMode(true);
+        }
+        else
+        {
+            ScoopTargetBox = DecorSystem.Instance.FindDirtyLitterBox();
+            SetStatus($"🧹 铲掉一坨啦！还剩 {leftTotal} 坨猫屎结块，继续点击清理～");
+        }
+        return true;
+    }
+
+    void GlideCameraToFacility(Vector3 itemPos, float distMul, float heightMul)
+    {
+        if (OrbitCameraTouch.Instance == null) return;
+        float sr = 1.0f;
+        var spec = RoomManager.Instance?.ActiveSpec;
+        if (spec != null) sr = Mathf.Max(1.0f, spec.bigCatScale / 1.25f);
+        Vector2 vd = GetOpenCornerDir();
+        Vector3 camPos = new Vector3(itemPos.x + vd.x * distMul * sr, itemPos.y + heightMul * sr, itemPos.z + vd.y * distMul * sr);
+        Vector3 tgt = new Vector3(itemPos.x, itemPos.y + 0.25f * sr, itemPos.z);
+        OrbitCameraTouch.Instance.GlideToExact(camPos, tgt, 0.62f);
+    }
+
     public void PourFoodAndCallCats()
     {
         if (DecorSystem.Instance == null) return;
         int n = DecorSystem.Instance.PourAllFood();
         if (n == 0)
         {
-            SetStatus("🥣 房间里还没有猫粮盆，打开「🛋️ 装修」摆一个吧～");
+            SetStatus("🥣 房间里还没有猫粮盆，打开「装修」摆一个吧～");
             return;
         }
         SetStatus("🥣 倒满香喷喷的猫粮啦！最馋的小猫正跑过来干饭～");
-        // 立刻触发最馋的空闲猫去吃
         var bowl = DecorSystem.Instance.FindFoodBowl(true);
         if (bowl != null && !IsItemOccupied(bowl))
         {
@@ -295,7 +499,59 @@ public class CatAiCoordinator : MonoBehaviour
         }
     }
 
-    // 长按提猫与拖拽放高处/地面
+    // ---------- 3D 落点指示光环（1:1 Web dropRingGroup） ----------
+    void EnsureDropRing()
+    {
+        if (dropRingGo != null) return;
+        dropRingGo = new GameObject("CatDropRing3D");
+        dropRingGo.transform.SetParent(transform, false);
+
+        var mesh = new Mesh { name = "DropRingMesh" };
+        const int segs = 40;
+        const float rIn = 0.34f, rOut = 0.48f;
+        var verts = new Vector3[segs * 2];
+        var tris = new int[segs * 6];
+        for (int i = 0; i < segs; i++)
+        {
+            float a = (i / (float)segs) * Mathf.PI * 2f;
+            float ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+            verts[i * 2] = new Vector3(ca * rIn, 0f, sa * rIn);
+            verts[i * 2 + 1] = new Vector3(ca * rOut, 0f, sa * rOut);
+            int n = (i + 1) % segs;
+            int t = i * 6;
+            tris[t] = i * 2; tris[t + 1] = n * 2 + 1; tris[t + 2] = i * 2 + 1;
+            tris[t + 3] = i * 2; tris[t + 4] = n * 2; tris[t + 5] = n * 2 + 1;
+        }
+        mesh.vertices = verts;
+        mesh.triangles = tris;
+        mesh.RecalculateNormals();
+
+        var mf = dropRingGo.AddComponent<MeshFilter>();
+        mf.sharedMesh = mesh;
+        var mr = dropRingGo.AddComponent<MeshRenderer>();
+        Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color");
+        dropRingMat = new Material(sh);
+        dropRingMat.color = new Color(0.24f, 0.91f, 0.51f, 0.88f);
+        mr.sharedMaterial = dropRingMat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        dropRingGo.SetActive(false);
+    }
+
+    void SetDropRingVisible(bool vis)
+    {
+        if (dropRingGo != null) dropRingGo.SetActive(vis);
+    }
+
+    void UpdateDropRing(Vector3 pos, float scale, Color col)
+    {
+        EnsureDropRing();
+        dropRingGo.SetActive(true);
+        dropRingGo.transform.position = new Vector3(pos.x, pos.y + 0.025f, pos.z);
+        dropRingGo.transform.localScale = Vector3.one * scale;
+        if (dropRingMat != null) dropRingMat.color = col;
+    }
+
+    // 长按提猫与拖拽放高处/地面（1:1 对齐 Web main.js）
     public void BeginHoldCat(RiggedCatController c)
     {
         if (c == null || !c.gameObject.activeInHierarchy) return;
@@ -305,8 +561,58 @@ public class CatAiCoordinator : MonoBehaviour
         if (ToyBallSystem.Instance != null) ToyBallSystem.Instance.ReleaseCat(c, 4f);
         HeldCat = c;
         c.SetMode(RiggedCatController.CatMode.Held, 99f);
+        c.ShowBubble("🐾", 2.4f);
         if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlayMeow(c.catKey);
-        SetStatus($"🙌 已轻轻拎起「{c.displayName}」，拖动到任意地板或高处松手放下～");
+
+        Vector3 p = c.transform.position;
+        float baseY = HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(p.x, p.z) : 0f;
+        baseY = Mathf.Max(baseY, p.y - 0.1f);
+        heldDropIsPerch = false;
+        heldDropPos = new Vector3(p.x, baseY, p.z);
+        heldLastValidXZ = new Vector2(p.x, p.z);
+        c.transform.position = new Vector3(p.x, baseY + 0.68f * c.ScaleRatio, p.z);
+        UpdateDropRing(heldDropPos, c.ScaleRatio, new Color(0.24f, 0.91f, 0.51f, 0.88f));
+        SetStatus($"🙌 已轻轻拎起「{c.displayName}」，拖动到任意地板或家具台面松手放下～");
+    }
+
+    public void DragHeldCatWithRay(Ray ray)
+    {
+        if (HeldCat == null || HpaPathfinder.Instance == null) return;
+        var c = HeldCat;
+        float sr = c.ScaleRatio;
+
+        // 1. 优先射线命中家具高台 / 二层楼板 (Layer 9)
+        if (HpaPathfinder.Instance.RaycastPerchSurface(ray, out Vector3 perchPt, out string meshName))
+        {
+            bool perchFree = true;
+            var cats = RiggedCatController.AllCats;
+            for (int i = 0; i < cats.Count; i++)
+            {
+                if (cats[i] == null || cats[i] == c || !cats[i].gameObject.activeInHierarchy) continue;
+                if (Vector2.Distance(new Vector2(perchPt.x, perchPt.z), new Vector2(cats[i].transform.position.x, cats[i].transform.position.z)) < 0.42f * sr)
+                { perchFree = false; break; }
+            }
+            if (perchFree)
+            {
+                heldDropIsPerch = true;
+                heldDropPos = perchPt;
+                heldDropPerchName = meshName;
+                c.transform.position = new Vector3(perchPt.x, perchPt.y + 0.56f * sr, perchPt.z);
+                UpdateDropRing(perchPt, sr * 0.92f, new Color(0.22f, 0.85f, 1.0f, 0.90f));
+                return;
+            }
+        }
+
+        // 2. 落点回退到地面 + 障碍物顶面高度采样
+        Vector3 hitPt = Vector3.zero;
+        bool hasPt = false;
+        if (Physics.Raycast(ray, out RaycastHit fHit, 140f, 1 << 8)) { hitPt = fHit.point; hasPt = true; }
+        else
+        {
+            Plane floor = new Plane(Vector3.up, Vector3.zero);
+            if (floor.Raycast(ray, out float enter)) { hitPt = ray.GetPoint(enter); hasPt = true; }
+        }
+        if (hasPt) DragHeldCatTo(hitPt.x, hitPt.z);
     }
 
     public void DragHeldCatTo(float wx, float wz)
@@ -315,12 +621,22 @@ public class CatAiCoordinator : MonoBehaviour
         var spec = RoomManager.Instance?.ActiveSpec;
         if (spec != null)
         {
-            wx = Mathf.Clamp(wx, spec.bounds.minX + 0.45f, spec.bounds.maxX - 0.45f);
-            wz = Mathf.Clamp(wz, spec.bounds.minZ + 0.45f, spec.bounds.maxZ - 0.45f);
+            wx = Mathf.Clamp(wx, spec.bounds.minX + 0.35f, spec.bounds.maxX - 0.35f);
+            wz = Mathf.Clamp(wz, spec.bounds.minZ + 0.35f, spec.bounds.maxZ - 0.35f);
         }
-        float y = HpaPathfinder.Instance.SampleHeight(wx, wz);
-        if (HpaPathfinder.Instance.SamplePerchAt(wx, wz, out Vector3 perch)) y = perch.y;
-        HeldCat.transform.position = new Vector3(wx, y + 0.72f * HeldCat.ScaleRatio, wz);
+        float sr = HeldCat.ScaleRatio;
+        var sup = HpaPathfinder.Instance.SampleSupportAt(wx, wz);
+        heldDropIsPerch = sup.onTop;
+        heldDropPos = new Vector3(wx, sup.y, wz);
+        heldDropPerchName = sup.name;
+        HeldCat.transform.position = new Vector3(wx, sup.y + 0.55f * sr, wz);
+
+        bool validFloor = sup.onTop || HpaPathfinder.Instance.IsWalkable(wx, wz);
+        if (validFloor) heldLastValidXZ = new Vector2(wx, wz);
+        Color ringCol = sup.onTop
+            ? new Color(0.22f, 0.85f, 1.0f, 0.90f)
+            : (validFloor ? new Color(0.24f, 0.91f, 0.51f, 0.88f) : new Color(1.0f, 0.35f, 0.43f, 0.90f));
+        UpdateDropRing(heldDropPos, sr, ringCol);
     }
 
     public void ReleaseHeldCat()
@@ -328,24 +644,153 @@ public class CatAiCoordinator : MonoBehaviour
         if (HeldCat == null) return;
         var c = HeldCat;
         HeldCat = null;
-        var p = c.transform.position;
-        if (HpaPathfinder.Instance != null && HpaPathfinder.Instance.SamplePerchAt(p.x, p.z, out Vector3 perch) && perch.y > 0.35f)
+        SetDropRingVisible(false);
+
+        float rawX = heldDropIsPerch ? heldDropPos.x : c.transform.position.x;
+        float rawZ = heldDropIsPerch ? heldDropPos.z : c.transform.position.z;
+
+        // 优先检测是否放在了猫粮盆/猫砂盆/猫窝/抓球附近 1.3m 吸附半径
+        bool nearFacility = FindDroppedNearFacility(c, rawX, rawZ, out var nearItem, out var nearKind, out float edgeDist);
+        if (heldDropIsPerch && !nearFacility)
         {
-            c.transform.position = new Vector3(perch.x, perch.y + 0.008f, perch.z);
-            perches[c] = new PerchState { pos = perch, timer = UnityEngine.Random.Range(12f, 24f) };
+            c.transform.position = new Vector3(heldDropPos.x, heldDropPos.y + 0.008f, heldDropPos.z);
+            perches[c] = new PerchState { pos = heldDropPos, timer = UnityEngine.Random.Range(10f, 30f) };
             c.SetMode(c.catKey == "coco" ? RiggedCatController.CatMode.Loaf : RiggedCatController.CatMode.Idle);
-            SetStatus($"🐾 把「{c.displayName}」稳稳放到了高处～");
+            if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlaySfx("purr");
+            string pname = string.IsNullOrEmpty(heldDropPerchName) ? "高处台面" : heldDropPerchName;
+            SetStatus($"🛋️ 已把「{c.displayName}」放到 {pname} 上啦～它待会儿会自己决定跳下来还是继续躺着");
+            return;
         }
-        else
+
+        float dx = rawX, dz = rawZ;
+        var sup = HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleSupportAt(dx, dz) : default;
+        if (!sup.onTop && HpaPathfinder.Instance != null && !HpaPathfinder.Instance.IsWalkable(dx, dz))
         {
-            Vector2 dropXZ = new Vector2(p.x, p.z);
-            if (HpaPathfinder.Instance != null && HpaPathfinder.Instance.FindNearestWalkable(p.x, p.z, 8, out Vector2 ok))
-                dropXZ = ok;
-            float gy = HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(dropXZ.x, dropXZ.y) : 0f;
-            c.transform.position = new Vector3(dropXZ.x, gy + 0.008f, dropXZ.y);
-            c.SetMode(RiggedCatController.CatMode.Idle);
-            SetStatus($"🐾 已轻轻放下「{c.displayName}」～");
+            if (HpaPathfinder.Instance.FindNearestWalkable(dx, dz, 14, out Vector2 snap)) { dx = snap.x; dz = snap.y; }
+            else { dx = heldLastValidXZ.x; dz = heldLastValidXZ.y; }
+            sup = HpaPathfinder.Instance.SampleSupportAt(dx, dz);
         }
+        c.transform.position = new Vector3(dx, sup.y + 0.008f, dz);
+        if (sup.onTop) perches[c] = new PerchState { pos = new Vector3(dx, sup.y, dz), timer = UnityEngine.Random.Range(10f, 30f) };
+        else perches.Remove(c);
+        c.SetMode(RiggedCatController.CatMode.Idle);
+
+        if (nearFacility && HandleCatDroppedNearFurniture(c, nearItem, nearKind, edgeDist))
+            return;
+
+        if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlaySfx("purr");
+        SetStatus(sup.onTop
+            ? $"🛋️ 已把「{c.displayName}」放到 {(string.IsNullOrEmpty(sup.name) ? "台面" : sup.name)} 上啦～它待会儿会自己跳下来"
+            : $"🐾 已把「{c.displayName}」轻轻放到新位置啦～");
+    }
+
+    bool FindDroppedNearFacility(RiggedCatController c, float dx, float dz, out DecorSystem.DecorItem bestItem, out TaskKind bestKind, out float bestEdgeDist)
+    {
+        bestItem = null;
+        bestKind = TaskKind.Eat;
+        bestEdgeDist = float.MaxValue;
+        if (DecorSystem.Instance == null) return false;
+        float sr = Mathf.Max(0.85f, c.ScaleRatio);
+        float snapR = 1.30f * sr;
+
+        var items = DecorSystem.Instance.Items;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var it = items[i];
+            if (it == null || it.root == null) continue;
+            TaskKind kind;
+            if (it.type == "food_bowl") kind = TaskKind.Eat;
+            else if (it.type == "litter_box") kind = TaskKind.Litter;
+            else if (it.type == "cat_bed") kind = TaskKind.Sleep;
+            else if (it.type == "scratch_ball" || it.type == "scratch_board" || it.type == "cat_tree") kind = TaskKind.Play;
+            else continue;
+
+            Vector3 ip = it.root.transform.position;
+            float furnR = it.meta.isCircle ? it.meta.r : Mathf.Max(it.meta.hx, it.meta.hz);
+            float dist = Vector2.Distance(new Vector2(dx, dz), new Vector2(ip.x, ip.z));
+            float edge = Mathf.Max(0f, dist - furnR);
+            if (edge <= snapR && edge < bestEdgeDist)
+            {
+                bestEdgeDist = edge;
+                bestItem = it;
+                bestKind = kind;
+            }
+        }
+        return bestItem != null;
+    }
+
+    bool HandleCatDroppedNearFurniture(RiggedCatController c, DecorSystem.DecorItem item, TaskKind kind, float edgeDist)
+    {
+        if (c == null || item == null || item.root == null) return false;
+        float sr = Mathf.Max(0.85f, c.ScaleRatio);
+        Vector3 ip = item.root.transform.position;
+
+        // 1) 已被其他猫占用或挤占 -> 晕乎乎溜走
+        bool occupied = IsItemOccupied(item, c);
+        if (!occupied)
+        {
+            var cats = RiggedCatController.AllCats;
+            for (int i = 0; i < cats.Count; i++)
+            {
+                var o = cats[i];
+                if (o == null || o == c || !o.gameObject.activeInHierarchy || HeldCat == o) continue;
+                if (Vector2.Distance(new Vector2(o.transform.position.x, o.transform.position.z), new Vector2(ip.x, ip.z)) < 0.72f * sr)
+                { occupied = true; break; }
+            }
+        }
+        if (occupied)
+        {
+            c.ShowBubble("😵", 3.0f);
+            FleeAwayFrom(c, ip.x, ip.z);
+            SetStatus($"😵 {item.meta.name} 旁边已经有其他猫猫啦，「{c.displayName}」晕乎乎地跑走啦～");
+            return true;
+        }
+
+        // 2) 检查需求是否 >= 50
+        float needVal = kind == TaskKind.Eat ? c.craving : (kind == TaskKind.Litter ? c.toilet : (kind == TaskKind.Sleep ? c.sleepy : c.play));
+        string needName = kind == TaskKind.Eat ? "馋度" : (kind == TaskKind.Litter ? "如厕" : (kind == TaskKind.Sleep ? "困困" : "想玩"));
+        if (needVal < 50f)
+        {
+            c.ShowBubble("😏", 2.6f);
+            FleeAwayFrom(c, ip.x, ip.z);
+            SetStatus($"😏 「{c.displayName}」{needName}仅 {needVal:F0}%（需≥50%），摇摇尾巴溜走啦～");
+            return true;
+        }
+
+        // 3) 设施前置条件
+        if (kind == TaskKind.Eat && item.foodLevel <= 0.05f)
+        {
+            c.ShowBubble("🐟", 3.0f);
+            SetStatus($"🐟 「{c.displayName}」凑近一看猫粮盆空啦！快点底栏「倒猫粮」吧～");
+            return true;
+        }
+        if (kind == TaskKind.Litter && item.litterClumps >= 3)
+        {
+            c.ShowBubble("🚽", 3.0f);
+            SetStatus($"🚽 猫砂盆已经满啦（3/3 坨），快点底栏「铲屎」清理后再让「{c.displayName}」上厕所吧～");
+            return true;
+        }
+
+        // 4) 立刻执行
+        perches.Remove(c);
+        if (TryAssignFacilityTask(c, kind, item))
+        {
+            string emoji = kind == TaskKind.Eat ? "🐟" : (kind == TaskKind.Litter ? "🚽" : (kind == TaskKind.Sleep ? "😴" : "🧶"));
+            c.ShowBubble(emoji, 2.6f);
+            SetStatus($"🐾 「{c.displayName}」正好{needName}（{needVal:F0}%），乖乖去用 {item.meta.name} 啦～");
+            return true;
+        }
+        return false;
+    }
+
+    void FleeAwayFrom(RiggedCatController c, float fx, float fz)
+    {
+        Vector2 dir = new Vector2(c.transform.position.x - fx, c.transform.position.z - fz);
+        if (dir.sqrMagnitude < 0.01f) dir = new Vector2(1f, 0.5f);
+        dir.Normalize();
+        Vector2 dst = new Vector2(c.transform.position.x + dir.x * 2.4f, c.transform.position.z + dir.y * 2.4f);
+        if (HpaPathfinder.Instance != null && HpaPathfinder.Instance.FindNearestWalkable(dst.x, dst.y, 10, out Vector2 ok))
+            StartWanderTo(c, ok.x, ok.y);
     }
 
     public RiggedCatController FindCatByKey(string key)
@@ -369,6 +814,16 @@ public class CatAiCoordinator : MonoBehaviour
         var spec = RoomManager.Instance != null ? RoomManager.Instance.ActiveSpec : null;
         if (spec == null) return;
         var cats = RiggedCatController.AllCats;
+
+        if (PetHandTimer > 0f)
+        {
+            PetHandTimer -= dt;
+            if (PetHandTimer <= 0f)
+            {
+                PetHandTimer = 0f;
+                ActivePetHandCat = null;
+            }
+        }
 
         if (PettingCat != null)
         {
