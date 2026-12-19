@@ -41,32 +41,63 @@ window.PhotoWallSystem = (function () {
     ctx.closePath();
   }
 
-  function renderFrontCanvas(photo, loadedImg, total) {
+  function renderFrontCanvas(photo, loadedImg, total, opts) {
     // v10.9.0：大照片竖版拍立得（每页 10 张）
+    const opt = opts || {};
+    const S = opt.scale || 1;
+    const BW = 384, BH = 528;
     const c = document.createElement('canvas');
-    c.width = 384;
-    c.height = 528;
+    c.width = BW * S;
+    c.height = BH * S;
     const ctx = c.getContext('2d');
+    if (S !== 1) ctx.scale(S, S);
     const totalN = total || TOTAL_PHOTOS;
 
     // 温暖拍立得纸边
     ctx.fillStyle = '#fcf9f3';
-    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillRect(0, 0, BW, BH);
 
     // 照片内框区域（底部留出拍立得写字边）
-    const px = 16, py = 16, pw = c.width - 32, ph = c.height - 32 - 58;
+    const px = 16, py = 16, pw = BW - 32, ph = BH - 32 - 58;
     ctx.save();
     drawRoundedRect(ctx, px, py, pw, ph, 5);
     ctx.clip();
 
     if (loadedImg && loadedImg.width > 0) {
-      // cover 居中裁剪填充
       const iw = loadedImg.naturalWidth || loadedImg.width;
       const ih = loadedImg.naturalHeight || loadedImg.height;
-      const scale = Math.max(pw / iw, ph / ih);
-      const dw = iw * scale;
-      const dh = ih * scale;
-      ctx.drawImage(loadedImg, px + (pw - dw) * 0.5, py + (ph - dh) * 0.5, dw, dh);
+      if (opt.fit === 'contain') {
+        // 放大查看时：完整显示原图，不裁掉任何内容；空白用同图模糊铺底
+        const coverScale = Math.max(pw / iw, ph / ih);
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        try { ctx.filter = 'blur(16px)'; } catch (e) {}
+        ctx.drawImage(
+          loadedImg,
+          px + (pw - iw * coverScale) * 0.5,
+          py + (ph - ih * coverScale) * 0.5,
+          iw * coverScale,
+          ih * coverScale
+        );
+        try { ctx.filter = 'none'; } catch (e) {}
+        ctx.restore();
+
+        const fitScale = Math.min(pw / iw, ph / ih);
+        const dw = iw * fitScale;
+        const dh = ih * fitScale;
+        const dx = px + (pw - dw) * 0.5;
+        const dy = py + (ph - dh) * 0.5;
+        ctx.drawImage(loadedImg, dx, dy, dw, dh);
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(dx, dy, dw, dh);
+      } else {
+        // 墙上缩略图：cover 居中裁剪填充
+        const scale = Math.max(pw / iw, ph / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        ctx.drawImage(loadedImg, px + (pw - dw) * 0.5, py + (ph - dh) * 0.5, dw, dh);
+      }
     } else {
       // 温柔渐变占位卡片
       const pal = (photo && photo.palette) || ['#f6d5c4', '#e8a88a', '#7c4d3a'];
@@ -134,12 +165,12 @@ window.PhotoWallSystem = (function () {
     ctx.font = '600 24px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title.slice(0, 10), 20, c.height - 36);
+    ctx.fillText(title.slice(0, 10), 20, BH - 36);
 
     ctx.fillStyle = '#a08c7a';
     ctx.font = '600 17px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(idxNum + '/' + totalN, c.width - 18, c.height - 36);
+    if (!photo || !photo.placeholder) ctx.fillText(idxNum + '/' + totalN, BW - 18, BH - 36);
 
     return c;
   }
@@ -171,7 +202,7 @@ window.PhotoWallSystem = (function () {
   function renderBackCanvas(photo, total) {
     const c = document.createElement('canvas');
     c.width = 512;
-    c.height = 496;
+    c.height = 704;
     const ctx = c.getContext('2d');
 
     // 复古暖米色相纸背面
@@ -189,7 +220,7 @@ window.PhotoWallSystem = (function () {
     const date = (photo && photo.date) || '2026';
 
     ctx.fillStyle = '#7c583c';
-    ctx.font = 'bold 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = 'bold 30px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(title.slice(0, 14), 38, 38);
@@ -201,23 +232,23 @@ window.PhotoWallSystem = (function () {
     drawRoundedRect(ctx, c.width - 134, 34, 96, 42, 8);
     ctx.stroke();
     ctx.fillStyle = '#b65c44';
-    ctx.font = 'bold 20px monospace';
+    ctx.font = 'bold 22px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('#' + idxNum + '/' + (total || TOTAL_PHOTOS), c.width - 86, 56);
     ctx.restore();
 
     ctx.fillStyle = '#9c836c';
-    ctx.font = '600 18px monospace';
+    ctx.font = '600 20px monospace';
     ctx.textAlign = 'left';
     ctx.fillText(date, 38, 74);
 
     // 横向信纸暗线
     ctx.strokeStyle = 'rgba(154, 128, 100, 0.22)';
     ctx.lineWidth = 2;
-    const lineStartY = 122;
-    const lineGap = 42;
-    for (let r = 0; r < 8; r++) {
+    const lineStartY = 126;
+    const lineGap = 46;
+    for (let r = 0; r < 11; r++) {
       const ly = lineStartY + r * lineGap;
       ctx.beginPath();
       ctx.moveTo(36, ly);
@@ -228,17 +259,17 @@ window.PhotoWallSystem = (function () {
     // 背面手写正文
     const noteText = (photo && photo.note) || (photo && photo.memory ? '这一格还在等一张我们的照片。' : '这张照片背后还没有写字，点击「写背面字」写下当时的心情吧～');
     ctx.fillStyle = '#3b2c22';
-    ctx.font = '500 24px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
+    ctx.font = '500 28px "PingFang SC", "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    const lines = wrapLines(ctx, noteText, c.width - 78, 7);
+    const lines = wrapLines(ctx, noteText, c.width - 78, 8);
     for (let i = 0; i < lines.length; i++) {
       ctx.fillText(lines[i], 40, lineStartY + i * lineGap + 30);
     }
 
     // 底部温馨小印记
     ctx.fillStyle = 'rgba(140, 112, 86, 0.72)';
-    ctx.font = '500 17px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = '500 19px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('🐾 轻点翻回正面', c.width - 36, c.height - 32);
 
@@ -402,6 +433,7 @@ window.PhotoWallSystem = (function () {
     const clipGeo = new THREE.BoxGeometry(0.032, 0.044, 0.018);
     const PAD = window.PhotoAlbumData;
     const albumTotal = () => (PAD && PAD.getTotal ? PAD.getTotal() : PER_PAGE);
+    const shownTotal = () => (PAD && PAD.getShownTotal ? PAD.getShownTotal() : albumTotal());
     const pageCount = () => Math.max(1, Math.ceil(albumTotal() / PER_PAGE));
     let page = 0;
     const cards = [];
@@ -427,7 +459,7 @@ window.PhotoWallSystem = (function () {
         clip.position.set(cx, cy + CARD_H * 0.48, BOARD_D + 0.018);
         group.add(clip);
 
-        const frontTex = makeCanvasTexture(renderFrontCanvas(photo, null, albumTotal()));
+        const frontTex = makeCanvasTexture(renderFrontCanvas(photo, null, shownTotal()));
         const frontMat = new THREE.MeshStandardMaterial({
           map: frontTex,
           roughness: 0.62,
@@ -463,7 +495,10 @@ window.PhotoWallSystem = (function () {
           restTilt,
           flipTarget: 0,
           flipAngle: 0,
-          isFocused: false
+          isFocused: false,
+          img: null,
+          imgSrc: '',
+          frontMode: 'cover'
         };
         cards.push(cardRec);
 
@@ -519,12 +554,24 @@ window.PhotoWallSystem = (function () {
     function ensureBackTexture(cardRec) {
       if (!cardRec || cardRec.backRendered) return;
       const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(page * PER_PAGE + cardRec.index) : null;
-      const tex = makeCanvasTexture(renderBackCanvas(photo, albumTotal()));
+      const tex = makeCanvasTexture(renderBackCanvas(photo, shownTotal()));
       if (cardRec.backMat.map) cardRec.backMat.map.dispose();
       cardRec.backMat.map = tex;
       cardRec.backMat.color.setHex(0xffffff);
       cardRec.backMat.needsUpdate = true;
       cardRec.backRendered = true;
+    }
+
+    // 聚焦时用 contain 完整显示原图（不裁切），缩略图仍用 cover
+    function renderCardFront(cardRec, photo, photoIndex) {
+      if (!cardRec || !photo) return;
+      const focused = !!cardRec.isFocused;
+      const opts = focused ? { fit: 'contain', scale: 2 } : { fit: 'cover', scale: 1 };
+      const fTex = makeCanvasTexture(renderFrontCanvas(photo, cardRec.img || null, shownTotal(), opts));
+      if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
+      cardRec.frontMat.map = fTex;
+      cardRec.frontMat.needsUpdate = true;
+      cardRec.frontMode = focused ? 'focus' : 'cover';
     }
 
     // photoIndex 为相册全局序号（page * 10 + slot）；不在当前页则忽略
@@ -534,7 +581,7 @@ window.PhotoWallSystem = (function () {
       if (!cardRec) return;
       const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(photoIndex) : null;
       if (!photo) return;
-      const totalN = albumTotal();
+      const totalN = shownTotal();
       const token = (cardRec.loadToken = (cardRec.loadToken || 0) + 1);
 
       // 更新背面（若已渲染或正处于背面则立即刷新）
@@ -547,30 +594,32 @@ window.PhotoWallSystem = (function () {
         cardRec.backRendered = true;
       }
 
-      // 更新正面照片
+      // 更新正面照片：同一张已缓存时直接重绘，避免聚焦/翻页时闪烁
+      if (photo.src && cardRec.img && cardRec.imgSrc === photo.src) {
+        renderCardFront(cardRec, photo, photoIndex);
+        return;
+      }
       if (photo.src) {
         const img = new Image();
         if (/^https?:/i.test(photo.src)) img.crossOrigin = 'anonymous';
         img.onload = function () {
           if (token !== cardRec.loadToken) return;
-          const fTex = makeCanvasTexture(renderFrontCanvas(photo, img, totalN));
-          if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
-          cardRec.frontMat.map = fTex;
-          cardRec.frontMat.needsUpdate = true;
+          cardRec.img = img;
+          cardRec.imgSrc = photo.src;
+          renderCardFront(cardRec, photo, photoIndex);
         };
         img.onerror = function () {
           if (token !== cardRec.loadToken) return;
-          const fTex = makeCanvasTexture(renderFrontCanvas(photo, null, totalN));
-          if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
-          cardRec.frontMat.map = fTex;
-          cardRec.frontMat.needsUpdate = true;
+          cardRec.img = null;
+          cardRec.imgSrc = '';
+          renderCardFront(cardRec, photo, photoIndex);
         };
         img.src = photo.src;
+        renderCardFront(cardRec, photo, photoIndex);
       } else {
-        const fTex = makeCanvasTexture(renderFrontCanvas(photo, null, totalN));
-        if (cardRec.frontMat.map) cardRec.frontMat.map.dispose();
-        cardRec.frontMat.map = fTex;
-        cardRec.frontMat.needsUpdate = true;
+        cardRec.img = null;
+        cardRec.imgSrc = '';
+        renderCardFront(cardRec, photo, photoIndex);
       }
     }
 
@@ -593,6 +642,9 @@ window.PhotoWallSystem = (function () {
         cards[i].flipAngle = 0;
         cards[i].isFocused = false;
         cards[i].backRendered = false;
+        cards[i].img = null;
+        cards[i].imgSrc = '';
+        cards[i].frontMode = 'cover';
       }
       refreshAll();
       return page;
@@ -620,14 +672,25 @@ window.PhotoWallSystem = (function () {
 
     function setFocusedCard(photoIndex) {
       for (let i = 0; i < cards.length; i++) {
-        cards[i].isFocused = (i === photoIndex);
+        const next = (i === photoIndex);
+        if (cards[i].isFocused === next) continue;
+        cards[i].isFocused = next;
+        const pIdx = page * PER_PAGE + i;
+        const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(pIdx) : null;
+        renderCardFront(cards[i], photo, pIdx);
       }
     }
 
     function resetAllFlips() {
       for (let i = 0; i < cards.length; i++) {
+        const wasFocused = cards[i].isFocused;
         cards[i].flipTarget = 0;
         cards[i].isFocused = false;
+        if (wasFocused) {
+          const pIdx = page * PER_PAGE + i;
+          const photo = window.PhotoAlbumData ? window.PhotoAlbumData.getPhoto(pIdx) : null;
+          renderCardFront(cards[i], photo, pIdx);
+        }
       }
     }
 
@@ -660,13 +723,13 @@ window.PhotoWallSystem = (function () {
       const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion())).normalize();
       const ws = new THREE.Vector3();
       group.getWorldScale(ws);
-      const worldW = CARD_W * 1.38 * ws.x;
-      const worldH = CARD_H * 1.48 * ws.y;
+      const worldW = CARD_W * 1.62 * ws.x;
+      const worldH = CARD_H * 1.72 * ws.y;
       const vFovRad = THREE.MathUtils.degToRad(cameraFovDeg || 38);
       const hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * (aspect || 0.5));
       const distV = (worldH * 0.5) / Math.tan(vFovRad * 0.5);
       const distH = (worldW * 0.5) / Math.tan(hFovRad * 0.5);
-      const dist = Math.max(distV, distH) * 1.24;
+      const dist = Math.max(distV, distH) * 1.16;
       return {
         camPos: center.clone().addScaledVector(normal, dist),
         targetPos: center
@@ -687,7 +750,7 @@ window.PhotoWallSystem = (function () {
         const targetZ = c.restZ + Math.max(midArc, focusLift);
         c.pivot.position.z += (targetZ - c.pivot.position.z) * lerpK;
 
-        const targetScale = c.isFocused ? 1.28 : (c.flipTarget > 0.5 ? 1.10 : 1.0);
+        const targetScale = c.isFocused ? 1.38 : (c.flipTarget > 0.5 ? 1.10 : 1.0);
         const curS = c.pivot.scale.x + (targetScale - c.pivot.scale.x) * lerpK;
         c.pivot.scale.setScalar(curS);
 

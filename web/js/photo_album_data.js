@@ -315,6 +315,12 @@ window.PhotoAlbumData = (function () {
     return Math.max(1, Math.ceil(getTotal() / PER_PAGE));
   }
 
+  // 真实照片张数（不含为凑满每页 10 格而补的空白位）
+  function getShownTotal() {
+    if (!isMemoryMode()) return TOTAL_PHOTOS;
+    return Math.max(1, getMemoryList().length);
+  }
+
   function getMemoryPhoto(index) {
     const list = getMemoryList();
     const m = list[index];
@@ -332,9 +338,9 @@ window.PhotoAlbumData = (function () {
     return {
       index,
       src: '',
-      title: '回忆待放入',
+      title: '这一页的留白',
       date: '',
-      note: '这一格还在等一张我们的照片。',
+      note: '这一页留了一点空白，把回忆慢慢放进来。',
       memory: true,
       placeholder: true,
       palette: ['#f7e3d3', '#efc3a8', '#7c4d3a']
@@ -430,6 +436,7 @@ window.PhotoAlbumData = (function () {
     FAREWELL_KEY,
     DEFAULT_PHOTOS,
     getTotal,
+    getShownTotal,
     getPageCount,
     isMemoryMode,
     getFarewellState,

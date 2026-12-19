@@ -1,144 +1,1167 @@
 /**
- * v10.9.0 写死的「与小陈的回忆」相册数据（只读）
+ * v10.11.0 「与小陈的回忆」相册数据（只读）
  * ------------------------------------------------------------------
- * - 每个房间一个数组，每一项是一张照片：
- *     { src: 'memories/bruno/001.jpg', title: '标题', date: '2025.05.20', note: '背面留言' }
- * - src 写相对路径（放在 memories/<房间id>/ 下），node build_standalone.js 打包时
- *   会自动把这些图片转成 base64 内嵌进 index_standalone.html，手机单文件直接能看。
- * - 每个相册面板一页放 10 张大照片，超过 10 张自动分页（上一页 / 下一页）。
- * - 房间 id：bruno / at / gpt6 / apt_living / apt_kitchen / sooah / ivan / anuj
- *   以后新增房间，只要在 rooms 里加一个同名 id 的数组即可。
- * - 数组为空时，相册显示「回忆待放入」占位卡片。
- * - 详细放照片流程见 memories/README_放照片说明.md
- *
- * v10.9.2：放入「我们」的 91 张照片（D:\Download\我们_1），按拍摄时间排序，
- *   依次平均分到有相册墙的 10 个小屋（公寓厨房没有相册墙，保持为空）。
- *   v10.9.2：樱花庭院不放相册，原 sakura 的 9 张改挂到红色圣诞小屋（christmas），
- *   照片文件仍在 memories/sakura/，christmas 共 18 张、每页 10 张、分 2 页。
- *   行尾注释是原始文件名，方便对照。标题和背面留言暂留空。
+ * - 188 张照片平均分到 10 个有相册墙的房间，每本相册不超过 20 张（2 页）
+ * - 樱花庭院补上相册墙；公寓厨房仍为空
+ * - 每张照片背面都有留言
  */
 window.MEMORIES_DATA = {
-  version: 1,
-  perPage: 10,
-
-  // 相册底部留言条（只读），按房间写；没写的房间用 defaultWallNote
-  defaultWallNote: { text: '这里的每一张，都是我们一起走过的日子。', author: '小陈' },
-  wallNotes: {
-    // bruno: { text: '……', author: '小陈' },
+  "version": 2,
+  "perPage": 10,
+  "defaultWallNote": {
+    "text": "这里的每一张，都是我们一起走过的日子。",
+    "author": "小陈"
   },
-
-  rooms: {
-    bruno: [
-      { src: 'memories/bruno/001.jpg', title: '', date: '2026.01.02', note: '' },  // IMG_20260102_132731.jpg
-      { src: 'memories/bruno/002.jpg', title: '', date: '2026.01.02', note: '' },  // IMG_20260102_155412.jpg
-      { src: 'memories/bruno/003.png', title: '', date: '2026.01.02', note: '' },  // IMG_20260102_210630.png
-      { src: 'memories/bruno/004.jpg', title: '', date: '2026.01.25', note: '' },  // Image_1769299940820.jpg
-      { src: 'memories/bruno/005.jpg', title: '', date: '2026.01.25', note: '' },  // Image_1769299952669.jpg
-      { src: 'memories/bruno/006.jpg', title: '', date: '2026.01.31', note: '' },  // Screenshot_20260131_230610.jpg
-      { src: 'memories/bruno/007.jpg', title: '', date: '2026.02.01', note: '' },  // IMG_20260201_193322.jpg
-      { src: 'memories/bruno/008.jpg', title: '', date: '2026.02.02', note: '' },  // mmexport1770040900281.jpg
-      { src: 'memories/bruno/009.jpg', title: '', date: '2026.02.02', note: '' },  // IMG_20260202_220346.jpg
-      { src: 'memories/bruno/010.jpg', title: '', date: '2026.02.02', note: '' },  // IMG_20260202_220457.jpg
+  "wallNotes": {},
+  "rooms": {
+    "xmas_duplex": [
+      {
+        "src": "memories/xmas_duplex/001.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "你回头的那一下，我记了好多年。"
+      },
+      {
+        "src": "memories/xmas_duplex/002.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "日子很普通，因为你在才特别。"
+      },
+      {
+        "src": "memories/xmas_duplex/003.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "我们还有很多个这样的瞬间。"
+      },
+      {
+        "src": "memories/xmas_duplex/004.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "你低头的样子，我偷偷记了很久。"
+      },
+      {
+        "src": "memories/xmas_duplex/005.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "我拍了很多张，只有这张像我们。"
+      },
+      {
+        "src": "memories/xmas_duplex/006.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "有些话，只敢写在照片背面。"
+      },
+      {
+        "src": "memories/xmas_duplex/007.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这张照片，我看了很多遍。"
+      },
+      {
+        "src": "memories/xmas_duplex/008.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "记不清聊了什么，只记得一直在笑。"
+      },
+      {
+        "src": "memories/xmas_duplex/009.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这一张，是我最喜欢的普通日常。"
+      },
+      {
+        "src": "memories/xmas_duplex/010.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "如果重来一次，我还是会走过去。"
+      },
+      {
+        "src": "memories/xmas_duplex/011.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "后来才知道，平常最难得。"
+      },
+      {
+        "src": "memories/xmas_duplex/012.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "那天的光很好，你也在。"
+      },
+      {
+        "src": "memories/xmas_duplex/013.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "你笑起来的时候，房间都亮了。"
+      },
+      {
+        "src": "memories/xmas_duplex/014.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "我们什么都没做，却什么都很好。"
+      },
+      {
+        "src": "memories/xmas_duplex/015.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "那天的风很轻，心里很满。"
+      },
+      {
+        "src": "memories/xmas_duplex/016.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这一刻，我想一直记得。"
+      },
+      {
+        "src": "memories/xmas_duplex/017.jpg",
+        "title": "",
+        "date": "2026.12.16",
+        "note": "那天没有特别的事，只是很想你。"
+      },
+      {
+        "src": "memories/xmas_duplex/018.jpg",
+        "title": "",
+        "date": "",
+        "note": "时间停一下就好了。"
+      },
+      {
+        "src": "memories/xmas_duplex/019.jpg",
+        "title": "",
+        "date": "",
+        "note": "这一页，写给当时的我们。"
+      },
+      {
+        "src": "memories/xmas_duplex/020.jpg",
+        "title": "",
+        "date": "",
+        "note": "当时没觉得，后来才发现很好。"
+      }
     ],
-    at: [
-      { src: 'memories/at/001.jpg', title: '', date: '2026.02.02', note: '' },  // IMG_20260202_220554.jpg
-      { src: 'memories/at/002.jpg', title: '', date: '2026.02.13', note: '' },  // Screenshot_20260213_233259.jpg
-      { src: 'memories/at/003.jpg', title: '', date: '2026.03.28', note: '' },  // IMG_20260328_090157.jpg
-      { src: 'memories/at/004.jpg', title: '', date: '2026.03.29', note: '' },  // IMG_20260329_074728.jpg
-      { src: 'memories/at/005.png', title: '', date: '2026.03.29', note: '' },  // IMG_20260329_074728.png
-      { src: 'memories/at/006.jpg', title: '', date: '2026.04.03', note: '' },  // mmexport1775224503779.jpg
-      { src: 'memories/at/007.jpg', title: '', date: '2026.05.04', note: '' },  // mmexport1777900593496.jpg
-      { src: 'memories/at/008.png', title: '', date: '2026.05.20', note: '' },  // mmexport1779249358060.png
-      { src: 'memories/at/009.jpg', title: '', date: '2026.06.28', note: '' },  // wx_camera_1782617367442.jpg
+    "christmas": [
+      {
+        "src": "memories/christmas/001.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "如果重来一次，我还是会走过去。"
+      },
+      {
+        "src": "memories/christmas/002.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "后来才知道，平常最难得。"
+      },
+      {
+        "src": "memories/christmas/003.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "那天的光很好，你也在。"
+      },
+      {
+        "src": "memories/christmas/004.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "你笑起来的时候，房间都亮了。"
+      },
+      {
+        "src": "memories/christmas/005.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "我们什么都没做，却什么都很好。"
+      },
+      {
+        "src": "memories/christmas/006.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "那天的风很轻，心里很满。"
+      },
+      {
+        "src": "memories/christmas/007.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这一刻，我想一直记得。"
+      },
+      {
+        "src": "memories/christmas/008.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "那天没有特别的事，只是很想你。"
+      },
+      {
+        "src": "memories/christmas/009.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "时间停一下就好了。"
+      },
+      {
+        "src": "memories/christmas/010.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这一页，写给当时的我们。"
+      },
+      {
+        "src": "memories/christmas/011.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "当时没觉得，后来才发现很好。"
+      },
+      {
+        "src": "memories/christmas/012.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这张有点糊，但当时的开心很清楚。"
+      },
+      {
+        "src": "memories/christmas/013.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "后来每次想起这里，都会想起你。"
+      },
+      {
+        "src": "memories/christmas/014.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "谢谢你陪我走过这一段。"
+      },
+      {
+        "src": "memories/christmas/015.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "你在旁边，做什么都好。"
+      },
+      {
+        "src": "memories/christmas/016.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "和你在一起，普通的一天也会发光。"
+      },
+      {
+        "src": "memories/christmas/017.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "我们走了很远，谁也没说累。"
+      },
+      {
+        "src": "memories/christmas/018.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "拍照的人，当时一定很幸福。"
+      },
+      {
+        "src": "memories/christmas/019.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "我留住了这一秒，也留住了你。"
+      }
     ],
-    gpt6: [
-      { src: 'memories/gpt6/001.jpg', title: '', date: '2026.06.28', note: '' },  // IMG_20260628_132659.jpg
-      { src: 'memories/gpt6/002.jpg', title: '', date: '2026.06.28', note: '' },  // IMG_20260628_132920.jpg
-      { src: 'memories/gpt6/003.jpg', title: '', date: '2026.06.28', note: '' },  // IMG_20260628_133123.jpg
-      { src: 'memories/gpt6/004.jpg', title: '', date: '2026.06.28', note: '' },  // IMG_20260628_133231.jpg
-      { src: 'memories/gpt6/005.jpg', title: '', date: '2026.06.28', note: '' },  // IMG_20260628_135623.jpg
-      { src: 'memories/gpt6/006.jpg', title: '', date: '2026.06.28', note: '' },  // IMG_20260628_135800.jpg
-      { src: 'memories/gpt6/007.jpg', title: '', date: '2026.07.10', note: '' },  // Screenshot_20260710_085122.jpg
-      { src: 'memories/gpt6/008.jpg', title: '', date: '2026.07.10', note: '' },  // Screenshot_20260710_085127.jpg
-      { src: 'memories/gpt6/009.jpg', title: '', date: '2026.08.16', note: '' },  // Screenshot_20260816_105319_com.tencent.tmgp.sgame.jpg
+    "bruno": [
+      {
+        "src": "memories/bruno/001.jpg",
+        "title": "",
+        "date": "2026.01.02",
+        "note": "你笑起来的时候，房间都亮了。"
+      },
+      {
+        "src": "memories/bruno/002.jpg",
+        "title": "",
+        "date": "2026.01.02",
+        "note": "我们什么都没做，却什么都很好。"
+      },
+      {
+        "src": "memories/bruno/003.jpg",
+        "title": "",
+        "date": "2026.01.02",
+        "note": "那天的风很轻，心里很满。"
+      },
+      {
+        "src": "memories/bruno/004.jpg",
+        "title": "",
+        "date": "2026.01.02",
+        "note": "这一刻，我想一直记得。"
+      },
+      {
+        "src": "memories/bruno/005.jpg",
+        "title": "",
+        "date": "2026.01.02",
+        "note": "那天没有特别的事，只是很想你。"
+      },
+      {
+        "src": "memories/bruno/006.jpg",
+        "title": "",
+        "date": "2026.01.02",
+        "note": "时间停一下就好了。"
+      },
+      {
+        "src": "memories/bruno/007.jpg",
+        "title": "",
+        "date": "2026.01.02",
+        "note": "这一页，写给当时的我们。"
+      },
+      {
+        "src": "memories/bruno/008.jpg",
+        "title": "",
+        "date": "2026.01.03",
+        "note": "当时没觉得，后来才发现很好。"
+      },
+      {
+        "src": "memories/bruno/009.jpg",
+        "title": "",
+        "date": "2026.01.24",
+        "note": "这张有点糊，但当时的开心很清楚。"
+      },
+      {
+        "src": "memories/bruno/010.jpg",
+        "title": "",
+        "date": "2026.01.24",
+        "note": "后来每次想起这里，都会想起你。"
+      },
+      {
+        "src": "memories/bruno/011.jpg",
+        "title": "",
+        "date": "2026.01.25",
+        "note": "谢谢你陪我走过这一段。"
+      },
+      {
+        "src": "memories/bruno/012.jpg",
+        "title": "",
+        "date": "2026.01.25",
+        "note": "你在旁边，做什么都好。"
+      },
+      {
+        "src": "memories/bruno/013.jpg",
+        "title": "",
+        "date": "2026.01.25",
+        "note": "和你在一起，普通的一天也会发光。"
+      },
+      {
+        "src": "memories/bruno/014.jpg",
+        "title": "",
+        "date": "2026.01.25",
+        "note": "我们走了很远，谁也没说累。"
+      },
+      {
+        "src": "memories/bruno/015.jpg",
+        "title": "",
+        "date": "2026.01.31",
+        "note": "拍照的人，当时一定很幸福。"
+      },
+      {
+        "src": "memories/bruno/016.jpg",
+        "title": "",
+        "date": "2026.01.31",
+        "note": "我留住了这一秒，也留住了你。"
+      },
+      {
+        "src": "memories/bruno/017.jpg",
+        "title": "",
+        "date": "2026.02.01",
+        "note": "你在这里，这里就是家。"
+      },
+      {
+        "src": "memories/bruno/018.jpg",
+        "title": "",
+        "date": "2026.02.01",
+        "note": "照片会褪色，我不会忘记。"
+      },
+      {
+        "src": "memories/bruno/019.jpg",
+        "title": "",
+        "date": "2026.02.01",
+        "note": "你回头的那一下，我记了好多年。"
+      }
     ],
-    apt_living: [
-      { src: 'memories/apt_living/001.jpg', title: '', date: '2026.08.30', note: '' },  // IMG_20260830_075914_q30.jpg
-      { src: 'memories/apt_living/002.jpg', title: '', date: '2026.08.31', note: '' },  // IMG_20260831_072859.jpg
-      { src: 'memories/apt_living/003.jpg', title: '', date: '2026.09.06', note: '' },  // IMG_20260906_004903.jpg
-      { src: 'memories/apt_living/004.jpg', title: '', date: '2026.09.11', note: '' },  // IMG_20260911_203025.jpg
-      { src: 'memories/apt_living/005.jpg', title: '', date: '2026.09.18', note: '' },  // IMG_20260918_212537.jpg
-      { src: 'memories/apt_living/006.jpg', title: '', date: '2026.09.18', note: '' },  // IMG_20260918_212629.jpg
-      { src: 'memories/apt_living/007.jpg', title: '', date: '2026.09.21', note: '' },  // IMG_20260921_214442_q35.jpg
-      { src: 'memories/apt_living/008.jpg', title: '', date: '2026.09.25', note: '' },  // IMG_20260925_142939.jpg
-      { src: 'memories/apt_living/009.jpg', title: '', date: '2026.09.25', note: '' },  // IMG_20260925_144347.jpg
+    "at": [
+      {
+        "src": "memories/at/001.jpg",
+        "title": "",
+        "date": "2026.02.02",
+        "note": "你低头的样子，我偷偷记了很久。"
+      },
+      {
+        "src": "memories/at/002.jpg",
+        "title": "",
+        "date": "2026.02.02",
+        "note": "我拍了很多张，只有这张像我们。"
+      },
+      {
+        "src": "memories/at/003.jpg",
+        "title": "",
+        "date": "2026.02.02",
+        "note": "有些话，只敢写在照片背面。"
+      },
+      {
+        "src": "memories/at/004.jpg",
+        "title": "",
+        "date": "2026.02.02",
+        "note": "这张照片，我看了很多遍。"
+      },
+      {
+        "src": "memories/at/005.jpg",
+        "title": "",
+        "date": "2026.02.02",
+        "note": "记不清聊了什么，只记得一直在笑。"
+      },
+      {
+        "src": "memories/at/006.jpg",
+        "title": "",
+        "date": "2026.02.02",
+        "note": "这一张，是我最喜欢的普通日常。"
+      },
+      {
+        "src": "memories/at/007.jpg",
+        "title": "",
+        "date": "2026.02.03",
+        "note": "如果重来一次，我还是会走过去。"
+      },
+      {
+        "src": "memories/at/008.jpg",
+        "title": "",
+        "date": "2026.02.03",
+        "note": "后来才知道，平常最难得。"
+      },
+      {
+        "src": "memories/at/009.jpg",
+        "title": "",
+        "date": "2026.02.07",
+        "note": "那天的光很好，你也在。"
+      },
+      {
+        "src": "memories/at/010.jpg",
+        "title": "",
+        "date": "2026.02.07",
+        "note": "你笑起来的时候，房间都亮了。"
+      },
+      {
+        "src": "memories/at/011.jpg",
+        "title": "",
+        "date": "2026.02.07",
+        "note": "我们什么都没做，却什么都很好。"
+      },
+      {
+        "src": "memories/at/012.jpg",
+        "title": "",
+        "date": "2026.02.07",
+        "note": "那天的风很轻，心里很满。"
+      },
+      {
+        "src": "memories/at/013.jpg",
+        "title": "",
+        "date": "2026.02.11",
+        "note": "这一刻，我想一直记得。"
+      },
+      {
+        "src": "memories/at/014.jpg",
+        "title": "",
+        "date": "2026.02.13",
+        "note": "那天没有特别的事，只是很想你。"
+      },
+      {
+        "src": "memories/at/015.jpg",
+        "title": "",
+        "date": "2026.02.17",
+        "note": "时间停一下就好了。"
+      },
+      {
+        "src": "memories/at/016.jpg",
+        "title": "",
+        "date": "2026.02.17",
+        "note": "这一页，写给当时的我们。"
+      },
+      {
+        "src": "memories/at/017.jpg",
+        "title": "",
+        "date": "2026.02.28",
+        "note": "当时没觉得，后来才发现很好。"
+      },
+      {
+        "src": "memories/at/018.jpg",
+        "title": "",
+        "date": "2026.03.01",
+        "note": "这张有点糊，但当时的开心很清楚。"
+      },
+      {
+        "src": "memories/at/019.jpg",
+        "title": "",
+        "date": "2026.03.05",
+        "note": "后来每次想起这里，都会想起你。"
+      }
     ],
-    apt_kitchen: [],
-    sooah: [
-      { src: 'memories/sooah/001.jpg', title: '', date: '2026.09.25', note: '' },  // IMG_20260925_204712.jpg
-      { src: 'memories/sooah/002.jpg', title: '', date: '2026.09.27', note: '' },  // mmexport1790439088685.jpg
-      { src: 'memories/sooah/003.jpg', title: '', date: '2026.09.27', note: '' },  // mmexport1790440246078.jpg
-      { src: 'memories/sooah/004.jpg', title: '', date: '2026.09.27', note: '' },  // mmexport1790440337981.jpg
-      { src: 'memories/sooah/005.jpg', title: '', date: '2026.09.27', note: '' },  // mmexport1790440340946.jpg
-      { src: 'memories/sooah/006.jpg', title: '', date: '2026.09.27', note: '' },  // mmexport1790440344374.jpg
-      { src: 'memories/sooah/007.jpg', title: '', date: '2026.09.27', note: '' },  // mmexport1790440347234.jpg
-      { src: 'memories/sooah/008.jpg', title: '', date: '2026.10.06', note: '' },  // mmexport1791273862398.jpg
-      { src: 'memories/sooah/009.jpg', title: '', date: '2026.10.06', note: '' },  // mmexport1791274250312.jpg
+    "sakura": [
+      {
+        "src": "memories/bruno/020.jpg",
+        "title": "",
+        "date": "2026.02.01",
+        "note": "日子很普通，因为你在才特别。"
+      },
+      {
+        "src": "memories/bruno/021.jpg",
+        "title": "",
+        "date": "2026.02.02",
+        "note": "我们还有很多个这样的瞬间。"
+      },
+      {
+        "src": "memories/at/020.jpg",
+        "title": "",
+        "date": "2026.03.18",
+        "note": "谢谢你陪我走过这一段。"
+      },
+      {
+        "src": "memories/at/021.jpg",
+        "title": "",
+        "date": "2026.03.22",
+        "note": "你在旁边，做什么都好。"
+      },
+      {
+        "src": "memories/gpt6/020.jpg",
+        "title": "",
+        "date": "2026.06.10",
+        "note": "我们什么都没做，却什么都很好。"
+      },
+      {
+        "src": "memories/gpt6/021.jpg",
+        "title": "",
+        "date": "2026.06.13",
+        "note": "那天的风很轻，心里很满。"
+      },
+      {
+        "src": "memories/apt_living/020.jpg",
+        "title": "",
+        "date": "2026.07.12",
+        "note": "我拍了很多张，只有这张像我们。"
+      },
+      {
+        "src": "memories/apt_living/021.jpg",
+        "title": "",
+        "date": "2026.07.13",
+        "note": "有些话，只敢写在照片背面。"
+      },
+      {
+        "src": "memories/sooah/020.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "我们走了很远，谁也没说累。"
+      },
+      {
+        "src": "memories/sooah/021.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "拍照的人，当时一定很幸福。"
+      },
+      {
+        "src": "memories/ivan/020.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "那天没有特别的事，只是很想你。"
+      },
+      {
+        "src": "memories/ivan/021.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "时间停一下就好了。"
+      },
+      {
+        "src": "memories/anuj/020.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "记不清聊了什么，只记得一直在笑。"
+      },
+      {
+        "src": "memories/anuj/021.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这一张，是我最喜欢的普通日常。"
+      },
+      {
+        "src": "memories/christmas/020.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "你在这里，这里就是家。"
+      },
+      {
+        "src": "memories/christmas/021.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "照片会褪色，我不会忘记。"
+      }
     ],
-    ivan: [
-      { src: 'memories/ivan/001.png', title: '', date: '2026.12.14', note: '' },  // Screenshot_2026_1214_224238.png
-      { src: 'memories/ivan/002.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_211757.jpg
-      { src: 'memories/ivan/003.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797340954910.jpg
-      { src: 'memories/ivan/004.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341056786.jpg
-      { src: 'memories/ivan/005.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_212551.jpg
-      { src: 'memories/ivan/006.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_212636.jpg
-      { src: 'memories/ivan/007.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341299158.jpg
-      { src: 'memories/ivan/008.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341301415.jpg
-      { src: 'memories/ivan/009.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341340772.jpg
+    "sooah": [
+      {
+        "src": "memories/sooah/001.jpg",
+        "title": "",
+        "date": "2026.07.14",
+        "note": "这张照片，我看了很多遍。"
+      },
+      {
+        "src": "memories/sooah/002.jpg",
+        "title": "",
+        "date": "2026.07.14",
+        "note": "记不清聊了什么，只记得一直在笑。"
+      },
+      {
+        "src": "memories/sooah/003.jpg",
+        "title": "",
+        "date": "2026.07.28",
+        "note": "这一张，是我最喜欢的普通日常。"
+      },
+      {
+        "src": "memories/sooah/004.jpg",
+        "title": "",
+        "date": "2026.08.16",
+        "note": "如果重来一次，我还是会走过去。"
+      },
+      {
+        "src": "memories/sooah/005.jpg",
+        "title": "",
+        "date": "2026.08.29",
+        "note": "后来才知道，平常最难得。"
+      },
+      {
+        "src": "memories/sooah/006.jpg",
+        "title": "",
+        "date": "2026.08.30",
+        "note": "那天的光很好，你也在。"
+      },
+      {
+        "src": "memories/sooah/007.jpg",
+        "title": "",
+        "date": "2026.08.31",
+        "note": "你笑起来的时候，房间都亮了。"
+      },
+      {
+        "src": "memories/sooah/008.jpg",
+        "title": "",
+        "date": "2026.09.01",
+        "note": "我们什么都没做，却什么都很好。"
+      },
+      {
+        "src": "memories/sooah/009.jpg",
+        "title": "",
+        "date": "2026.09.06",
+        "note": "那天的风很轻，心里很满。"
+      },
+      {
+        "src": "memories/sooah/010.jpg",
+        "title": "",
+        "date": "2026.09.06",
+        "note": "这一刻，我想一直记得。"
+      },
+      {
+        "src": "memories/sooah/011.jpg",
+        "title": "",
+        "date": "2026.09.06",
+        "note": "那天没有特别的事，只是很想你。"
+      },
+      {
+        "src": "memories/sooah/012.jpg",
+        "title": "",
+        "date": "2026.09.10",
+        "note": "时间停一下就好了。"
+      },
+      {
+        "src": "memories/sooah/013.jpg",
+        "title": "",
+        "date": "2026.09.11",
+        "note": "这一页，写给当时的我们。"
+      },
+      {
+        "src": "memories/sooah/014.jpg",
+        "title": "",
+        "date": "2026.09.18",
+        "note": "当时没觉得，后来才发现很好。"
+      },
+      {
+        "src": "memories/sooah/015.jpg",
+        "title": "",
+        "date": "2026.09.18",
+        "note": "这张有点糊，但当时的开心很清楚。"
+      },
+      {
+        "src": "memories/sooah/016.jpg",
+        "title": "",
+        "date": "2026.09.18",
+        "note": "后来每次想起这里，都会想起你。"
+      },
+      {
+        "src": "memories/sooah/017.jpg",
+        "title": "",
+        "date": "2026.09.21",
+        "note": "谢谢你陪我走过这一段。"
+      },
+      {
+        "src": "memories/sooah/018.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "你在旁边，做什么都好。"
+      },
+      {
+        "src": "memories/sooah/019.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "和你在一起，普通的一天也会发光。"
+      }
     ],
-    anuj: [
-      { src: 'memories/anuj/001.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_212940.jpg
-      { src: 'memories/anuj/002.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341422163.jpg
-      { src: 'memories/anuj/003.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341426416.jpg
-      { src: 'memories/anuj/004.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341449137.jpg
-      { src: 'memories/anuj/005.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341550193.jpg
-      { src: 'memories/anuj/006.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341554622.jpg
-      { src: 'memories/anuj/007.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341561544.jpg
-      { src: 'memories/anuj/008.png', title: '', date: '2026.12.15', note: '' },  // Screenshot_2026_1215_213446.png
-      { src: 'memories/anuj/009.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341783988.jpg
+    "ivan": [
+      {
+        "src": "memories/ivan/001.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "我留住了这一秒，也留住了你。"
+      },
+      {
+        "src": "memories/ivan/002.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "你在这里，这里就是家。"
+      },
+      {
+        "src": "memories/ivan/003.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "照片会褪色，我不会忘记。"
+      },
+      {
+        "src": "memories/ivan/004.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "你回头的那一下，我记了好多年。"
+      },
+      {
+        "src": "memories/ivan/005.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "日子很普通，因为你在才特别。"
+      },
+      {
+        "src": "memories/ivan/006.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "我们还有很多个这样的瞬间。"
+      },
+      {
+        "src": "memories/ivan/007.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "你低头的样子，我偷偷记了很久。"
+      },
+      {
+        "src": "memories/ivan/008.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "我拍了很多张，只有这张像我们。"
+      },
+      {
+        "src": "memories/ivan/009.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "有些话，只敢写在照片背面。"
+      },
+      {
+        "src": "memories/ivan/010.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "这张照片，我看了很多遍。"
+      },
+      {
+        "src": "memories/ivan/011.jpg",
+        "title": "",
+        "date": "2026.09.25",
+        "note": "记不清聊了什么，只记得一直在笑。"
+      },
+      {
+        "src": "memories/ivan/012.jpg",
+        "title": "",
+        "date": "2026.09.26",
+        "note": "这一张，是我最喜欢的普通日常。"
+      },
+      {
+        "src": "memories/ivan/013.jpg",
+        "title": "",
+        "date": "2026.09.26",
+        "note": "如果重来一次，我还是会走过去。"
+      },
+      {
+        "src": "memories/ivan/014.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "后来才知道，平常最难得。"
+      },
+      {
+        "src": "memories/ivan/015.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "那天的光很好，你也在。"
+      },
+      {
+        "src": "memories/ivan/016.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "你笑起来的时候，房间都亮了。"
+      },
+      {
+        "src": "memories/ivan/017.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "我们什么都没做，却什么都很好。"
+      },
+      {
+        "src": "memories/ivan/018.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "那天的风很轻，心里很满。"
+      },
+      {
+        "src": "memories/ivan/019.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "这一刻，我想一直记得。"
+      }
     ],
-    // v10.9.2：樱花庭院（中式庭院）不放相册，原来分到这里的 9 张照片并入红色圣诞小屋 christmas
-    sakura: [],
-    christmas: [
-      { src: 'memories/sakura/001.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341828155.jpg
-      { src: 'memories/sakura/002.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341947966.jpg
-      { src: 'memories/sakura/003.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341958042.jpg
-      { src: 'memories/sakura/004.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797341979963.jpg
-      { src: 'memories/sakura/005.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342001307.jpg
-      { src: 'memories/sakura/006.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342039783.jpg
-      { src: 'memories/sakura/007.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342057350.jpg
-      { src: 'memories/sakura/008.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342064505.jpg
-      { src: 'memories/sakura/009.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342121512.jpg
-      { src: 'memories/christmas/001.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342153374.jpg
-      { src: 'memories/christmas/002.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342158204.jpg
-      { src: 'memories/christmas/003.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342227491.jpg
-      { src: 'memories/christmas/004.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342230586.jpg
-      { src: 'memories/christmas/005.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342235853.jpg
-      { src: 'memories/christmas/006.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342238985.jpg
-      { src: 'memories/christmas/007.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342241936.jpg
-      { src: 'memories/christmas/008.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342268746.jpg
-      { src: 'memories/christmas/009.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342322294.jpg
+    "apt_living": [
+      {
+        "src": "memories/apt_living/001.jpg",
+        "title": "",
+        "date": "2026.06.17",
+        "note": "这一刻，我想一直记得。"
+      },
+      {
+        "src": "memories/apt_living/002.jpg",
+        "title": "",
+        "date": "2026.06.18",
+        "note": "那天没有特别的事，只是很想你。"
+      },
+      {
+        "src": "memories/apt_living/003.jpg",
+        "title": "",
+        "date": "2026.06.19",
+        "note": "时间停一下就好了。"
+      },
+      {
+        "src": "memories/apt_living/004.jpg",
+        "title": "",
+        "date": "2026.06.19",
+        "note": "这一页，写给当时的我们。"
+      },
+      {
+        "src": "memories/apt_living/005.jpg",
+        "title": "",
+        "date": "2026.06.20",
+        "note": "当时没觉得，后来才发现很好。"
+      },
+      {
+        "src": "memories/apt_living/006.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "这张有点糊，但当时的开心很清楚。"
+      },
+      {
+        "src": "memories/apt_living/007.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "后来每次想起这里，都会想起你。"
+      },
+      {
+        "src": "memories/apt_living/008.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "谢谢你陪我走过这一段。"
+      },
+      {
+        "src": "memories/apt_living/009.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "你在旁边，做什么都好。"
+      },
+      {
+        "src": "memories/apt_living/010.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "和你在一起，普通的一天也会发光。"
+      },
+      {
+        "src": "memories/apt_living/011.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "我们走了很远，谁也没说累。"
+      },
+      {
+        "src": "memories/apt_living/012.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "拍照的人，当时一定很幸福。"
+      },
+      {
+        "src": "memories/apt_living/013.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "我留住了这一秒，也留住了你。"
+      },
+      {
+        "src": "memories/apt_living/014.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "你在这里，这里就是家。"
+      },
+      {
+        "src": "memories/apt_living/015.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "照片会褪色，我不会忘记。"
+      },
+      {
+        "src": "memories/apt_living/016.jpg",
+        "title": "",
+        "date": "2026.06.28",
+        "note": "你回头的那一下，我记了好多年。"
+      },
+      {
+        "src": "memories/apt_living/017.jpg",
+        "title": "",
+        "date": "2026.07.07",
+        "note": "日子很普通，因为你在才特别。"
+      },
+      {
+        "src": "memories/apt_living/018.jpg",
+        "title": "",
+        "date": "2026.07.10",
+        "note": "我们还有很多个这样的瞬间。"
+      },
+      {
+        "src": "memories/apt_living/019.jpg",
+        "title": "",
+        "date": "2026.07.10",
+        "note": "你低头的样子，我偷偷记了很久。"
+      }
     ],
-    xmas_duplex: [
-      { src: 'memories/xmas_duplex/001.jpg', title: '', date: '2026.12.15', note: '' },  // mmexport1797342392757.jpg
-      { src: 'memories/xmas_duplex/002.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_214810.jpg
-      { src: 'memories/xmas_duplex/003.png', title: '', date: '2026.12.15', note: '' },  // Screenshot_2026_1215_214856.png
-      { src: 'memories/xmas_duplex/004.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_215000.jpg
-      { src: 'memories/xmas_duplex/005.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_215035.jpg
-      { src: 'memories/xmas_duplex/006.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_215131.jpg
-      { src: 'memories/xmas_duplex/007.jpg', title: '', date: '2026.12.15', note: '' },  // Screenshot_20261215_215204.jpg
-      { src: 'memories/xmas_duplex/008.jpg', title: '', date: '2026.12.16', note: '' },  // IMG_20261216_125353.jpg
-      { src: 'memories/xmas_duplex/009.jpg', title: '', date: '', note: '' },  // tmp_7b3bc445a7950d71041151bea51adcaf.jpg
+    "gpt6": [
+      {
+        "src": "memories/gpt6/001.jpg",
+        "title": "",
+        "date": "2026.03.28",
+        "note": "和你在一起，普通的一天也会发光。"
+      },
+      {
+        "src": "memories/gpt6/002.jpg",
+        "title": "",
+        "date": "2026.03.28",
+        "note": "我们走了很远，谁也没说累。"
+      },
+      {
+        "src": "memories/gpt6/003.jpg",
+        "title": "",
+        "date": "2026.03.28",
+        "note": "拍照的人，当时一定很幸福。"
+      },
+      {
+        "src": "memories/gpt6/004.jpg",
+        "title": "",
+        "date": "2026.03.28",
+        "note": "我留住了这一秒，也留住了你。"
+      },
+      {
+        "src": "memories/gpt6/005.jpg",
+        "title": "",
+        "date": "2026.03.29",
+        "note": "你在这里，这里就是家。"
+      },
+      {
+        "src": "memories/gpt6/006.jpg",
+        "title": "",
+        "date": "2026.03.29",
+        "note": "照片会褪色，我不会忘记。"
+      },
+      {
+        "src": "memories/gpt6/007.jpg",
+        "title": "",
+        "date": "2026.03.29",
+        "note": "你回头的那一下，我记了好多年。"
+      },
+      {
+        "src": "memories/gpt6/008.jpg",
+        "title": "",
+        "date": "2026.03.29",
+        "note": "日子很普通，因为你在才特别。"
+      },
+      {
+        "src": "memories/gpt6/009.jpg",
+        "title": "",
+        "date": "2026.03.31",
+        "note": "我们还有很多个这样的瞬间。"
+      },
+      {
+        "src": "memories/gpt6/010.jpg",
+        "title": "",
+        "date": "2026.03.31",
+        "note": "你低头的样子，我偷偷记了很久。"
+      },
+      {
+        "src": "memories/gpt6/011.jpg",
+        "title": "",
+        "date": "2026.04.03",
+        "note": "我拍了很多张，只有这张像我们。"
+      },
+      {
+        "src": "memories/gpt6/012.jpg",
+        "title": "",
+        "date": "2026.04.09",
+        "note": "有些话，只敢写在照片背面。"
+      },
+      {
+        "src": "memories/gpt6/013.jpg",
+        "title": "",
+        "date": "2026.05.01",
+        "note": "这张照片，我看了很多遍。"
+      },
+      {
+        "src": "memories/gpt6/014.jpg",
+        "title": "",
+        "date": "2026.05.01",
+        "note": "记不清聊了什么，只记得一直在笑。"
+      },
+      {
+        "src": "memories/gpt6/015.jpg",
+        "title": "",
+        "date": "2026.05.01",
+        "note": "这一张，是我最喜欢的普通日常。"
+      },
+      {
+        "src": "memories/gpt6/016.jpg",
+        "title": "",
+        "date": "2026.05.02",
+        "note": "如果重来一次，我还是会走过去。"
+      },
+      {
+        "src": "memories/gpt6/017.jpg",
+        "title": "",
+        "date": "2026.05.03",
+        "note": "后来才知道，平常最难得。"
+      },
+      {
+        "src": "memories/gpt6/018.jpg",
+        "title": "",
+        "date": "2026.05.04",
+        "note": "那天的光很好，你也在。"
+      },
+      {
+        "src": "memories/gpt6/019.jpg",
+        "title": "",
+        "date": "2026.05.20",
+        "note": "你笑起来的时候，房间都亮了。"
+      }
+    ],
+    "apt_kitchen": [],
+    "anuj": [
+      {
+        "src": "memories/anuj/001.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "这一页，写给当时的我们。"
+      },
+      {
+        "src": "memories/anuj/002.jpg",
+        "title": "",
+        "date": "2026.09.27",
+        "note": "当时没觉得，后来才发现很好。"
+      },
+      {
+        "src": "memories/anuj/003.jpg",
+        "title": "",
+        "date": "2026.10.02",
+        "note": "这张有点糊，但当时的开心很清楚。"
+      },
+      {
+        "src": "memories/anuj/004.jpg",
+        "title": "",
+        "date": "2026.10.02",
+        "note": "后来每次想起这里，都会想起你。"
+      },
+      {
+        "src": "memories/anuj/005.jpg",
+        "title": "",
+        "date": "2026.10.03",
+        "note": "谢谢你陪我走过这一段。"
+      },
+      {
+        "src": "memories/anuj/006.jpg",
+        "title": "",
+        "date": "2026.10.04",
+        "note": "你在旁边，做什么都好。"
+      },
+      {
+        "src": "memories/anuj/007.jpg",
+        "title": "",
+        "date": "2026.10.04",
+        "note": "和你在一起，普通的一天也会发光。"
+      },
+      {
+        "src": "memories/anuj/008.jpg",
+        "title": "",
+        "date": "2026.10.06",
+        "note": "我们走了很远，谁也没说累。"
+      },
+      {
+        "src": "memories/anuj/009.jpg",
+        "title": "",
+        "date": "2026.10.06",
+        "note": "拍照的人，当时一定很幸福。"
+      },
+      {
+        "src": "memories/anuj/010.jpg",
+        "title": "",
+        "date": "2026.10.06",
+        "note": "我留住了这一秒，也留住了你。"
+      },
+      {
+        "src": "memories/anuj/011.jpg",
+        "title": "",
+        "date": "2026.10.07",
+        "note": "你在这里，这里就是家。"
+      },
+      {
+        "src": "memories/anuj/012.jpg",
+        "title": "",
+        "date": "2026.10.22",
+        "note": "照片会褪色，我不会忘记。"
+      },
+      {
+        "src": "memories/anuj/013.jpg",
+        "title": "",
+        "date": "2026.10.22",
+        "note": "你回头的那一下，我记了好多年。"
+      },
+      {
+        "src": "memories/anuj/014.jpg",
+        "title": "",
+        "date": "2026.10.25",
+        "note": "日子很普通，因为你在才特别。"
+      },
+      {
+        "src": "memories/anuj/015.jpg",
+        "title": "",
+        "date": "2026.10.26",
+        "note": "我们还有很多个这样的瞬间。"
+      },
+      {
+        "src": "memories/anuj/016.jpg",
+        "title": "",
+        "date": "2026.12.14",
+        "note": "你低头的样子，我偷偷记了很久。"
+      },
+      {
+        "src": "memories/anuj/017.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "我拍了很多张，只有这张像我们。"
+      },
+      {
+        "src": "memories/anuj/018.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "有些话，只敢写在照片背面。"
+      },
+      {
+        "src": "memories/anuj/019.jpg",
+        "title": "",
+        "date": "2026.12.15",
+        "note": "这张照片，我看了很多遍。"
+      }
     ]
   }
 };
