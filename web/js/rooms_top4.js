@@ -838,12 +838,13 @@ window.Top4Rooms = (function () {
     const F_EXTRA = 1.3;
     const F = F_BASE * F_EXTRA; // 1.95
     // v9.6: 第1卧室(bruno)与第2卧室(at)长宽(X/Z)额外再扩 1.3x，墙高保持自然比例，实际可用地板面积扩至 1.69 倍
+    // v11.0: 高度(Y)改为与长宽同步放大，彻底修复 bruno / at 房间被压扁、家具扁平化的问题
     const ROOM_XZ_BOOST = (rObj.id === 'bruno' || rObj.id === 'at') ? 1.6 : (rObj.id === 'gpt6' ? 1.3 : 1.0);
     const F_XZ = F * ROOM_XZ_BOOST;
     const F_EXTRA_XZ = F_EXTRA * ROOM_XZ_BOOST;
     if (rObj.rootGroup) rObj.rootGroup.scale.set(
       rObj.rootGroup.scale.x * F_XZ,
-      rObj.rootGroup.scale.y * F,
+      rObj.rootGroup.scale.y * F_XZ,
       rObj.rootGroup.scale.z * F_XZ
     );
     if (rObj.floorPlane) rObj.floorPlane.scale.multiplyScalar(F_XZ);
@@ -865,8 +866,8 @@ window.Top4Rooms = (function () {
         if (typeof c.maxX === 'number') c.maxX = floorScaleCoord(c.maxX * F_BASE, F_EXTRA_XZ);
         if (typeof c.minZ === 'number') c.minZ = floorScaleCoord(c.minZ * F_BASE, F_EXTRA_XZ);
         if (typeof c.maxZ === 'number') c.maxZ = floorScaleCoord(c.maxZ * F_BASE, F_EXTRA_XZ);
-        if (typeof c.minY === 'number') c.minY = +(c.minY * F).toFixed(2);
-        if (typeof c.maxY === 'number') c.maxY = +(c.maxY * F).toFixed(2);
+        if (typeof c.minY === 'number') c.minY = +(c.minY * F_XZ).toFixed(2);
+        if (typeof c.maxY === 'number') c.maxY = +(c.maxY * F_XZ).toFixed(2);
         return c;
       });
       rObj.obstacles = rObj.staticObstacles.slice();
@@ -875,7 +876,7 @@ window.Top4Rooms = (function () {
       rObj.rugs = rObj.rugs.map((rg) => ({
         minX: rg.minX * F_XZ, maxX: rg.maxX * F_XZ,
         minZ: rg.minZ * F_XZ, maxZ: rg.maxZ * F_XZ,
-        topY: rg.topY * F
+        topY: rg.topY * F_XZ
       }));
     }
     if (rObj.spawns) {
@@ -901,7 +902,7 @@ window.Top4Rooms = (function () {
     const camScale = F * (1.0 + (ROOM_XZ_BOOST - 1.0) * 0.48);
     if (rObj.camPortrait) rObj.camPortrait.multiplyScalar(camScale);
     if (rObj.camLandscape) rObj.camLandscape.multiplyScalar(camScale);
-    if (rObj.target) rObj.target.set(rObj.target.x * F_XZ, rObj.target.y * F, rObj.target.z * F_XZ);
+    if (rObj.target) rObj.target.set(rObj.target.x * F_XZ, rObj.target.y * F_XZ, rObj.target.z * F_XZ);
     return rObj;
   }
 

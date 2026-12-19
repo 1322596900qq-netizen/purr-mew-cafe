@@ -160,17 +160,17 @@ window.RoomManager = (function () {
   }
 
   const ROOM_CATALOG = [
+    { id: 'xmas_duplex', label: '🎅 圣诞双层小屋', short: '双层小屋' },
+    { id: 'christmas',   label: '🎄 圣诞阁楼',   short: '圣诞阁楼' },
     { id: 'bruno',       label: '🔥 Bruno 暖光', short: 'Bruno 暖光' },
     { id: 'at',          label: '🛏️ AT 卧室',    short: 'AT 互动卧' },
-    { id: 'gpt6',        label: '🧸 软陶书房',   short: '软陶书房' },
-    { id: 'apt_living',  label: '🛋️ 公寓客厅',   short: '公寓客厅' },
-    { id: 'apt_kitchen', label: '🍳 公寓厨房',   short: '公寓厨房' },
+    { id: 'sakura',      label: '🌸 樱花庭院',   short: '樱花庭院' },
     { id: 'sooah',       label: '💜 Sooah 紫房', short: 'Sooah 紫房' },
     { id: 'ivan',        label: '🌌 08 紫夜卧',  short: '08紫夜卧' },
-    { id: 'anuj',        label: '🍑 13 暖橘屋',  short: '13暖橘屋' },
-    { id: 'sakura',      label: '🌸 樱花庭院',   short: '樱花庭院' },
-    { id: 'christmas',   label: '🎄 圣诞阁楼',   short: '圣诞阁楼' },
-    { id: 'xmas_duplex', label: '🎅 圣诞双层小屋', short: '双层小屋' }
+    { id: 'apt_living',  label: '🛋️ 公寓客厅',   short: '公寓客厅' },
+    { id: 'gpt6',        label: '🧸 软陶书房',   short: '软陶书房' },
+    { id: 'apt_kitchen', label: '🍳 公寓厨房',   short: '公寓厨房' },
+    { id: 'anuj',        label: '🍑 13 暖橘屋',  short: '13暖橘屋' }
   ];
 
   function createManager(scene, lights) {

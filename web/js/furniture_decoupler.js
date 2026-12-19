@@ -82,6 +82,13 @@ window.FurnitureDecoupler = (function () {
   const ENTRY_MAP = Object.create(null);
   ENTRIES.forEach((e) => { ENTRY_MAP[e.id] = e; });
 
+  // v11.0：取消房间解耦后，6 房原生解耦家具不再进入装修家具库与图鉴
+  function isRemovedNative(id) {
+    const e = ENTRY_MAP[id];
+    if (!e) return false;
+    return e.decoupleType === 'extracted_glb' || e.decoupleType === 'standalone_glb';
+  }
+
   function normalizeToGround(obj) {
     const box = new THREE.Box3().setFromObject(obj);
     if (!box.isEmpty()) {
@@ -264,7 +271,7 @@ window.FurnitureDecoupler = (function () {
 
   function getDecorMeta(id) {
     const e = ENTRY_MAP[id];
-    if (!e || e.group === 'cat') return null;
+    if (!e || e.group === 'cat' || isRemovedNative(id)) return null;
     if (e.collider.shape === 'box') {
       return { id: e.id, name: e.name, icon: e.icon, cat: e.decorTab || (e.category === 'pet_decor' ? 'cat' : 'furn'), colType: 'box', hx: e.collider.hx, hz: e.collider.hz };
     }
@@ -272,7 +279,7 @@ window.FurnitureDecoupler = (function () {
   }
 
   function getAllPlaceableDecorMeta() {
-    return ENTRIES.filter((e) => e.group !== 'cat').map((e) => getDecorMeta(e.id));
+    return ENTRIES.filter((e) => e.group !== 'cat' && !isRemovedNative(e.id)).map((e) => getDecorMeta(e.id));
   }
 
   function getDecoupledRoomLayout(roomId) {
@@ -311,7 +318,11 @@ window.FurnitureDecoupler = (function () {
   return {
     GRID_UNIT, CATEGORIES, ROOM_LABELS, ENTRIES,
     getEntry: function (id) { return ENTRY_MAP[id] || null; },
-    getEntriesByCategory: function (catId) { return (!catId || catId === 'all') ? ENTRIES.slice() : ENTRIES.filter((e) => e.category === catId); },
+    getEntriesByCategory: function (catId) {
+      const list = (!catId || catId === 'all') ? ENTRIES.slice() : ENTRIES.filter((e) => e.category === catId);
+      return list.filter((e) => !isRemovedNative(e.id));
+    },
+    isRemovedNative,
     registerExtractedModel,
     hasExtractedModel: function (id) { return Boolean(EXTRACTED_MODELS[id]); },
     getDecorMeta, getAllPlaceableDecorMeta, getDecoupledRoomLayout,

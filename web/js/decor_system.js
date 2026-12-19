@@ -964,16 +964,16 @@ window.DecorSystem = (function () {
       bruno: {
         wallX: { axis: 'x', fixed: 14.64, rotY: -Math.PI * 0.5, min: -9.5, max: 9.8 },
         wallZ: { axis: 'z', fixed: -14.03, rotY: 0, min: -9.5, max: 9.5 },
-        wallY: 10.10,
+        wallY: 16.16,
         wallScale: 2.12,
-        defaultPos: { x: 14.64, y: 10.10, z: 5.20, rotY: -Math.PI * 0.5 }
+        defaultPos: { x: 14.64, y: 16.16, z: 5.20, rotY: -Math.PI * 0.5 }
       },
       at: {
         wallZ: { axis: 'z', fixed: -16.46, rotY: 0, min: -8.5, max: 10.2 },
         wallX: { axis: 'x', fixed: -13.38, rotY: Math.PI * 0.5, min: -11.0, max: 11.0 },
-        wallY: 5.25,
+        wallY: 8.40,
         wallScale: 2.65,
-        defaultPos: { x: 6.02, y: 5.25, z: -16.46, rotY: 0 }
+        defaultPos: { x: 6.02, y: 8.40, z: -16.46, rotY: 0 }
       },
       gpt6: {
         wallX: { axis: 'x', fixed: -10.29, rotY: Math.PI * 0.5, min: -7.0, max: 10.2 },
@@ -1017,11 +1017,28 @@ window.DecorSystem = (function () {
         wallY: 4.10,
         wallScale: 0.80,
         defaultPos: { x: 0.90, y: 4.10, z: -2.96, rotY: 0 }
+      },
+      // v10.10.1：圣诞双层小屋补上相册墙，挂在小屋左侧内墙（x=-6.80）靠前、阁楼之外的墙面
+      xmas_duplex: {
+        wallX: { axis: 'x', fixed: -6.80, rotY: Math.PI * 0.5, min: -6.2, max: 2.0 },
+        wallZ: { axis: 'z', fixed: 6.80, rotY: Math.PI, min: -4.6, max: 4.6 },
+        wallY: 5.50,
+        wallScale: 0.75,
+        // 挂在沙发上方、阁楼栏杆前，避免被楼梯/栏杆挡住
+        defaultPos: { x: 2.40, y: 5.50, z: 3.20, rotY: Math.PI }
+      },
+      // 樱花庭院：小屋正面右侧白墙（朝庭院/镜头）
+      sakura: {
+        wallX: { axis: 'x', fixed: 4.45, rotY: -Math.PI * 0.5, min: -3.2, max: 0.4 },
+        wallZ: { axis: 'z', fixed: 1.15, rotY: 0, min: 4.2, max: 8.4 },
+        wallY: 2.00,
+        wallScale: 0.60,
+        defaultPos: { x: 6.30, y: 2.00, z: 1.15, rotY: 0 }
       }
     };
 
-    // v10.9.2：不放相册墙的房间（公寓厨房、樱花庭院）
-    const NO_PHOTO_WALL_ROOMS = { apt_kitchen: true, sakura: true };
+    // v10.9.2：不放相册墙的房间（公寓厨房保留为空）
+    const NO_PHOTO_WALL_ROOMS = { apt_kitchen: true };
 
     function getBackWalls(meta) {
       const spec = ROOM_WALL_SPECS[currentRoomId];
@@ -1368,7 +1385,10 @@ window.DecorSystem = (function () {
         itemsGroup.remove(it.group);
       }
       selectItem(null);
+      const removedNative = (window.FurnitureDecoupler && window.FurnitureDecoupler.isRemovedNative) || null;
       (list || DEFAULT_LAYOUT).forEach((d) => {
+        // v11.0：房间解耦取消后，旧存档里的原生解耦家具直接跳过
+        if (d && removedNative && removedNative(d.type)) return;
         const rec = addItem(d.type, d.x, d.z, d.rotY, true, Boolean(d && d.exact));
         if (rec && d && typeof d.y === 'number' && isFinite(d.y)) {
           rec.group.position.y = d.y;
@@ -1550,9 +1570,19 @@ window.DecorSystem = (function () {
           if (Array.isArray(parsed)) { layout = parsed; hasSaved = true; }
         }
       } catch (e) {}
+      // 旧版 xmas_duplex 相册墙挂在右侧墙（x=-6.8, z=2.6）会被栏杆挡住；
+      // 迁移到沙发上方的新默认位置（只迁移明显还在旧位置的情况）
+      if (currentRoomId === 'xmas_duplex' && Array.isArray(layout)) {
+        const oldWall = layout.find((d) => d && d.type === 'photo_wall');
+        if (oldWall && Math.abs(oldWall.x + 6.8) < 0.9 && Math.abs(oldWall.z - 2.6) < 1.3) {
+          oldWall.x = 2.40;
+          oldWall.z = 3.20;
+          oldWall.rotY = Math.PI;
+        }
+      }
       if (NO_PHOTO_WALL_ROOMS[currentRoomId] && Array.isArray(layout)) {
         layout = layout.filter((d) => !(d && d.type === 'photo_wall'));
-      } else if ((!hasSaved || currentRoomId === 'christmas') && Array.isArray(layout) && !layout.some((d) => d && d.type === 'photo_wall')) {
+      } else if ((!hasSaved || currentRoomId === 'christmas' || currentRoomId === 'xmas_duplex') && Array.isArray(layout) && !layout.some((d) => d && d.type === 'photo_wall')) {
         const spec = ROOM_WALL_SPECS[currentRoomId];
         if (spec && spec.defaultPos) {
           layout = layout.concat([{
