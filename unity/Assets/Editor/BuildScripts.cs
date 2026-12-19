@@ -3,17 +3,17 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-// Batchmode build entry points for Purr Mew Cafe (猫咖) Tuanjie sample.
+// Batchmode build entry points for Purr Mew Cafe (呼噜喵语馆) Tuanjie project.
 public static class BuildScripts
 {
     static readonly string[] Scenes = { "Assets/Scenes/Sample.unity" };
 
-    static string ProjectRoot { get { return Path.GetFullPath(Path.Combine(Application.dataPath, "..")); } }
+    static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
 
     static void Finish(BuildReport report, string outPath)
     {
         var s = report.summary;
-        Debug.Log(string.Format("[BuildScripts] result={0} size={1} errors={2} path={3}", s.result, s.totalSize, s.totalErrors, outPath));
+        Debug.Log($"[BuildScripts] result={s.result} size={s.totalSize} errors={s.totalErrors} warnings={s.totalWarnings} duration={s.totalTime.TotalSeconds:F1}s path={outPath}");
         EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
     }
 
@@ -23,17 +23,33 @@ public static class BuildScripts
         Directory.CreateDirectory(outDir);
         string apk = Path.Combine(outDir, "PurrMewCafe.apk");
 
+        PlayerSettings.companyName = "PurrMew";
+        PlayerSettings.productName = "呼噜喵语馆";
+        PlayerSettings.bundleVersion = "1.0.0";
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.purrmew.cafe");
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+        PlayerSettings.Android.bundleVersionCode = 100;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToPortrait = true;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+        PlayerSettings.stripEngineCode = false;
+
         EditorUserBuildSettings.buildAppBundle = false;
+        EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
+        PurrMewSetup.EnsureAlwaysIncludedShaders();
+        AssetDatabase.SaveAssets();
 
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = Scenes,
             locationPathName = apk,
             target = BuildTarget.Android,
-            options = BuildOptions.None
+            options = BuildOptions.CompressWithLz4
         });
         Finish(report, apk);
     }

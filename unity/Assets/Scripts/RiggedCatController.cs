@@ -21,7 +21,9 @@ public class RiggedCatController : MonoBehaviour
         Stretch,
         Call,
         Tease,
-        Burp
+        Burp,
+        Jump,
+        Held
     }
 
     [Header("Identity & Personality")]
@@ -43,8 +45,22 @@ public class RiggedCatController : MonoBehaviour
     [Header("Stats (0..100)")]
     public float mood = 76f;
     public float craving = 34f;
+    public float toilet = 26f;
     public float sleepy = 38f;
     public float play = 42f;
+
+    [System.NonSerialized] public bool externalWalk;
+    [System.NonSerialized] public bool furUserEnabled = true;
+    [System.NonSerialized] public float walkCooldown;
+    [System.NonSerialized] public float facilityBackoff;
+    [System.NonSerialized] public string currentBubbleEmoji = "";
+    [System.NonSerialized] public float bubbleTimer;
+
+    public void ShowBubble(string emoji, float dur = 2.6f)
+    {
+        currentBubbleEmoji = emoji;
+        bubbleTimer = dur;
+    }
 
     [Header("Outfit / Dizzy")]
     [System.NonSerialized] public float dizzyTimer;
@@ -206,7 +222,30 @@ public class RiggedCatController : MonoBehaviour
 
     public void SetFurEnabled(bool enabled)
     {
+        furUserEnabled = enabled;
         if (furRenderer != null) furRenderer.enabled = enabled;
+    }
+
+    public void UpdateFurLod(Camera cam)
+    {
+        if (furRenderer == null) return;
+        if (!furUserEnabled) { furRenderer.enabled = false; return; }
+        var qm = QualityManager.Instance;
+        if (qm != null && qm.CurrentTier == QualityManager.Tier.Low)
+        {
+            // 低画质远景隐藏 12,000 毛簇以保帧率，近距离（< 11m）仍保留丝绒质感
+            float d = cam != null ? Vector3.Distance(cam.transform.position, transform.position) : 10f;
+            furRenderer.enabled = d < 11f;
+        }
+        else if (qm != null && qm.CurrentTier == QualityManager.Tier.Medium)
+        {
+            float d = cam != null ? Vector3.Distance(cam.transform.position, transform.position) : 10f;
+            furRenderer.enabled = d < 24f;
+        }
+        else
+        {
+            furRenderer.enabled = true;
+        }
     }
 
     public Vector3 GetFocusPoint()
@@ -285,6 +324,8 @@ public class RiggedCatController : MonoBehaviour
             case CatMode.Call: return "跑来贴贴";
             case CatMode.Tease: return "好奇盯梢";
             case CatMode.Burp: return "吃饱打嗝";
+            case CatMode.Jump: return "轻盈跃起";
+            case CatMode.Held: return "被稳稳抱起";
             default: return "惬意发呆";
         }
     }
@@ -398,6 +439,14 @@ public class RiggedCatController : MonoBehaviour
 
     void PlayClip(AudioClip clip, float vol)
     {
+        if (CatAudioManager.Instance != null)
+        {
+            if (clip == CatAudioSynth.GetMeow()) { CatAudioManager.Instance.PlayMeow(catKey); return; }
+            if (clip == CatAudioSynth.GetPurr()) { CatAudioManager.Instance.PlaySfx("purr"); return; }
+            if (clip == CatAudioSynth.GetMunch()) { CatAudioManager.Instance.PlaySfx("munch"); return; }
+            if (clip == CatAudioSynth.GetScratch()) { CatAudioManager.Instance.PlaySfx("scratch"); return; }
+            if (clip == CatAudioSynth.GetBurp()) { CatAudioManager.Instance.PlaySfx("burp"); return; }
+        }
         if (audioSource != null && clip != null)
         {
             audioSource.pitch = catKey == "mashu" ? 1.22f : (catKey == "coco" ? 0.92f : 1.0f);
@@ -531,22 +580,31 @@ public class RiggedCatController : MonoBehaviour
 
     void Update()
     {
+        if (FarewellFlow.Instance != null && FarewellFlow.Instance.IsCatsPaused) return;
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         float t = Time.time + (catKey.GetHashCode() & 0xFF) * 0.07f;
         modeTimer += dt;
+        if (bubbleTimer > 0f) { bubbleTimer -= dt; if (bubbleTimer <= 0f) currentBubbleEmoji = ""; }
+        if (walkCooldown > 0f) walkCooldown = Mathf.Max(0f, walkCooldown - dt);
+        if (facilityBackoff > 0f) facilityBackoff = Mathf.Max(0f, facilityBackoff - dt);
 
-        // Stats evolution
+        var prof = CatPersonality.Get(catKey);
+        // Stats evolution (5 needs: mood, craving, toilet, sleepy, play)
         if (mode == CatMode.Pet) mood = Mathf.Clamp(mood + dt * 6.5f, 15f, 100f);
-        else mood = Mathf.Clamp(mood - dt * 0.45f, 25f, 100f);
+        else mood = Mathf.Clamp(mood - dt * 0.35f, 25f, 100f);
 
         if (mode == CatMode.Eat) craving = Mathf.Clamp(craving - dt * 12f, 0f, 100f);
-        else craving = Mathf.Clamp(craving + dt * 0.55f, 0f, 100f);
+        else craving = Mathf.Clamp(craving + dt * 0.55f * prof.cravingRate, 0f, 100f);
+
+        toilet = Mathf.Clamp(toilet + dt * 0.42f * prof.toiletRate, 0f, 100f);
 
         if (mode == CatMode.Sleep) sleepy = Mathf.Clamp(sleepy - dt * 4.5f, 0f, 100f);
-        else sleepy = Mathf.Clamp(sleepy + dt * 0.35f, 0f, 100f);
+        else sleepy = Mathf.Clamp(sleepy + dt * 0.35f * prof.sleepyRate, 0f, 100f);
 
         if (mode == CatMode.Scratch) play = Mathf.Clamp(play - dt * 4.8f, 0f, 100f);
-        else play = Mathf.Clamp(play + dt * 0.40f, 0f, 100f);
+        else play = Mathf.Clamp(play + dt * 0.40f * prof.playRate, 0f, 100f);
+
+        UpdateFurLod(Camera.main);
 
         for (int i = 0; i < 22; i++) targetEulerThree[i] = Vector3.zero;
 
@@ -573,8 +631,14 @@ public class RiggedCatController : MonoBehaviour
         var courtyard = SakuraCourtyardController.Instance;
         Camera cam = Camera.main;
 
-        // Movement for Walk / Call
-        if (mode == CatMode.Walk || mode == CatMode.Call)
+        // Movement for Walk / Call (skipped when externalWalk driven by CatAiCoordinator / HPA*)
+        if ((mode == CatMode.Walk || mode == CatMode.Call) && externalWalk)
+        {
+            isMoving = true;
+            facingYaw = transform.eulerAngles.y * Mathf.Deg2Rad;
+            walkPhase += dt * 1.25f;
+        }
+        else if (mode == CatMode.Walk || mode == CatMode.Call)
         {
             Vector2 cur2 = new Vector2(transform.position.x, transform.position.z);
             Vector2 tgt2 = new Vector2(walkTarget.x, walkTarget.z);

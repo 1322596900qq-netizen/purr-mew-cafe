@@ -1,0 +1,57 @@
+{
+    "timestamp": "2026-12-19 20:23:24",
+    "unityVersion": "2022.3.62t16",
+    "allPassed": true,
+    "managedMemBeforeMB": 10.21875,
+    "managedMemAfterMB": 8.30859375,
+    "totalAllocBeforeMB": 114.82927703857422,
+    "totalAllocPeakMB": 932.1592407226563,
+    "totalAllocAfterMB": 932.1592407226563,
+    "totalRoomPrefabs": 11,
+    "totalMemoryFiles": 188,
+    "totalAudioResources": 14,
+    "scenarios": [
+        {
+            "id": "A",
+            "name": "11 房 Prefab + 4 高模骨骼猫与贴图校验",
+            "passed": true,
+            "elapsedMs": 754.5120239257813,
+            "details": "rooms=11/11 (meshes=1698), riggedCats=4/4"
+        },
+        {
+            "id": "B",
+            "name": "4 猫 AI 调度与玩具球 60s 物理/寻路回归",
+            "passed": true,
+            "elapsedMs": 411.78948974609377,
+            "details": "ticks=1200(60s), completed=4 (eat=1,lit=1,slp=1,ply=1), oob=0, nan=0, timeouts=0"
+        },
+        {
+            "id": "C",
+            "name": "11 房双轮连续切房 (22 次) + LRU 缓存上限",
+            "passed": true,
+            "elapsedMs": 4630.56103515625,
+            "details": "switches=22, maxCached=2 (limit=2), active=anuj"
+        },
+        {
+            "id": "D",
+            "name": "188 回忆 + 157 留言原样保留 + 20 次翻页校验",
+            "passed": true,
+            "elapsedMs": 3169.02001953125,
+            "details": "manifest=188/188, filesOnDisk=188/188, firstNoteOk=True, emptyPreserved=2, texLRU=16/16"
+        },
+        {
+            "id": "E",
+            "name": "装修 9 件新绿植/家具 × 20 轮增删 & 1-DC 静态合批",
+            "passed": true,
+            "elapsedMs": 728.9346923828125,
+            "details": "ops=360 (20x9 add+del), meshFiltersPerItem=1 (1 DC each), finalItems=4==base(4)"
+        },
+        {
+            "id": "F",
+            "name": "音频资产/并发上限 + 31 换装 + 60 告别挽留标签",
+            "passed": true,
+            "elapsedMs": 10.735799789428711,
+            "details": "audio=14/14 (5 meows+9 bgms), covers=4/4, suitcase=True, farewellA2Tags=60, outfits=32 (none+31)"
+        }
+    ]
+}

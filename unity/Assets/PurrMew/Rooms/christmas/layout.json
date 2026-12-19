@@ -1,0 +1,1918 @@
+{
+  "scene": "christmas_loft_split",
+  "source": "out/christmas_loft.blend (approved v4 appearance, unchanged)",
+  "units": "meters",
+  "coordinates": {
+    "units": "meters (1 unit = 1 m)",
+    "blender": "Z up, right-handed; front of the room (open side) is -Y, back wall at +Y, right wall at +X",
+    "glb": "glTF standard: Y up, right-handed. glTF (x, y, z) = Blender (x, z, -y)",
+    "fbx": "exported Forward -Z, Up Y, meters",
+    "pivot": "every object's origin/pivot is at the bottom center of its own bounding box; per-object files have that pivot at (0,0,0)",
+    "per_object_orientation": "per-object files are exported with the root rotation reset to 0, i.e. in the object's own local orientation (the 27 gifts are rotated around vertical in the assembled scene; apply assembled_rotation_deg_about_vertical when placing them). All other objects have zero rotation.",
+    "origin_offsets": "mesh data was not modified when pivots were created: each item is a parent empty placed at the bottom-center pivot, and its mesh parts keep their original transforms, so the assembled layout is unchanged. Part origins relative to the item pivot follow from the node transforms inside each file."
+  },
+  "grid_hint_m": 0.4,
+  "assets": {
+    "Bed": {
+      "file": "assets_web/Bed.glb",
+      "label_zh": "阁楼床",
+      "category": "upper",
+      "movable": true,
+      "triangles": 28128,
+      "bytes": 380676,
+      "size_m": {
+        "width_x": 1.504,
+        "depth_z": 1.572,
+        "height_y": 0.952
+      }
+    },
+    "Big_Christmas_Tree": {
+      "file": "assets_web/Big_Christmas_Tree.glb",
+      "label_zh": "圣诞大树",
+      "category": "lower",
+      "movable": true,
+      "triangles": 257832,
+      "bytes": 901000,
+      "size_m": {
+        "width_x": 1.25973,
+        "depth_z": 1.25476,
+        "height_y": 2.61701
+      }
+    },
+    "Candy_Cane": {
+      "file": "assets_web/Candy_Cane.glb",
+      "label_zh": "拐杖糖",
+      "category": "lower",
+      "movable": true,
+      "triangles": 1128,
+      "bytes": 35508,
+      "size_m": {
+        "width_x": 0.22178,
+        "depth_z": 0.10314,
+        "height_y": 0.024
+      }
+    },
+    "Coffee_Table": {
+      "file": "assets_web/Coffee_Table.glb",
+      "label_zh": "茶几",
+      "category": "lower",
+      "movable": true,
+      "triangles": 896,
+      "bytes": 46116,
+      "size_m": {
+        "width_x": 0.76,
+        "depth_z": 0.76,
+        "height_y": 0.45648
+      }
+    },
+    "Coffee_Table_Cookies": {
+      "file": "assets_web/Coffee_Table_Cookies.glb",
+      "label_zh": "茶几饼干",
+      "category": "lower",
+      "movable": true,
+      "triangles": 1772,
+      "bytes": 53664,
+      "size_m": {
+        "width_x": 0.24,
+        "depth_z": 0.24,
+        "height_y": 0.0395
+      }
+    },
+    "Coffee_Table_Lantern": {
+      "file": "assets_web/Coffee_Table_Lantern.glb",
+      "label_zh": "茶几灯笼",
+      "category": "lower",
+      "movable": true,
+      "triangles": 2094,
+      "bytes": 56416,
+      "size_m": {
+        "width_x": 0.0828,
+        "depth_z": 0.0828,
+        "height_y": 0.1746
+      }
+    },
+    "Coffee_Table_Mug": {
+      "file": "assets_web/Coffee_Table_Mug.glb",
+      "label_zh": "茶杯",
+      "category": "lower",
+      "movable": true,
+      "triangles": 1432,
+      "bytes": 41720,
+      "size_m": {
+        "width_x": 0.133,
+        "depth_z": 0.09,
+        "height_y": 0.1
+      }
+    },
+    "Curtains_Right_Upper": {
+      "file": "assets_web/Curtains_Right_Upper.glb",
+      "label_zh": "右侧窗帘",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 8252,
+      "bytes": 87724,
+      "size_m": {
+        "width_x": 0.108,
+        "depth_z": 1.24,
+        "height_y": 1.14977
+      }
+    },
+    "Fireplace": {
+      "file": "assets_web/Fireplace.glb",
+      "label_zh": "壁炉",
+      "category": "lower",
+      "movable": true,
+      "triangles": 10080,
+      "bytes": 180576,
+      "size_m": {
+        "width_x": 1.32,
+        "depth_z": 0.62,
+        "height_y": 1.23
+      }
+    },
+    "Floor": {
+      "file": "assets_web/Floor.glb",
+      "label_zh": "地板",
+      "category": "structure",
+      "movable": false,
+      "triangles": 2808,
+      "bytes": 161072,
+      "size_m": {
+        "width_x": 6.492,
+        "depth_z": 6.2,
+        "height_y": 0.05
+      }
+    },
+    "Floor_Lamp": {
+      "file": "assets_web/Floor_Lamp.glb",
+      "label_zh": "落地灯",
+      "category": "lower",
+      "movable": true,
+      "triangles": 2164,
+      "bytes": 59308,
+      "size_m": {
+        "width_x": 0.56,
+        "depth_z": 0.6,
+        "height_y": 1.3884
+      }
+    },
+    "Garland_Railing": {
+      "file": "assets_web/Garland_Railing.glb",
+      "label_zh": "栏杆花环",
+      "category": "lights",
+      "movable": true,
+      "triangles": 53032,
+      "bytes": 459928,
+      "size_m": {
+        "width_x": 5.25976,
+        "depth_z": 0.1718,
+        "height_y": 0.40753
+      }
+    },
+    "Gift_Cab_Gift": {
+      "file": "assets_web/Gift_Cab_Gift.glb",
+      "label_zh": "礼物·Cab_Gift",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64848,
+      "size_m": {
+        "width_x": 0.166,
+        "depth_z": 0.146,
+        "height_y": 0.17468
+      }
+    },
+    "Gift_Corner_Gift_1": {
+      "file": "assets_web/Gift_Corner_Gift_1.glb",
+      "label_zh": "礼物·Corner_1",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64184,
+      "size_m": {
+        "width_x": 0.346,
+        "depth_z": 0.326,
+        "height_y": 0.44114
+      }
+    },
+    "Gift_Corner_Gift_2": {
+      "file": "assets_web/Gift_Corner_Gift_2.glb",
+      "label_zh": "礼物·Corner_2",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64324,
+      "size_m": {
+        "width_x": 0.266,
+        "depth_z": 0.266,
+        "height_y": 0.33899
+      }
+    },
+    "Gift_Corner_Gift_3": {
+      "file": "assets_web/Gift_Corner_Gift_3.glb",
+      "label_zh": "礼物·Corner_3",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64204,
+      "size_m": {
+        "width_x": 0.286,
+        "depth_z": 0.266,
+        "height_y": 0.35899
+      }
+    },
+    "Gift_Corner_Gift_4": {
+      "file": "assets_web/Gift_Corner_Gift_4.glb",
+      "label_zh": "礼物·Corner_4",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64668,
+      "size_m": {
+        "width_x": 0.226,
+        "depth_z": 0.226,
+        "height_y": 0.28422
+      }
+    },
+    "Gift_Corner_Gift_5": {
+      "file": "assets_web/Gift_Corner_Gift_5.glb",
+      "label_zh": "礼物·Corner_5",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64624,
+      "size_m": {
+        "width_x": 0.206,
+        "depth_z": 0.206,
+        "height_y": 0.25684
+      }
+    },
+    "Gift_Corner_Gift_6": {
+      "file": "assets_web/Gift_Corner_Gift_6.glb",
+      "label_zh": "礼物·Corner_6",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64784,
+      "size_m": {
+        "width_x": 0.166,
+        "depth_z": 0.166,
+        "height_y": 0.20207
+      }
+    },
+    "Gift_Corner_Gift_7": {
+      "file": "assets_web/Gift_Corner_Gift_7.glb",
+      "label_zh": "礼物·Corner_7",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64328,
+      "size_m": {
+        "width_x": 0.206,
+        "depth_z": 0.226,
+        "height_y": 0.33684
+      }
+    },
+    "Gift_Corner_Gift_8": {
+      "file": "assets_web/Gift_Corner_Gift_8.glb",
+      "label_zh": "礼物·Corner_8",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64548,
+      "size_m": {
+        "width_x": 0.226,
+        "depth_z": 0.206,
+        "height_y": 0.27684
+      }
+    },
+    "Gift_Fire_Gift_1": {
+      "file": "assets_web/Gift_Fire_Gift_1.glb",
+      "label_zh": "礼物·Fire_1",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64496,
+      "size_m": {
+        "width_x": 0.246,
+        "depth_z": 0.226,
+        "height_y": 0.30422
+      }
+    },
+    "Gift_Fire_Gift_2": {
+      "file": "assets_web/Gift_Fire_Gift_2.glb",
+      "label_zh": "礼物·Fire_2",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64780,
+      "size_m": {
+        "width_x": 0.186,
+        "depth_z": 0.186,
+        "height_y": 0.22945
+      }
+    },
+    "Gift_Floor_Gift_1": {
+      "file": "assets_web/Gift_Floor_Gift_1.glb",
+      "label_zh": "礼物·Floor_1",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64456,
+      "size_m": {
+        "width_x": 0.246,
+        "depth_z": 0.226,
+        "height_y": 0.28422
+      }
+    },
+    "Gift_Floor_Gift_2": {
+      "file": "assets_web/Gift_Floor_Gift_2.glb",
+      "label_zh": "礼物·Floor_2",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64780,
+      "size_m": {
+        "width_x": 0.156,
+        "depth_z": 0.156,
+        "height_y": 0.19838
+      }
+    },
+    "Gift_Floor_Gift_3": {
+      "file": "assets_web/Gift_Floor_Gift_3.glb",
+      "label_zh": "礼物·Floor_3",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64744,
+      "size_m": {
+        "width_x": 0.206,
+        "depth_z": 0.186,
+        "height_y": 0.24945
+      }
+    },
+    "Gift_Loft_Gift_1": {
+      "file": "assets_web/Gift_Loft_Gift_1.glb",
+      "label_zh": "礼物·Loft_1",
+      "category": "upper",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64496,
+      "size_m": {
+        "width_x": 0.246,
+        "depth_z": 0.226,
+        "height_y": 0.30422
+      }
+    },
+    "Gift_Loft_Gift_2": {
+      "file": "assets_web/Gift_Loft_Gift_2.glb",
+      "label_zh": "礼物·Loft_2",
+      "category": "upper",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64184,
+      "size_m": {
+        "width_x": 0.206,
+        "depth_z": 0.206,
+        "height_y": 0.35684
+      }
+    },
+    "Gift_Loft_Gift_3": {
+      "file": "assets_web/Gift_Loft_Gift_3.glb",
+      "label_zh": "礼物·Loft_3",
+      "category": "upper",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64776,
+      "size_m": {
+        "width_x": 0.166,
+        "depth_z": 0.166,
+        "height_y": 0.20207
+      }
+    },
+    "Gift_Loft_Gift_4": {
+      "file": "assets_web/Gift_Loft_Gift_4.glb",
+      "label_zh": "礼物·Loft_4",
+      "category": "upper",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64784,
+      "size_m": {
+        "width_x": 0.186,
+        "depth_z": 0.206,
+        "height_y": 0.22945
+      }
+    },
+    "Gift_Shelf_Gift_1": {
+      "file": "assets_web/Gift_Shelf_Gift_1.glb",
+      "label_zh": "礼物·Shelf_1",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 65052,
+      "size_m": {
+        "width_x": 0.136,
+        "depth_z": 0.126,
+        "height_y": 0.1673
+      }
+    },
+    "Gift_Shelf_Gift_2": {
+      "file": "assets_web/Gift_Shelf_Gift_2.glb",
+      "label_zh": "礼物·Shelf_2",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 66108,
+      "size_m": {
+        "width_x": 0.106,
+        "depth_z": 0.106,
+        "height_y": 0.12992
+      }
+    },
+    "Gift_Tree_Gift_1": {
+      "file": "assets_web/Gift_Tree_Gift_1.glb",
+      "label_zh": "礼物·Tree_1",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64444,
+      "size_m": {
+        "width_x": 0.246,
+        "depth_z": 0.226,
+        "height_y": 0.28422
+      }
+    },
+    "Gift_Tree_Gift_2": {
+      "file": "assets_web/Gift_Tree_Gift_2.glb",
+      "label_zh": "礼物·Tree_2",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64736,
+      "size_m": {
+        "width_x": 0.206,
+        "depth_z": 0.206,
+        "height_y": 0.23684
+      }
+    },
+    "Gift_Tree_Gift_3": {
+      "file": "assets_web/Gift_Tree_Gift_3.glb",
+      "label_zh": "礼物·Tree_3",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64736,
+      "size_m": {
+        "width_x": 0.156,
+        "depth_z": 0.176,
+        "height_y": 0.25838
+      }
+    },
+    "Gift_Tree_Gift_4": {
+      "file": "assets_web/Gift_Tree_Gift_4.glb",
+      "label_zh": "礼物·Tree_4",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64308,
+      "size_m": {
+        "width_x": 0.266,
+        "depth_z": 0.246,
+        "height_y": 0.3316
+      }
+    },
+    "Gift_Tree_Gift_5": {
+      "file": "assets_web/Gift_Tree_Gift_5.glb",
+      "label_zh": "礼物·Tree_5",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64632,
+      "size_m": {
+        "width_x": 0.206,
+        "depth_z": 0.206,
+        "height_y": 0.25684
+      }
+    },
+    "Gift_Tree_Gift_6": {
+      "file": "assets_web/Gift_Tree_Gift_6.glb",
+      "label_zh": "礼物·Tree_6",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64796,
+      "size_m": {
+        "width_x": 0.156,
+        "depth_z": 0.156,
+        "height_y": 0.18838
+      }
+    },
+    "Gift_Tree_Gift_7": {
+      "file": "assets_web/Gift_Tree_Gift_7.glb",
+      "label_zh": "礼物·Tree_7",
+      "category": "lower",
+      "movable": true,
+      "triangles": 27156,
+      "bytes": 64540,
+      "size_m": {
+        "width_x": 0.226,
+        "depth_z": 0.206,
+        "height_y": 0.25684
+      }
+    },
+    "Loft_Deck": {
+      "file": "assets_web/Loft_Deck.glb",
+      "label_zh": "阁楼平台",
+      "category": "structure",
+      "movable": false,
+      "triangles": 1316,
+      "bytes": 107132,
+      "size_m": {
+        "width_x": 6.02,
+        "depth_z": 3.4,
+        "height_y": 2.78
+      }
+    },
+    "Mantel_Candles": {
+      "file": "assets_web/Mantel_Candles.glb",
+      "label_zh": "壁炉蜡烛",
+      "category": "lower",
+      "movable": true,
+      "triangles": 1560,
+      "bytes": 47516,
+      "size_m": {
+        "width_x": 0.124,
+        "depth_z": 0.044,
+        "height_y": 0.156
+      }
+    },
+    "Mantel_Lantern": {
+      "file": "assets_web/Mantel_Lantern.glb",
+      "label_zh": "壁炉灯笼",
+      "category": "lower",
+      "movable": true,
+      "triangles": 2094,
+      "bytes": 56424,
+      "size_m": {
+        "width_x": 0.0828,
+        "depth_z": 0.0828,
+        "height_y": 0.1746
+      }
+    },
+    "Mushroom_Lamp": {
+      "file": "assets_web/Mushroom_Lamp.glb",
+      "label_zh": "蘑菇灯",
+      "category": "upper",
+      "movable": true,
+      "triangles": 844,
+      "bytes": 25860,
+      "size_m": {
+        "width_x": 0.2,
+        "depth_z": 0.2,
+        "height_y": 0.235
+      }
+    },
+    "Nightstand": {
+      "file": "assets_web/Nightstand.glb",
+      "label_zh": "床头柜",
+      "category": "upper",
+      "movable": true,
+      "triangles": 376,
+      "bytes": 17740,
+      "size_m": {
+        "width_x": 0.32,
+        "depth_z": 0.455,
+        "height_y": 0.36
+      }
+    },
+    "Picture_Back_1": {
+      "file": "assets_web/Picture_Back_1.glb",
+      "label_zh": "后墙画1",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 256,
+      "bytes": 15568,
+      "size_m": {
+        "width_x": 0.36,
+        "depth_z": 0.0932,
+        "height_y": 0.46
+      }
+    },
+    "Picture_Back_2": {
+      "file": "assets_web/Picture_Back_2.glb",
+      "label_zh": "后墙画2",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 256,
+      "bytes": 15288,
+      "size_m": {
+        "width_x": 0.3,
+        "depth_z": 0.086,
+        "height_y": 0.36
+      }
+    },
+    "Picture_Back_3": {
+      "file": "assets_web/Picture_Back_3.glb",
+      "label_zh": "后墙画3",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 256,
+      "bytes": 15288,
+      "size_m": {
+        "width_x": 0.3,
+        "depth_z": 0.086,
+        "height_y": 0.38
+      }
+    },
+    "Picture_Mantel": {
+      "file": "assets_web/Picture_Mantel.glb",
+      "label_zh": "壁炉画",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 256,
+      "bytes": 15484,
+      "size_m": {
+        "width_x": 0.28,
+        "depth_z": 0.0836,
+        "height_y": 0.22
+      }
+    },
+    "Platform_Base": {
+      "file": "assets_web/Platform_Base.glb",
+      "label_zh": "地基",
+      "category": "structure",
+      "movable": false,
+      "triangles": 188,
+      "bytes": 21936,
+      "size_m": {
+        "width_x": 6.55,
+        "depth_z": 6.55,
+        "height_y": 0.37
+      }
+    },
+    "Poinsettia": {
+      "file": "assets_web/Poinsettia.glb",
+      "label_zh": "一品红",
+      "category": "lower",
+      "movable": true,
+      "triangles": 8300,
+      "bytes": 119120,
+      "size_m": {
+        "width_x": 0.30214,
+        "depth_z": 0.29452,
+        "height_y": 0.2
+      }
+    },
+    "Pouf": {
+      "file": "assets_web/Pouf.glb",
+      "label_zh": "坐垫",
+      "category": "lower",
+      "movable": true,
+      "triangles": 4940,
+      "bytes": 189248,
+      "size_m": {
+        "width_x": 0.58,
+        "depth_z": 0.58,
+        "height_y": 0.36
+      }
+    },
+    "Railing_Loft_Front": {
+      "file": "assets_web/Railing_Loft_Front.glb",
+      "label_zh": "阁楼前栏杆",
+      "category": "upper",
+      "movable": false,
+      "triangles": 272,
+      "bytes": 68036,
+      "size_m": {
+        "width_x": 5.172,
+        "depth_z": 0.08,
+        "height_y": 0.51
+      }
+    },
+    "Railing_Walkway": {
+      "file": "assets_web/Railing_Walkway.glb",
+      "label_zh": "走道栏杆",
+      "category": "upper",
+      "movable": false,
+      "triangles": 152,
+      "bytes": 24820,
+      "size_m": {
+        "width_x": 0.08,
+        "depth_z": 1.65,
+        "height_y": 0.51
+      }
+    },
+    "Rug": {
+      "file": "assets_web/Rug.glb",
+      "label_zh": "地毯",
+      "category": "lower",
+      "movable": true,
+      "triangles": 2820,
+      "bytes": 112376,
+      "size_m": {
+        "width_x": 2.1,
+        "depth_z": 2.1,
+        "height_y": 0.027
+      }
+    },
+    "Shelf_Books": {
+      "file": "assets_web/Shelf_Books.glb",
+      "label_zh": "书架书",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 564,
+      "bytes": 18164,
+      "size_m": {
+        "width_x": 0.13,
+        "depth_z": 0.15,
+        "height_y": 0.17
+      }
+    },
+    "Shelf_Lantern": {
+      "file": "assets_web/Shelf_Lantern.glb",
+      "label_zh": "书架灯笼",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 2094,
+      "bytes": 56436,
+      "size_m": {
+        "width_x": 0.0736,
+        "depth_z": 0.0736,
+        "height_y": 0.1552
+      }
+    },
+    "Shelf_Plant": {
+      "file": "assets_web/Shelf_Plant.glb",
+      "label_zh": "书架植物",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 844,
+      "bytes": 25724,
+      "size_m": {
+        "width_x": 0.12,
+        "depth_z": 0.12,
+        "height_y": 0.164
+      }
+    },
+    "Shelf_Unit": {
+      "file": "assets_web/Shelf_Unit.glb",
+      "label_zh": "壁架",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 936,
+      "bytes": 49344,
+      "size_m": {
+        "width_x": 0.7,
+        "depth_z": 0.22,
+        "height_y": 0.495
+      }
+    },
+    "Small_Christmas_Tree": {
+      "file": "assets_web/Small_Christmas_Tree.glb",
+      "label_zh": "小圣诞树",
+      "category": "upper",
+      "movable": true,
+      "triangles": 58936,
+      "bytes": 324576,
+      "size_m": {
+        "width_x": 0.36737,
+        "depth_z": 0.36961,
+        "height_y": 0.84116
+      }
+    },
+    "Sofa": {
+      "file": "assets_web/Sofa.glb",
+      "label_zh": "沙发",
+      "category": "lower",
+      "movable": true,
+      "triangles": 17840,
+      "bytes": 190576,
+      "size_m": {
+        "width_x": 0.74913,
+        "depth_z": 1.27913,
+        "height_y": 0.81911
+      }
+    },
+    "Sofa_Pillow_Plaid": {
+      "file": "assets_web/Sofa_Pillow_Plaid.glb",
+      "label_zh": "格子靠垫",
+      "category": "lower",
+      "movable": true,
+      "triangles": 3072,
+      "bytes": 82828,
+      "size_m": {
+        "width_x": 0.14899,
+        "depth_z": 0.33742,
+        "height_y": 0.31232
+      }
+    },
+    "Sofa_Pillow_Snow": {
+      "file": "assets_web/Sofa_Pillow_Snow.glb",
+      "label_zh": "雪花靠垫",
+      "category": "lower",
+      "movable": true,
+      "triangles": 3180,
+      "bytes": 82740,
+      "size_m": {
+        "width_x": 0.14811,
+        "depth_z": 0.31527,
+        "height_y": 0.29086
+      }
+    },
+    "Stair": {
+      "file": "assets_web/Stair.glb",
+      "label_zh": "楼梯",
+      "category": "lower",
+      "movable": false,
+      "triangles": 28656,
+      "bytes": 410496,
+      "size_m": {
+        "width_x": 0.795,
+        "depth_z": 2.67524,
+        "height_y": 3.08717
+      }
+    },
+    "String_Lights": {
+      "file": "assets_web/String_Lights.glb",
+      "label_zh": "串灯",
+      "category": "lights",
+      "movable": true,
+      "triangles": 31800,
+      "bytes": 353388,
+      "size_m": {
+        "width_x": 5.90697,
+        "depth_z": 0.08,
+        "height_y": 0.42605
+      }
+    },
+    "TV_Cabinet": {
+      "file": "assets_web/TV_Cabinet.glb",
+      "label_zh": "电视柜",
+      "category": "lower",
+      "movable": true,
+      "triangles": 1524,
+      "bytes": 53888,
+      "size_m": {
+        "width_x": 0.92,
+        "depth_z": 0.443,
+        "height_y": 0.55
+      }
+    },
+    "TV_Cabinet_Lantern": {
+      "file": "assets_web/TV_Cabinet_Lantern.glb",
+      "label_zh": "电视柜灯笼",
+      "category": "lower",
+      "movable": true,
+      "triangles": 2094,
+      "bytes": 56420,
+      "size_m": {
+        "width_x": 0.092,
+        "depth_z": 0.092,
+        "height_y": 0.194
+      }
+    },
+    "Tent": {
+      "file": "assets_web/Tent.glb",
+      "label_zh": "帐篷",
+      "category": "upper",
+      "movable": true,
+      "triangles": 1168,
+      "bytes": 58548,
+      "size_m": {
+        "width_x": 0.97848,
+        "depth_z": 0.92,
+        "height_y": 1.16166
+      }
+    },
+    "Wall_Back": {
+      "file": "assets_web/Wall_Back.glb",
+      "label_zh": "后墙",
+      "category": "structure",
+      "movable": false,
+      "triangles": 672,
+      "bytes": 20572,
+      "size_m": {
+        "width_x": 6.65,
+        "depth_z": 0.45,
+        "height_y": 5.71
+      }
+    },
+    "Wall_Right": {
+      "file": "assets_web/Wall_Right.glb",
+      "label_zh": "右墙",
+      "category": "structure",
+      "movable": false,
+      "triangles": 672,
+      "bytes": 20872,
+      "size_m": {
+        "width_x": 0.45,
+        "depth_z": 6.25,
+        "height_y": 5.71
+      }
+    },
+    "Window_Back": {
+      "file": "assets_web/Window_Back.glb",
+      "label_zh": "后窗",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 1552,
+      "bytes": 86404,
+      "size_m": {
+        "width_x": 1,
+        "depth_z": 0.172,
+        "height_y": 1.13
+      }
+    },
+    "Window_Right_Lower": {
+      "file": "assets_web/Window_Right_Lower.glb",
+      "label_zh": "右下窗",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 1406,
+      "bytes": 79260,
+      "size_m": {
+        "width_x": 0.162,
+        "depth_z": 0.82,
+        "height_y": 0.84
+      }
+    },
+    "Window_Right_Upper": {
+      "file": "assets_web/Window_Right_Upper.glb",
+      "label_zh": "右上窗",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 1406,
+      "bytes": 79080,
+      "size_m": {
+        "width_x": 0.17,
+        "depth_z": 0.9,
+        "height_y": 1.03
+      }
+    },
+    "Wreath": {
+      "file": "assets_web/Wreath.glb",
+      "label_zh": "花环",
+      "category": "wall decor",
+      "movable": true,
+      "triangles": 45808,
+      "bytes": 291368,
+      "size_m": {
+        "width_x": 0.68351,
+        "depth_z": 0.21978,
+        "height_y": 0.69309
+      }
+    }
+  },
+  "instances": [
+    {
+      "id": "Bed",
+      "asset": "Bed",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        -1.84,
+        2.78,
+        -2.231
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Big_Christmas_Tree",
+      "asset": "Big_Christmas_Tree",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        1.05173,
+        0,
+        -0.352
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Candy_Cane",
+      "asset": "Candy_Cane",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.58911,
+        0.445,
+        1.34043
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Coffee_Table",
+      "asset": "Coffee_Table",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.75,
+        -0.01148,
+        1.2
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Coffee_Table_Cookies",
+      "asset": "Coffee_Table_Cookies",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.67,
+        0.4455,
+        1.08
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Coffee_Table_Lantern",
+      "asset": "Coffee_Table_Lantern",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.87,
+        0.445,
+        1.02
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Coffee_Table_Mug",
+      "asset": "Coffee_Table_Mug",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.9215,
+        0.445,
+        1.28
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Curtains_Right_Upper",
+      "asset": "Curtains_Right_Upper",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        2.93,
+        3.26023,
+        -0.5
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Fireplace",
+      "asset": "Fireplace",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.6,
+        0,
+        -2.69
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Floor",
+      "asset": "Floor",
+      "category": "structure",
+      "movable": false,
+      "position_gltf_yup": [
+        0.05,
+        -0.05,
+        0.1
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Floor_Lamp",
+      "asset": "Floor_Lamp",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.1,
+        0,
+        0.28
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Garland_Railing",
+      "asset": "Garland_Railing",
+      "category": "lights",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.39669,
+        2.84159,
+        -1.21732
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Cab_Gift",
+      "asset": "Gift_Cab_Gift",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -1.92,
+        0.547,
+        -2.8
+      ],
+      "rotation_y_deg": 17.189,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_1",
+      "asset": "Gift_Corner_Gift_1",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.72,
+        -0.003,
+        -2.72
+      ],
+      "rotation_y_deg": 8.594,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_2",
+      "asset": "Gift_Corner_Gift_2",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.34,
+        -0.003,
+        -2.76
+      ],
+      "rotation_y_deg": -11.459,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_3",
+      "asset": "Gift_Corner_Gift_3",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.76,
+        -0.003,
+        -2.32
+      ],
+      "rotation_y_deg": 17.189,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_4",
+      "asset": "Gift_Corner_Gift_4",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.4,
+        -0.003,
+        -2.4
+      ],
+      "rotation_y_deg": -22.918,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_5",
+      "asset": "Gift_Corner_Gift_5",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.7,
+        0.317,
+        -2.7
+      ],
+      "rotation_y_deg": 28.648,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_6",
+      "asset": "Gift_Corner_Gift_6",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.36,
+        0.237,
+        -2.74
+      ],
+      "rotation_y_deg": 11.459,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_7",
+      "asset": "Gift_Corner_Gift_7",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.05,
+        -0.003,
+        -2.72
+      ],
+      "rotation_y_deg": 5.73,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Corner_Gift_8",
+      "asset": "Gift_Corner_Gift_8",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.72,
+        -0.003,
+        -1.95
+      ],
+      "rotation_y_deg": -17.189,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Fire_Gift_1",
+      "asset": "Gift_Fire_Gift_1",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        0.2,
+        -0.003,
+        -2.2
+      ],
+      "rotation_y_deg": 5.73,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Fire_Gift_2",
+      "asset": "Gift_Fire_Gift_2",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        0.46,
+        -0.003,
+        -2.28
+      ],
+      "rotation_y_deg": -17.189,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Floor_Gift_1",
+      "asset": "Gift_Floor_Gift_1",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.6,
+        -0.003,
+        -1.6
+      ],
+      "rotation_y_deg": 22.918,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Floor_Gift_2",
+      "asset": "Gift_Floor_Gift_2",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.3,
+        -0.003,
+        -1.75
+      ],
+      "rotation_y_deg": -11.459,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Floor_Gift_3",
+      "asset": "Gift_Floor_Gift_3",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        0.45,
+        -0.003,
+        2.55
+      ],
+      "rotation_y_deg": 40.107,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Loft_Gift_1",
+      "asset": "Gift_Loft_Gift_1",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        1.35,
+        2.777,
+        -2.7
+      ],
+      "rotation_y_deg": 11.459,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Loft_Gift_2",
+      "asset": "Gift_Loft_Gift_2",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        1.66,
+        2.777,
+        -2.74
+      ],
+      "rotation_y_deg": -17.189,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Loft_Gift_3",
+      "asset": "Gift_Loft_Gift_3",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        1.4,
+        2.777,
+        -2.32
+      ],
+      "rotation_y_deg": 28.648,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Loft_Gift_4",
+      "asset": "Gift_Loft_Gift_4",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        1.72,
+        2.777,
+        -2.36
+      ],
+      "rotation_y_deg": 5.73,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Shelf_Gift_1",
+      "asset": "Gift_Shelf_Gift_1",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        1.3,
+        3.592,
+        -2.89
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Shelf_Gift_2",
+      "asset": "Gift_Shelf_Gift_2",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        1.5,
+        3.592,
+        -2.89
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Tree_Gift_1",
+      "asset": "Gift_Tree_Gift_1",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        0.35,
+        -0.003,
+        -0.6
+      ],
+      "rotation_y_deg": 17.189,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Tree_Gift_2",
+      "asset": "Gift_Tree_Gift_2",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        1.15,
+        -0.003,
+        0.45
+      ],
+      "rotation_y_deg": -11.459,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Tree_Gift_3",
+      "asset": "Gift_Tree_Gift_3",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        0.5,
+        -0.003,
+        0.15
+      ],
+      "rotation_y_deg": 28.648,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Tree_Gift_4",
+      "asset": "Gift_Tree_Gift_4",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        1.45,
+        -0.003,
+        -1
+      ],
+      "rotation_y_deg": -14.324,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Tree_Gift_5",
+      "asset": "Gift_Tree_Gift_5",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        1.75,
+        -0.003,
+        -0.78
+      ],
+      "rotation_y_deg": 20.054,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Tree_Gift_6",
+      "asset": "Gift_Tree_Gift_6",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        1.5,
+        0.237,
+        -1.02
+      ],
+      "rotation_y_deg": 5.73,
+      "scale": 1
+    },
+    {
+      "id": "Gift_Tree_Gift_7",
+      "asset": "Gift_Tree_Gift_7",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        0.55,
+        -0.003,
+        -1.02
+      ],
+      "rotation_y_deg": 11.459,
+      "scale": 1
+    },
+    {
+      "id": "Loft_Deck",
+      "asset": "Loft_Deck",
+      "category": "structure",
+      "movable": false,
+      "position_gltf_yup": [
+        -0.01,
+        0,
+        -1.3
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Mantel_Candles",
+      "asset": "Mantel_Candles",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -1.09,
+        1.23,
+        -2.7
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Mantel_Lantern",
+      "asset": "Mantel_Lantern",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.15,
+        1.23,
+        -2.72
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Mushroom_Lamp",
+      "asset": "Mushroom_Lamp",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.82,
+        3.14,
+        -2.75
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Nightstand",
+      "asset": "Nightstand",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.82,
+        2.78,
+        -2.7425
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Picture_Back_1",
+      "asset": "Picture_Back_1",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.25,
+        3.85,
+        -2.9534
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Picture_Back_2",
+      "asset": "Picture_Back_2",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        -1.7,
+        3.85,
+        -2.957
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Picture_Back_3",
+      "asset": "Picture_Back_3",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        0.55,
+        4.19,
+        -2.957
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Picture_Mantel",
+      "asset": "Picture_Mantel",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.6,
+        1.34,
+        -2.9582
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Platform_Base",
+      "asset": "Platform_Base",
+      "category": "structure",
+      "movable": false,
+      "position_gltf_yup": [
+        0.075,
+        -0.4,
+        -0.075
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Poinsettia",
+      "asset": "Poinsettia",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.47936,
+        0.55,
+        -2.81153
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Pouf",
+      "asset": "Pouf",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.1,
+        0.01,
+        2
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Railing_Loft_Front",
+      "asset": "Railing_Loft_Front",
+      "category": "upper",
+      "movable": false,
+      "position_gltf_yup": [
+        -0.389,
+        2.78,
+        -1.3
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Railing_Walkway",
+      "asset": "Railing_Walkway",
+      "category": "upper",
+      "movable": false,
+      "position_gltf_yup": [
+        2.2,
+        2.78,
+        -0.445
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Rug",
+      "asset": "Rug",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.75,
+        0,
+        1.2
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Shelf_Books",
+      "asset": "Shelf_Books",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        1.305,
+        3.945,
+        -2.895
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Shelf_Lantern",
+      "asset": "Shelf_Lantern",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        1.7,
+        3.595,
+        -2.89
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Shelf_Plant",
+      "asset": "Shelf_Plant",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        1.65,
+        3.945,
+        -2.89
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Shelf_Unit",
+      "asset": "Shelf_Unit",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        1.5,
+        3.45,
+        -2.89
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Small_Christmas_Tree",
+      "asset": "Small_Christmas_Tree",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        2.60041,
+        2.78,
+        -0.50541
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Sofa",
+      "asset": "Sofa",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.59477,
+        0,
+        -0.79023
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Sofa_Pillow_Plaid",
+      "asset": "Sofa_Pillow_Plaid",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.7,
+        0.44384,
+        -0.49
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Sofa_Pillow_Snow",
+      "asset": "Sofa_Pillow_Snow",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        2.6978,
+        0.44457,
+        -0.93
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Stair",
+      "asset": "Stair",
+      "category": "lower",
+      "movable": false,
+      "position_gltf_yup": [
+        2.6275,
+        -0.13059,
+        1.58
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "String_Lights",
+      "asset": "String_Lights",
+      "category": "lights",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.00003,
+        4.88,
+        -2.95
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "TV_Cabinet",
+      "asset": "TV_Cabinet",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.2,
+        0,
+        -2.7785
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "TV_Cabinet_Lantern",
+      "asset": "TV_Cabinet_Lantern",
+      "category": "lower",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.2,
+        0.55,
+        -2.8
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Tent",
+      "asset": "Tent",
+      "category": "upper",
+      "movable": true,
+      "position_gltf_yup": [
+        0,
+        2.75935,
+        -2.45
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Wall_Back",
+      "asset": "Wall_Back",
+      "category": "structure",
+      "movable": false,
+      "position_gltf_yup": [
+        0.075,
+        -0.03,
+        -3.175
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Wall_Right",
+      "asset": "Wall_Right",
+      "category": "structure",
+      "movable": false,
+      "position_gltf_yup": [
+        3.175,
+        -0.03,
+        0.125
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Window_Back",
+      "asset": "Window_Back",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        -2.2,
+        0.74,
+        -2.961
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Window_Right_Lower",
+      "asset": "Window_Right_Lower",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        2.956,
+        1.07,
+        -0.77
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Window_Right_Upper",
+      "asset": "Window_Right_Upper",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        2.96,
+        3.29,
+        -0.5
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    },
+    {
+      "id": "Wreath",
+      "asset": "Wreath",
+      "category": "wall decor",
+      "movable": true,
+      "position_gltf_yup": [
+        -0.85115,
+        3.98162,
+        -2.93934
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1
+    }
+  ],
+  "web_note": "Heavy meshes simplified with gltf-transform weld+simplify+resize(1024); no Draco/meshopt (loader not configured)."
+}

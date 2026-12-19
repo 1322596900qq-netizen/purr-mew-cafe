@@ -1,0 +1,65 @@
+using UnityEditor;
+using UnityEngine;
+
+// 自动配置移动端（Android ARM64）音频与纹理导入策略：
+// - 猫叫 WAV：DecompressOnLoad（零延迟池化播放）
+// - BGM MP3：Streaming + Vorbis（低内存占用）
+// - 房间烘焙纹理：Android ASTC 6x6 + 最大 1024px（控制显存峰值）
+public class PurrMewAssetPostprocessor : AssetPostprocessor
+{
+    void OnPreprocessAudio()
+    {
+        var ai = assetImporter as AudioImporter;
+        if (ai == null) return;
+        string p = assetPath.Replace('\\', '/');
+
+        if (p.Contains("Resources/Audio/Meows/"))
+        {
+            var s = ai.defaultSampleSettings;
+            s.loadType = AudioClipLoadType.DecompressOnLoad;
+            s.compressionFormat = AudioCompressionFormat.ADPCM;
+            s.preloadAudioData = true;
+            ai.defaultSampleSettings = s;
+            ai.forceToMono = true;
+        }
+        else if (p.Contains("Resources/Audio/Bgm/"))
+        {
+            var s = ai.defaultSampleSettings;
+            s.loadType = AudioClipLoadType.Streaming;
+            s.compressionFormat = AudioCompressionFormat.Vorbis;
+            s.quality = 0.68f;
+            s.preloadAudioData = false;
+            ai.defaultSampleSettings = s;
+        }
+    }
+
+    void OnPreprocessTexture()
+    {
+        var ti = assetImporter as TextureImporter;
+        if (ti == null) return;
+        string p = assetPath.Replace('\\', '/');
+
+        if (p.Contains("PurrMew/Rooms/") && p.Contains("/Textures/"))
+        {
+            ti.textureType = TextureImporterType.Default;
+            ti.sRGBTexture = true;
+            ti.mipmapEnabled = true;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.maxTextureSize = 1024;
+
+            var android = ti.GetPlatformTextureSettings("Android");
+            android.overridden = true;
+            android.maxTextureSize = 1024;
+            android.format = TextureImporterFormat.ASTC_6x6;
+            ti.SetPlatformTextureSettings(android);
+        }
+        else if (p.Contains("Resources/UI/") || p.Contains("Resources/Covers/"))
+        {
+            ti.textureType = TextureImporterType.Default;
+            ti.sRGBTexture = true;
+            ti.mipmapEnabled = false;
+            ti.npotScale = TextureImporterNPOTScale.None;
+            ti.maxTextureSize = 1024;
+        }
+    }
+}

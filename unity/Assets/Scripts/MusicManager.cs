@@ -1,0 +1,328 @@
+using System;
+using UnityEngine;
+
+// 1:1 移植 web/js/music_manager.js
+// 三独立歌单（猫咖日常 / 圣诞小屋专属 / 分手告别与回忆相册）
+// 支持 2s 淡入淡出、1.5s 曲间留白、3s 等功率交叉淡化、4.5s 回标题渐弱、三路音量持久化
+public class MusicManager : MonoBehaviour
+{
+    public static MusicManager Instance { get; private set; }
+
+    public enum PlaylistMode { Boot, Cafe, Christmas, Album, Farewell, Title }
+
+    [Serializable]
+    public struct TrackInfo
+    {
+        public string resourceName;
+        public string title;
+    }
+
+    static readonly TrackInfo[] CafeTracks =
+    {
+        new TrackInfo { resourceName = "Audio/Bgm/cat_cafe", title = "猫咖音乐" },
+        new TrackInfo { resourceName = "Audio/Bgm/sunlight_windowsill", title = "Sunlight on the Windowsill" },
+        new TrackInfo { resourceName = "Audio/Bgm/yidiandian", title = "一点点" },
+        new TrackInfo { resourceName = "Audio/Bgm/cat_dance", title = "猫的舞步" }
+    };
+
+    static readonly TrackInfo[] ChristmasTracks =
+    {
+        new TrackInfo { resourceName = "Audio/Bgm/all_i_want_for_christmas", title = "All I Want for Christmas Is You" },
+        new TrackInfo { resourceName = "Audio/Bgm/first_snow", title = "初雪" },
+        new TrackInfo { resourceName = "Audio/Bgm/last_christmas", title = "Last Christmas" }
+    };
+
+    static readonly TrackInfo[] FarewellTracks =
+    {
+        new TrackInfo { resourceName = "Audio/Bgm/the_fact_you_left", title = "你离开的事实" },
+        new TrackInfo { resourceName = "Audio/Bgm/however_far", title = "多远都要在一起" }
+    };
+
+    const string PrefMaster = "purr_vol_master";
+    const string PrefMusic = "purr_vol_music";
+    const string PrefCat = "purr_vol_cat";
+
+    class Deck
+    {
+        public AudioSource source;
+        public TrackInfo[] tracks;
+        public int index;
+        public float level;
+        public float targetLevel;
+        public float fadeSpeed;
+        public float gapTimer;
+        public bool active;
+        public bool userPaused;
+        public string currentTitle = "";
+    }
+
+    Deck cafeDeck;
+    Deck xmasDeck;
+    Deck farewellDeck;
+
+    public PlaylistMode Mode { get; private set; } = PlaylistMode.Boot;
+    public int MasterVol { get; private set; } = 80;
+    public int MusicVol { get; private set; } = 80;
+    public int CatVol { get; private set; } = 80;
+    public bool IsUserPaused => ActiveDeck != null && ActiveDeck.userPaused;
+    public string CurrentTrackTitle => ActiveDeck != null ? ActiveDeck.currentTitle : "静音";
+
+    string currentRoomId = "xmas_duplex";
+    bool isChristmasRoom = true;
+
+    Deck ActiveDeck
+    {
+        get
+        {
+            if (Mode == PlaylistMode.Album || Mode == PlaylistMode.Farewell) return farewellDeck;
+            if (Mode == PlaylistMode.Christmas) return xmasDeck;
+            if (Mode == PlaylistMode.Cafe) return cafeDeck;
+            return null;
+        }
+    }
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+        Instance = this;
+
+        MasterVol = Mathf.Clamp(PlayerPrefs.GetInt(PrefMaster, 80), 0, 100);
+        MusicVol = Mathf.Clamp(PlayerPrefs.GetInt(PrefMusic, 80), 0, 100);
+        CatVol = Mathf.Clamp(PlayerPrefs.GetInt(PrefCat, 80), 0, 100);
+
+        cafeDeck = CreateDeck("Deck_Cafe", CafeTracks);
+        xmasDeck = CreateDeck("Deck_Xmas", ChristmasTracks);
+        farewellDeck = CreateDeck("Deck_Farewell", FarewellTracks);
+        ApplyVolumes();
+    }
+
+    Deck CreateDeck(string name, TrackInfo[] tracks)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(transform, false);
+        var src = go.AddComponent<AudioSource>();
+        src.playOnAwake = false;
+        src.loop = false;
+        src.spatialBlend = 0f;
+        return new Deck { source = src, tracks = tracks, index = 0, fadeSpeed = 0.5f };
+    }
+
+    float MusicBusGain => (MasterVol / 100f) * (MusicVol / 100f);
+    float CatBusGain => (MasterVol / 100f) * (CatVol / 100f);
+
+    public void SetVolumes(int master, int music, int cat)
+    {
+        MasterVol = Mathf.Clamp(master, 0, 100);
+        MusicVol = Mathf.Clamp(music, 0, 100);
+        CatVol = Mathf.Clamp(cat, 0, 100);
+        PlayerPrefs.SetInt(PrefMaster, MasterVol);
+        PlayerPrefs.SetInt(PrefMusic, MusicVol);
+        PlayerPrefs.SetInt(PrefCat, CatVol);
+        PlayerPrefs.Save();
+        ApplyVolumes();
+    }
+
+    void ApplyVolumes()
+    {
+        float g = MusicBusGain;
+        if (cafeDeck != null) cafeDeck.source.volume = cafeDeck.level * g;
+        if (xmasDeck != null) xmasDeck.source.volume = xmasDeck.level * g;
+        if (farewellDeck != null) farewellDeck.source.volume = farewellDeck.level * g;
+        if (CatAudioManager.Instance != null) CatAudioManager.Instance.SetVolume(CatBusGain);
+    }
+
+    public void StartForCurrentRoom()
+    {
+        SetRoom(currentRoomId, true);
+    }
+
+    public void SetRoom(string roomId, bool startNow = true)
+    {
+        currentRoomId = string.IsNullOrEmpty(roomId) ? "xmas_duplex" : roomId;
+        isChristmasRoom = (currentRoomId == "xmas_duplex" || currentRoomId == "christmas");
+        if (!startNow || Mode == PlaylistMode.Boot || Mode == PlaylistMode.Farewell || Mode == PlaylistMode.Album) return;
+
+        if (isChristmasRoom)
+        {
+            Mode = PlaylistMode.Christmas;
+            FadeDeck(cafeDeck, 0f, 1.5f);
+            FadeDeck(farewellDeck, 0f, 1.5f);
+            EnsurePlaying(xmasDeck, 2.0f);
+        }
+        else
+        {
+            Mode = PlaylistMode.Cafe;
+            FadeDeck(xmasDeck, 0f, 1.5f);
+            FadeDeck(farewellDeck, 0f, 1.5f);
+            EnsurePlaying(cafeDeck, 2.0f);
+        }
+    }
+
+    public void EnterAlbum()
+    {
+        if (Mode == PlaylistMode.Farewell) return;
+        Mode = PlaylistMode.Album;
+        FadeDeck(cafeDeck, 0f, 3.0f);
+        FadeDeck(xmasDeck, 0f, 3.0f);
+        EnsurePlaying(farewellDeck, 3.0f);
+    }
+
+    public void ExitAlbum()
+    {
+        if (Mode != PlaylistMode.Album) return;
+        FadeDeck(farewellDeck, 0f, 3.0f);
+        Mode = isChristmasRoom ? PlaylistMode.Christmas : PlaylistMode.Cafe;
+        EnsurePlaying(isChristmasRoom ? xmasDeck : cafeDeck, 3.0f);
+    }
+
+    public void EnterFarewell()
+    {
+        Mode = PlaylistMode.Farewell;
+        FadeDeck(cafeDeck, 0f, 2.5f);
+        FadeDeck(xmasDeck, 0f, 2.5f);
+        EnsurePlaying(farewellDeck, 2.5f);
+    }
+
+    public void CancelFarewell()
+    {
+        FadeDeck(farewellDeck, 0f, 2.5f);
+        Mode = isChristmasRoom ? PlaylistMode.Christmas : PlaylistMode.Cafe;
+        EnsurePlaying(isChristmasRoom ? xmasDeck : cafeDeck, 2.5f);
+    }
+
+    public void FadeOutToTitle()
+    {
+        Mode = PlaylistMode.Title;
+        FadeDeck(cafeDeck, 0f, 4.5f);
+        FadeDeck(xmasDeck, 0f, 4.5f);
+        FadeDeck(farewellDeck, 0f, 4.5f);
+    }
+
+    public void TogglePlayPause()
+    {
+        var d = ActiveDeck;
+        if (d == null) return;
+        d.userPaused = !d.userPaused;
+        if (d.userPaused)
+        {
+            FadeDeck(d, 0f, 0.6f);
+        }
+        else
+        {
+            if (d.source.clip == null) PlayTrack(d, d.index, 0.8f);
+            else { if (!d.source.isPlaying) d.source.UnPause(); FadeDeck(d, 1f, 0.8f); }
+        }
+    }
+
+    public void NextTrack()
+    {
+        var d = ActiveDeck;
+        if (d == null || d.tracks == null || d.tracks.Length == 0) return;
+        d.userPaused = false;
+        d.index = (d.index + 1) % d.tracks.Length;
+        PlayTrack(d, d.index, 1.5f);
+    }
+
+    void EnsurePlaying(Deck d, float fadeSec)
+    {
+        if (d == null) return;
+        d.active = true;
+        if (d.userPaused) return;
+        if (d.source.clip == null)
+        {
+            PlayTrack(d, d.index, fadeSec);
+        }
+        else
+        {
+            if (!d.source.isPlaying) d.source.UnPause();
+            FadeDeck(d, 1f, fadeSec);
+        }
+    }
+
+    void PlayTrack(Deck d, int idx, float fadeSec)
+    {
+        if (d == null || d.tracks == null || d.tracks.Length == 0) return;
+        d.index = ((idx % d.tracks.Length) + d.tracks.Length) % d.tracks.Length;
+        var info = d.tracks[d.index];
+        var clip = Resources.Load<AudioClip>(info.resourceName);
+        if (clip == null)
+        {
+            // 找不到则跳下一首
+            for (int tries = 1; tries < d.tracks.Length; tries++)
+            {
+                int alt = (d.index + tries) % d.tracks.Length;
+                clip = Resources.Load<AudioClip>(d.tracks[alt].resourceName);
+                if (clip != null) { d.index = alt; info = d.tracks[alt]; break; }
+            }
+        }
+        if (clip == null) return;
+        d.source.clip = clip;
+        d.currentTitle = info.title;
+        d.level = 0f;
+        d.source.volume = 0f;
+        d.source.Play();
+        d.active = true;
+        d.gapTimer = 0f;
+        FadeDeck(d, 1f, fadeSec);
+    }
+
+    void FadeDeck(Deck d, float target, float durationSec)
+    {
+        if (d == null) return;
+        d.targetLevel = Mathf.Clamp01(target);
+        d.fadeSpeed = durationSec > 0.01f ? (1f / durationSec) : 100f;
+        if (target <= 0.001f) d.active = false;
+    }
+
+    void Update()
+    {
+        float dt = Time.unscaledDeltaTime;
+        UpdateDeck(cafeDeck, dt);
+        UpdateDeck(xmasDeck, dt);
+        UpdateDeck(farewellDeck, dt);
+    }
+
+    void UpdateDeck(Deck d, float dt)
+    {
+        if (d == null) return;
+        if (Mathf.Abs(d.level - d.targetLevel) > 0.0005f)
+        {
+            d.level = Mathf.MoveTowards(d.level, d.targetLevel, d.fadeSpeed * dt);
+            d.source.volume = d.level * MusicBusGain;
+            if (d.level <= 0.001f && d.targetLevel <= 0.001f && d.source.isPlaying)
+            {
+                d.source.Pause();
+            }
+        }
+        else
+        {
+            d.source.volume = d.level * MusicBusGain;
+        }
+
+        // 自然曲终衔接（尾声 2s 自动淡出，结束后 1.5s 静默再播下一首）
+        if (d.active && !d.userPaused && d.source.clip != null)
+        {
+            if (d.source.isPlaying)
+            {
+                float rem = d.source.clip.length - d.source.time;
+                if (rem <= 2.0f && d.targetLevel > 0.5f)
+                {
+                    d.targetLevel = 0f;
+                    d.fadeSpeed = 0.5f;
+                }
+            }
+            else if (d.gapTimer <= 0f)
+            {
+                d.gapTimer = 1.5f;
+            }
+            else
+            {
+                d.gapTimer -= dt;
+                if (d.gapTimer <= 0f)
+                {
+                    PlayTrack(d, d.index + 1, 2.0f);
+                }
+            }
+        }
+    }
+}

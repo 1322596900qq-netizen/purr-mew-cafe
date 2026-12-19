@@ -1,12 +1,13 @@
 using UnityEngine;
 
 // Smooth damped OrbitCamera ported from main.js OrbitControls + touch gestures.
-// Supports single-finger/left-mouse orbit, pinch/wheel zoom, smooth glide to cats/overview, and tap-to-pet.
+// Supports single-finger/left-mouse orbit, pinch/wheel zoom, smooth glide to rooms/cats/overview,
+// tap-to-pet, long-press hold/drag cat to floor or high perches, tap ball to kick, and decor item drag.
 public class OrbitCameraTouch : MonoBehaviour
 {
-    public Vector3 defaultPortraitPos = new Vector3(22.0f, 19.2f, 22.0f);
-    public Vector3 defaultLandscapePos = new Vector3(14.5f, 12.8f, 14.5f);
-    public Vector3 defaultTarget = new Vector3(0.2f, 1.3f, 0.1f);
+    public Vector3 defaultPortraitPos = new Vector3(13.5f, 11.2f, 13.5f);
+    public Vector3 defaultLandscapePos = new Vector3(10.5f, 9.0f, 10.5f);
+    public Vector3 defaultTarget = new Vector3(0.0f, 1.4f, 0.0f);
 
     public float minDistance = 1.6f;
     public float maxDistance = 42.0f;
@@ -38,8 +39,10 @@ public class OrbitCameraTouch : MonoBehaviour
     float pressTime;
     bool dragged;
     bool pointerStartedOnUI;
+    bool pressing;
+    RiggedCatController pressCandidateCat;
     RiggedCatController shakeTrackCat;
-    float shakeLastScreenX;
+    bool draggingDecorItem;
     float lastPinch;
     bool lastPortrait;
 
@@ -57,19 +60,31 @@ public class OrbitCameraTouch : MonoBehaviour
         ApplyDefaultOverview(instant: true);
     }
 
-    public void ApplyDefaultOverview(bool instant = false)
+    public void FocusRoomView(Vector3 camPos, Vector3 target, bool instant = false)
     {
         followCat = null;
-        bool portrait = Screen.height >= Screen.width;
-        Vector3 camPos = portrait ? defaultPortraitPos : defaultLandscapePos;
-        Vector3 offset = camPos - defaultTarget;
-        float dist = offset.magnitude;
-        float p = Mathf.Asin(Mathf.Clamp(offset.y / Mathf.Max(0.001f, dist), -1f, 1f)) * Mathf.Rad2Deg;
+        var spec = RoomManager.Instance != null ? RoomManager.Instance.ActiveSpec : null;
+        if (spec != null)
+        {
+            defaultPortraitPos = spec.camPortrait;
+            defaultLandscapePos = spec.camLandscape;
+            defaultTarget = spec.camTarget;
+        }
+        else
+        {
+            defaultPortraitPos = camPos;
+            defaultLandscapePos = camPos;
+            defaultTarget = target;
+        }
+
+        Vector3 offset = camPos - target;
+        float dist = Mathf.Clamp(offset.magnitude, minDistance, maxDistance);
+        float p = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(offset.y / Mathf.Max(0.001f, dist), -1f, 1f)) * Mathf.Rad2Deg, minPitch, maxPitch);
         float y = Mathf.Atan2(-offset.x, -offset.z) * Mathf.Rad2Deg;
 
         if (instant)
         {
-            focusPoint = targetFocus = defaultTarget;
+            focusPoint = targetFocus = target;
             yaw = targetYaw = y;
             pitch = targetPitch = p;
             distance = targetDistance = dist;
@@ -78,8 +93,23 @@ public class OrbitCameraTouch : MonoBehaviour
         }
         else
         {
-            StartGlide(defaultTarget, y, p, dist, 0.65f);
+            StartGlide(target, y, p, dist, 0.65f);
         }
+    }
+
+    public void ApplyDefaultOverview(bool instant = false)
+    {
+        followCat = null;
+        var spec = RoomManager.Instance != null ? RoomManager.Instance.ActiveSpec : null;
+        if (spec != null)
+        {
+            defaultPortraitPos = spec.camPortrait;
+            defaultLandscapePos = spec.camLandscape;
+            defaultTarget = spec.camTarget;
+        }
+        bool portrait = Screen.height >= Screen.width;
+        Vector3 camPos = portrait ? defaultPortraitPos : defaultLandscapePos;
+        FocusRoomView(camPos, defaultTarget, instant);
     }
 
     public void FocusCat(RiggedCatController cat, bool instant = false)
@@ -91,7 +121,6 @@ public class OrbitCameraTouch : MonoBehaviour
             return;
         }
         Vector3 fp = cat.GetFocusPoint();
-        // Frame cat cleanly from front-3/4 angle so its HD face and velvet fur shine
         float catFrontYaw = cat.transform.eulerAngles.y;
         float camLookYaw = catFrontYaw + 180f - 24f;
         float desiredDist = (Screen.height >= Screen.width ? 3.2f : 2.5f) * cat.ScaleRatio;
@@ -127,16 +156,33 @@ public class OrbitCameraTouch : MonoBehaviour
         glideDuration = Mathf.Max(0.1f, dur);
     }
 
+    bool IsBlockedByOverlay()
+    {
+        if (CoverScreen.Instance != null && CoverScreen.Instance.IsCoverVisible) return true;
+        if (FarewellFlow.Instance != null && FarewellFlow.Instance.IsRunning) return true;
+        if (PhotoWallSystem.Instance != null && (PhotoWallSystem.Instance.IsLightboxOpen || PhotoWallSystem.Instance.IsPhotoWallMode)) return true;
+        if (PurrMewHud.Instance != null && PurrMewHud.Instance.IsModalOpen) return true;
+        return false;
+    }
+
     void Update()
     {
         bool portrait = Screen.height >= Screen.width;
-        if (portrait != lastPortrait && followCat == null && !gliding)
+        if (portrait != lastPortrait)
         {
             lastPortrait = portrait;
-            ApplyDefaultOverview(instant: false);
+            if (followCat == null && !gliding) ApplyDefaultOverview(instant: false);
         }
 
-        HandleInput();
+        if (!IsBlockedByOverlay())
+        {
+            HandleInput();
+            CheckLongPressHold();
+        }
+        else if (pressing)
+        {
+            CancelPress();
+        }
 
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
         if (gliding)
@@ -160,7 +206,7 @@ public class OrbitCameraTouch : MonoBehaviour
         }
         else
         {
-            if (followCat != null)
+            if (followCat != null && (CatAiCoordinator.Instance == null || CatAiCoordinator.Instance.HeldCat != followCat))
             {
                 targetFocus = followCat.GetFocusPoint();
             }
@@ -174,10 +220,36 @@ public class OrbitCameraTouch : MonoBehaviour
         ApplyTransform();
     }
 
+    void CheckLongPressHold()
+    {
+        if (!pressing || pointerStartedOnUI || dragged || pressCandidateCat == null) return;
+        if (CatAiCoordinator.Instance == null || CatAiCoordinator.Instance.HeldCat != null) return;
+        if (DecorSystem.Instance != null && DecorSystem.Instance.IsDecorMode) return;
+
+        if (Time.unscaledTime - pressTime >= 0.45f)
+        {
+            CatAiCoordinator.Instance.BeginHoldCat(pressCandidateCat);
+            pressCandidateCat = null;
+        }
+    }
+
+    void CancelPress()
+    {
+        pressing = false;
+        pressCandidateCat = null;
+        shakeTrackCat = null;
+        draggingDecorItem = false;
+        if (CatAiCoordinator.Instance != null && CatAiCoordinator.Instance.HeldCat != null)
+            CatAiCoordinator.Instance.ReleaseHeldCat();
+    }
+
     void HandleInput()
     {
         if (Input.touchCount >= 2)
         {
+            if (CatAiCoordinator.Instance != null && CatAiCoordinator.Instance.HeldCat != null)
+                CatAiCoordinator.Instance.ReleaseHeldCat();
+            pressCandidateCat = null;
             Touch a = Input.GetTouch(0);
             Touch b = Input.GetTouch(1);
             float d = Vector2.Distance(a.position, b.position);
@@ -196,8 +268,8 @@ public class OrbitCameraTouch : MonoBehaviour
         {
             Touch t = Input.GetTouch(0);
             if (t.phase == TouchPhase.Began) BeginPress(t.position);
-            else if (t.phase == TouchPhase.Moved && !pointerStartedOnUI) Drag(t.deltaPosition);
-            else if (t.phase == TouchPhase.Ended && !pointerStartedOnUI) EndPress(t.position);
+            else if (t.phase == TouchPhase.Moved && !pointerStartedOnUI) Drag(t.deltaPosition, t.position);
+            else if ((t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) && !pointerStartedOnUI) EndPress(t.position);
             return;
         }
 
@@ -205,7 +277,8 @@ public class OrbitCameraTouch : MonoBehaviour
         if (Input.GetMouseButton(0) && !pointerStartedOnUI)
         {
             Vector2 delta = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 12f;
-            if (delta.sqrMagnitude > 0f) Drag(delta);
+            if (delta.sqrMagnitude > 0f || (CatAiCoordinator.Instance != null && CatAiCoordinator.Instance.HeldCat != null) || draggingDecorItem)
+                Drag(delta, Input.mousePosition);
         }
         if (Input.GetMouseButtonUp(0) && !pointerStartedOnUI) EndPress(Input.mousePosition);
 
@@ -223,52 +296,164 @@ public class OrbitCameraTouch : MonoBehaviour
         pressPos = p;
         pressTime = Time.unscaledTime;
         dragged = false;
+        pressing = true;
         pointerStartedOnUI = PurrMewHud.IsPointerOverHud(p);
+        pressCandidateCat = null;
         shakeTrackCat = null;
-        shakeLastScreenX = p.x;
-        // If pressing near a cat already in Pet mode, track left-right shakes for dizzy.
+        draggingDecorItem = false;
+
         var cam = GetComponent<Camera>();
-        if (cam != null && !pointerStartedOnUI)
+        if (cam == null || pointerStartedOnUI) return;
+
+        Ray ray = cam.ScreenPointToRay(p);
+        if (DecorSystem.Instance != null && DecorSystem.Instance.IsDecorMode)
         {
-            Ray ray = cam.ScreenPointToRay(p);
-            if (Physics.Raycast(ray, out RaycastHit hit, 120f))
+            if (Physics.Raycast(ray, out RaycastHit dHit, 120f))
             {
-                var cat = hit.collider.GetComponentInParent<RiggedCatController>();
-                if (cat != null && cat.mode == RiggedCatController.CatMode.Pet)
+                var found = FindDecorItemByTransform(dHit.collider.transform);
+                if (found != null)
+                {
+                    DecorSystem.Instance.SelectItem(found);
+                    draggingDecorItem = true;
+                    return;
+                }
+            }
+            return;
+        }
+
+        if (Physics.Raycast(ray, out RaycastHit hit, 120f))
+        {
+            var cat = hit.collider.GetComponentInParent<RiggedCatController>();
+            if (cat != null)
+            {
+                pressCandidateCat = cat;
+                if (cat.mode == RiggedCatController.CatMode.Pet)
                     shakeTrackCat = cat;
             }
         }
     }
 
-    void Drag(Vector2 delta)
+    DecorSystem.DecorItem FindDecorItemByTransform(Transform tr)
+    {
+        if (DecorSystem.Instance == null || tr == null) return null;
+        var items = DecorSystem.Instance.Items;
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (items[i].root != null && tr.IsChildOf(items[i].root.transform))
+                return items[i];
+        }
+        return null;
+    }
+
+    bool RaycastFloorPlane(Vector2 screenPos, out Vector3 worldPt)
+    {
+        worldPt = Vector3.zero;
+        var cam = GetComponent<Camera>();
+        if (cam == null) return false;
+        Ray ray = cam.ScreenPointToRay(screenPos);
+        if (Physics.Raycast(ray, out RaycastHit hit, 120f, 1 << 8))
+        {
+            worldPt = hit.point;
+            return true;
+        }
+        Plane floor = new Plane(Vector3.up, Vector3.zero);
+        if (floor.Raycast(ray, out float enter))
+        {
+            worldPt = ray.GetPoint(enter);
+            return true;
+        }
+        return false;
+    }
+
+    void Drag(Vector2 delta, Vector2 cur)
     {
         gliding = false;
-        Vector2 cur = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+
+        // 1. 正在拎着猫拖拽
+        if (CatAiCoordinator.Instance != null && CatAiCoordinator.Instance.HeldCat != null)
+        {
+            if (RaycastFloorPlane(cur, out Vector3 pt))
+                CatAiCoordinator.Instance.DragHeldCatTo(pt.x, pt.z);
+            dragged = true;
+            return;
+        }
+
+        // 2. 装修模式下拖动选中家具
+        if (draggingDecorItem && DecorSystem.Instance != null && DecorSystem.Instance.IsDecorMode && DecorSystem.Instance.SelectedItem != null)
+        {
+            if (RaycastFloorPlane(cur, out Vector3 pt))
+                DecorSystem.Instance.MoveSelected(pt.x, pt.z);
+            dragged = true;
+            return;
+        }
+
+        // 3. 摸头摇晃眩晕彩蛋
         if (shakeTrackCat != null && CatOutfitSystem.Instance != null)
         {
             CatOutfitSystem.Instance.TrackShake(shakeTrackCat, cur.x);
-            shakeLastScreenX = cur.x;
         }
         else
         {
             targetYaw += delta.x * rotateSpeed;
             targetPitch = Mathf.Clamp(targetPitch - delta.y * rotateSpeed, minPitch, maxPitch);
         }
-        if (Vector2.Distance(cur, pressPos) > 12f * Mathf.Max(1f, Screen.dpi / 160f)) dragged = true;
+        if (Vector2.Distance(cur, pressPos) > 12f * Mathf.Max(1f, Screen.dpi / 160f))
+        {
+            dragged = true;
+            pressCandidateCat = null;
+        }
     }
 
     void EndPress(Vector2 p)
     {
+        pressing = false;
+        pressCandidateCat = null;
+        draggingDecorItem = false;
+
+        if (CatAiCoordinator.Instance != null && CatAiCoordinator.Instance.HeldCat != null)
+        {
+            CatAiCoordinator.Instance.ReleaseHeldCat();
+            return;
+        }
+
         if (dragged || Time.unscaledTime - pressTime > 0.42f) return;
         var cam = GetComponent<Camera>();
         if (cam == null) return;
         Ray ray = cam.ScreenPointToRay(p);
+
+        // 装修模式轻点地板移动选中家具
+        if (DecorSystem.Instance != null && DecorSystem.Instance.IsDecorMode)
+        {
+            if (Physics.Raycast(ray, out RaycastHit dHit, 120f))
+            {
+                var found = FindDecorItemByTransform(dHit.collider.transform);
+                if (found != null)
+                {
+                    DecorSystem.Instance.SelectItem(found);
+                    return;
+                }
+            }
+            if (DecorSystem.Instance.SelectedItem != null && RaycastFloorPlane(p, out Vector3 pt))
+                DecorSystem.Instance.MoveSelected(pt.x, pt.z);
+            return;
+        }
+
         if (Physics.Raycast(ray, out RaycastHit hit, 120f))
         {
             var cat = hit.collider.GetComponentInParent<RiggedCatController>();
             if (cat != null)
             {
                 PurrMewHud.SelectAndPetCat(cat);
+                return;
+            }
+            if (ToyBallSystem.Instance != null && ToyBallSystem.Instance.BallTransform != null &&
+                hit.collider.transform == ToyBallSystem.Instance.BallTransform)
+            {
+                Vector3 dir = (ToyBallSystem.Instance.BallTransform.position - cam.transform.position);
+                dir.y = 0f;
+                if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
+                ToyBallSystem.Instance.GiveImpulse(dir.normalized * 4.2f + Vector3.up * 1.4f);
+                return;
             }
         }
     }
