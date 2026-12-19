@@ -8,6 +8,8 @@ const path = require('path');
 const dir = __dirname;
 const isTest = process.argv.includes('--test');
 let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+// 单文件版标志：源码版（file://）提示条据此隐藏
+html = html.replace(/<head>/i, '<head>\n  <script>window.__PURR_MEW_STANDALONE__ = true;</script>');
 if (isTest) {
   // 测试包内置标志：确保安卓 content:// 打开也能可靠识别测试版，不读不写 localStorage
   html = html.replace(/<head>/i, '<head>\n  <script>window.__PURR_MEW_TEST_BUILD__ = true;</script>');
@@ -28,12 +30,15 @@ html = html.replace(/<script\s+src="([^"]+)"><\/script>/g, (m, src) => {
 });
 
 // 3. v10.9.0：把回忆照片（memories/...）与资源图片（assets/...）内嵌为 base64 dataURL
-//    匹配 JS/CSS/HTML 里以引号或括号包裹的相对路径，如 'memories/bruno/001.jpg'、"assets/farewell_suitcase.webp"
-const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+//    v10.10.0：同时把音乐（audio/...）内嵌，保证单文件离线包也能听歌
+const MIME = {
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav'
+};
 let embedCount = 0, embedBytes = 0;
 const missing = [];
 const embedCache = new Map();
-html = html.replace(/(["'(])((?:memories|assets)\/[^"'()\n\\]+?\.(?:jpe?g|png|webp))(["')])/gi, (m, q1, rel, q2, offset, whole) => {
+html = html.replace(/(["'(])((?:memories|assets|audio)\/[^"'()\n\\]+?\.(?:jpe?g|png|webp|mp3|m4a|ogg|wav))(["')])/gi, (m, q1, rel, q2, offset, whole) => {
   // 注释里的示例路径（// ... 或 * ...）不处理
   const lineStart = whole.lastIndexOf('\n', offset) + 1;
   const before = whole.slice(lineStart, offset);
