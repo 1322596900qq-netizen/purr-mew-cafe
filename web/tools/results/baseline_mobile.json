@@ -1,0 +1,3735 @@
+{
+  "label": "baseline_mobile",
+  "timestamp": "2026-12-19T11:17:02.452Z",
+  "mobile": true,
+  "file": "index.html",
+  "quality": "default",
+  "mute": "none",
+  "scenarios": {
+    "A": {
+      "scenario": "A",
+      "label": "baseline_mobile",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 37.65,
+      "meta": {
+        "simulatedMinutes": 10,
+        "realSec": 30,
+        "speed": 20
+      },
+      "report": {
+        "timeScale": 20,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 3600,
+        "renderedFrames": 1970,
+        "fpsAvg": 142.7,
+        "frameMs": {
+          "avg": 7.01,
+          "p50": 6.9,
+          "p95": 7.1,
+          "p99": 8.5,
+          "max": 20.5
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 2.71,
+          "p50": 2.3,
+          "p95": 4.4,
+          "p99": 5.6
+        },
+        "memory": {
+          "currentMB": 159.93,
+          "peakMB": 191.98
+        },
+        "gpu": {
+          "current": {
+            "calls": 160,
+            "triangles": 395812,
+            "geometries": 237,
+            "textures": 21,
+            "programs": 10
+          },
+          "maxCalls": 162,
+          "maxTextures": 22,
+          "maxGeometries": 237
+        },
+        "hangCount": 1,
+        "hangs": [
+          {
+            "t": 25043.7,
+            "kind": "render_loop_frozen",
+            "gapMs": 2500,
+            "phase": "scenario_A_start",
+            "recentMarks": [
+              {
+                "t": 6933.7,
+                "name": "scenario_A_start",
+                "detail": ""
+              }
+            ],
+            "recentErrors": [
+              {
+                "t": 25015.3,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_A_start"
+              },
+              {
+                "t": 25022,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_A_start"
+              },
+              {
+                "t": 25029,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_A_start"
+              },
+              {
+                "t": 25036,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_A_start"
+              },
+              {
+                "t": 25042.9,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_A_start"
+              }
+            ]
+          }
+        ],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "longTasksTop": [],
+        "errorCount": 200,
+        "errors": [
+          {
+            "t": 35591.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35598.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35605.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35612.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35619,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35626,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35633,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35639.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35646.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35654.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35661.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35667.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35674.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35681.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35688.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35695.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35702.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35709.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35716.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          },
+          {
+            "t": 35723.4,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_A_start"
+          }
+        ],
+        "audio": {
+          "audioElementsCreated": 5,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 10,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 4,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 6.93,
+            "room": "xmas_duplex",
+            "frames": 12,
+            "renderedFrames": 5,
+            "mem": {
+              "usedMB": 191.98,
+              "totalMB": 223.84,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.04,
+            "room": "xmas_duplex",
+            "frames": 288,
+            "renderedFrames": 281,
+            "mem": {
+              "usedMB": 152.85,
+              "totalMB": 179.62,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 11.95,
+            "room": "xmas_duplex",
+            "frames": 539,
+            "renderedFrames": 532,
+            "mem": {
+              "usedMB": 151.97,
+              "totalMB": 180.73,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 158,
+              "triangles": 395630,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.04,
+            "room": "xmas_duplex",
+            "frames": 975,
+            "renderedFrames": 968,
+            "mem": {
+              "usedMB": 152.04,
+              "totalMB": 182.79,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 159,
+              "triangles": 395596,
+              "geometries": 234,
+              "textures": 20,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 16.95,
+            "room": "xmas_duplex",
+            "frames": 1249,
+            "renderedFrames": 1242,
+            "mem": {
+              "usedMB": 154.56,
+              "totalMB": 184.14,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 162,
+              "triangles": 395954,
+              "geometries": 237,
+              "textures": 22,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.04,
+            "room": "xmas_duplex",
+            "frames": 1682,
+            "renderedFrames": 1675,
+            "mem": {
+              "usedMB": 161.32,
+              "totalMB": 185.05,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 21.96,
+            "room": "xmas_duplex",
+            "frames": 1956,
+            "renderedFrames": 1949,
+            "mem": {
+              "usedMB": 163.42,
+              "totalMB": 185.05,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 25.04,
+            "room": "xmas_duplex",
+            "frames": 2398,
+            "renderedFrames": 1970,
+            "mem": {
+              "usedMB": 151.76,
+              "totalMB": 185.8,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 26.97,
+            "room": "xmas_duplex",
+            "frames": 2673,
+            "renderedFrames": 1970,
+            "mem": {
+              "usedMB": 153.09,
+              "totalMB": 185.8,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 30.04,
+            "room": "xmas_duplex",
+            "frames": 3113,
+            "renderedFrames": 1970,
+            "mem": {
+              "usedMB": 155.21,
+              "totalMB": 185.8,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 31.97,
+            "room": "xmas_duplex",
+            "frames": 3392,
+            "renderedFrames": 1970,
+            "mem": {
+              "usedMB": 156.52,
+              "totalMB": 185.8,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 35.04,
+            "room": "xmas_duplex",
+            "frames": 3834,
+            "renderedFrames": 1970,
+            "mem": {
+              "usedMB": 158.61,
+              "totalMB": 185.8,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 36.98,
+            "room": "xmas_duplex",
+            "frames": 4112,
+            "renderedFrames": 1970,
+            "mem": {
+              "usedMB": 159.93,
+              "totalMB": 185.8,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 36.98,
+            "room": "xmas_duplex",
+            "frames": 4112,
+            "renderedFrames": 1970,
+            "mem": {
+              "usedMB": 159.93,
+              "totalMB": 185.8,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 395812,
+              "geometries": 237,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          }
+        ]
+      },
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        {
+          "t": 1797679030767,
+          "text": "[ToyBall] ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at updateCats (http://127.0.0.1:62595/js/toy_ball.js:470:29)\n    at Object.update (http://127.0.0.1:62595/js/toy_ball.js:534:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4873:34)"
+        }
+      ],
+      "pageExceptionCount": 2135,
+      "pageExceptions": [
+        {
+          "t": 1797679045245,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045247,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045254,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045261,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045268,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045275,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045282,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045289,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045296,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045303,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045310,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045317,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045324,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045331,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679045337,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        }
+      ]
+    },
+    "B": {
+      "scenario": "B",
+      "label": "baseline_mobile",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 37.99,
+      "meta": {
+        "simulatedMinutes": 5,
+        "realSec": 30,
+        "ballKicks": 10,
+        "triggeredMeows": 40
+      },
+      "report": {
+        "timeScale": 10,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 3600,
+        "renderedFrames": 2007,
+        "fpsAvg": 142.7,
+        "frameMs": {
+          "avg": 7.01,
+          "p50": 6.9,
+          "p95": 7.1,
+          "p99": 7.4,
+          "max": 76.5
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 2.28,
+          "p50": 2,
+          "p95": 4,
+          "p99": 5.1
+        },
+        "memory": {
+          "currentMB": 162.2,
+          "peakMB": 162.2
+        },
+        "gpu": {
+          "current": {
+            "calls": 155,
+            "triangles": 394038,
+            "geometries": 231,
+            "textures": 18,
+            "programs": 10
+          },
+          "maxCalls": 157,
+          "maxTextures": 18,
+          "maxGeometries": 231
+        },
+        "hangCount": 1,
+        "hangs": [
+          {
+            "t": 25035.1,
+            "kind": "render_loop_frozen",
+            "gapMs": 2498.9,
+            "phase": "scenario_B_start",
+            "recentMarks": [
+              {
+                "t": 7119.7,
+                "name": "scenario_B_start",
+                "detail": ""
+              }
+            ],
+            "recentErrors": [
+              {
+                "t": 25006.5,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_B_start"
+              },
+              {
+                "t": 25013.2,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_B_start"
+              },
+              {
+                "t": 25020.4,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_B_start"
+              },
+              {
+                "t": 25027.3,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_B_start"
+              },
+              {
+                "t": 25034.1,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_B_start"
+              }
+            ]
+          }
+        ],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "longTasksTop": [],
+        "errorCount": 200,
+        "errors": [
+          {
+            "t": 35832.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35839.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35846.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35853.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35860.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35867.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35874.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35881.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35888.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35895.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35902.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35908.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35916,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35923,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35929.8,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35936.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35943.8,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35950.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35957.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          },
+          {
+            "t": 35964.8,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_B_start"
+          }
+        ],
+        "audio": {
+          "audioElementsCreated": 5,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 47,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 5,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 7.12,
+            "room": "xmas_duplex",
+            "frames": 12,
+            "renderedFrames": 5,
+            "mem": {
+              "usedMB": 142.17,
+              "totalMB": 178.11,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.04,
+            "room": "xmas_duplex",
+            "frames": 260,
+            "renderedFrames": 253,
+            "mem": {
+              "usedMB": 154.88,
+              "totalMB": 179.62,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 154,
+              "triangles": 394072,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.13,
+            "room": "xmas_duplex",
+            "frames": 273,
+            "renderedFrames": 266,
+            "mem": {
+              "usedMB": 149.13,
+              "totalMB": 179.87,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 154,
+              "triangles": 394072,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 13.15,
+            "room": "xmas_duplex",
+            "frames": 693,
+            "renderedFrames": 686,
+            "mem": {
+              "usedMB": 147.08,
+              "totalMB": 182.19,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 17,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.03,
+            "room": "xmas_duplex",
+            "frames": 959,
+            "renderedFrames": 952,
+            "mem": {
+              "usedMB": 161.13,
+              "totalMB": 183.22,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 16.16,
+            "room": "xmas_duplex",
+            "frames": 1122,
+            "renderedFrames": 1115,
+            "mem": {
+              "usedMB": 157.95,
+              "totalMB": 183.72,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 19.18,
+            "room": "xmas_duplex",
+            "frames": 1551,
+            "renderedFrames": 1544,
+            "mem": {
+              "usedMB": 157.45,
+              "totalMB": 184.51,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 157,
+              "triangles": 395378,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.04,
+            "room": "xmas_duplex",
+            "frames": 1674,
+            "renderedFrames": 1667,
+            "mem": {
+              "usedMB": 159.57,
+              "totalMB": 184.76,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 22.19,
+            "room": "xmas_duplex",
+            "frames": 1981,
+            "renderedFrames": 1974,
+            "mem": {
+              "usedMB": 153.43,
+              "totalMB": 184.79,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 25.04,
+            "room": "xmas_duplex",
+            "frames": 2391,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 153.75,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 25.2,
+            "room": "xmas_duplex",
+            "frames": 2414,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 153.86,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 28.2,
+            "room": "xmas_duplex",
+            "frames": 2847,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 155.97,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 30.03,
+            "room": "xmas_duplex",
+            "frames": 3110,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 157.28,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 31.21,
+            "room": "xmas_duplex",
+            "frames": 3280,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 158.11,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 34.21,
+            "room": "xmas_duplex",
+            "frames": 3708,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 160.14,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 35.03,
+            "room": "xmas_duplex",
+            "frames": 3826,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 160.7,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 37.22,
+            "room": "xmas_duplex",
+            "frames": 4141,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 162.19,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          },
+          {
+            "t": 37.22,
+            "room": "xmas_duplex",
+            "frames": 4141,
+            "renderedFrames": 2007,
+            "mem": {
+              "usedMB": 162.2,
+              "totalMB": 185.85,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 155,
+              "triangles": 394038,
+              "geometries": 231,
+              "textures": 18,
+              "programs": 10
+            },
+            "hangs": 1,
+            "errors": 200
+          }
+        ]
+      },
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        {
+          "t": 1797679070131,
+          "text": "[ToyBall] ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at updateCats (http://127.0.0.1:62595/js/toy_ball.js:470:29)\n    at Object.update (http://127.0.0.1:62595/js/toy_ball.js:534:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4873:34)"
+        }
+      ],
+      "pageExceptionCount": 2127,
+      "pageExceptions": [
+        {
+          "t": 1797679084596,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084600,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084607,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084614,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084621,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084629,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084635,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084642,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084649,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084656,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084663,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084670,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084677,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084684,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679084691,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        }
+      ]
+    },
+    "C": {
+      "scenario": "C",
+      "label": "baseline_mobile",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 44.42,
+      "meta": {
+        "roomCount": 11,
+        "perRoom": [
+          {
+            "room": "xmas_duplex",
+            "switchMs": 85,
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 255,
+              "textures": 17,
+              "programs": 9
+            },
+            "mem": {
+              "usedMB": 158.19,
+              "totalMB": 177.7,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "christmas",
+            "switchMs": 3302,
+            "gpu": {
+              "calls": 406,
+              "triangles": 402928,
+              "geometries": 893,
+              "textures": 34,
+              "programs": 17
+            },
+            "mem": {
+              "usedMB": 167.93,
+              "totalMB": 225.09,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "bruno",
+            "switchMs": 554,
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 954,
+              "textures": 43,
+              "programs": 21
+            },
+            "mem": {
+              "usedMB": 216.08,
+              "totalMB": 257.46,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "at",
+            "switchMs": 989,
+            "gpu": {
+              "calls": 80,
+              "triangles": 713863,
+              "geometries": 1010,
+              "textures": 54,
+              "programs": 22
+            },
+            "mem": {
+              "usedMB": 277.98,
+              "totalMB": 343.43,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "sakura",
+            "switchMs": 949,
+            "gpu": {
+              "calls": 187,
+              "triangles": 488403,
+              "geometries": 1197,
+              "textures": 64,
+              "programs": 25
+            },
+            "mem": {
+              "usedMB": 388.2,
+              "totalMB": 441.49,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "sooah",
+            "switchMs": 938,
+            "gpu": {
+              "calls": 226,
+              "triangles": 500806,
+              "geometries": 1372,
+              "textures": 90,
+              "programs": 27
+            },
+            "mem": {
+              "usedMB": 486.87,
+              "totalMB": 537.08,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "ivan",
+            "switchMs": 998,
+            "gpu": {
+              "calls": 180,
+              "triangles": 447518,
+              "geometries": 1470,
+              "textures": 121,
+              "programs": 29
+            },
+            "mem": {
+              "usedMB": 379.91,
+              "totalMB": 435.7,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "apt_living",
+            "switchMs": 599,
+            "gpu": {
+              "calls": 194,
+              "triangles": 409386,
+              "geometries": 1634,
+              "textures": 166,
+              "programs": 30
+            },
+            "mem": {
+              "usedMB": 458.69,
+              "totalMB": 510.22,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "gpt6",
+            "switchMs": 2010,
+            "gpu": {
+              "calls": 395,
+              "triangles": 346290,
+              "geometries": 2026,
+              "textures": 170,
+              "programs": 39
+            },
+            "mem": {
+              "usedMB": 489.26,
+              "totalMB": 546.25,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "apt_kitchen",
+            "switchMs": 1729,
+            "gpu": {
+              "calls": 89,
+              "triangles": 309762,
+              "geometries": 2102,
+              "textures": 188,
+              "programs": 48
+            },
+            "mem": {
+              "usedMB": 429.96,
+              "totalMB": 488.37,
+              "limitMB": 4192
+            }
+          },
+          {
+            "room": "anuj",
+            "switchMs": 404,
+            "gpu": {
+              "calls": 140,
+              "triangles": 420742,
+              "geometries": 2207,
+              "textures": 207,
+              "programs": 46
+            },
+            "mem": {
+              "usedMB": 441.18,
+              "totalMB": 512.72,
+              "limitMB": 4192
+            }
+          }
+        ]
+      },
+      "report": {
+        "timeScale": 5,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 3338,
+        "renderedFrames": 3144,
+        "fpsAvg": 88.8,
+        "frameMs": {
+          "avg": 11.26,
+          "p50": 6.9,
+          "p95": 13.9,
+          "p99": 48.7,
+          "max": 1958.4
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 5.42,
+          "p50": 2.5,
+          "p95": 7.3,
+          "p99": 12.9
+        },
+        "memory": {
+          "currentMB": 441.4,
+          "peakMB": 489.26
+        },
+        "gpu": {
+          "current": {
+            "calls": 140,
+            "triangles": 420742,
+            "geometries": 2207,
+            "textures": 207,
+            "programs": 46
+          },
+          "maxCalls": 406,
+          "maxTextures": 207,
+          "maxGeometries": 2207
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 27,
+        "longTaskMaxMs": 1937,
+        "longTasksTop": [
+          {
+            "start": 10465.4,
+            "duration": 1937,
+            "name": "self",
+            "phase": "switch_christmas"
+          },
+          {
+            "start": 33158.6,
+            "duration": 1834,
+            "name": "self",
+            "phase": "switch_gpt6"
+          },
+          {
+            "start": 37372.3,
+            "duration": 1560,
+            "name": "self",
+            "phase": "switch_apt_kitchen"
+          },
+          {
+            "start": 20956.9,
+            "duration": 592,
+            "name": "self",
+            "phase": "switch_sakura"
+          },
+          {
+            "start": 17526.1,
+            "duration": 487,
+            "name": "self",
+            "phase": "switch_at"
+          },
+          {
+            "start": 23921.4,
+            "duration": 424,
+            "name": "self",
+            "phase": "switch_sooah"
+          },
+          {
+            "start": 27555.7,
+            "duration": 417,
+            "name": "self",
+            "phase": "switch_ivan"
+          },
+          {
+            "start": 27072.2,
+            "duration": 337,
+            "name": "self",
+            "phase": "switch_ivan"
+          },
+          {
+            "start": 9232,
+            "duration": 297,
+            "name": "self",
+            "phase": "switch_christmas"
+          },
+          {
+            "start": 24480,
+            "duration": 277,
+            "name": "self",
+            "phase": "switch_sooah"
+          }
+        ],
+        "errorCount": 46,
+        "errors": [
+          {
+            "t": 29871.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29877.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29884.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29891.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29898.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29905.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29912.4,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29919.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29926.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29933.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29940.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29947.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29954.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29961.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29968.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29975,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29981.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29988.8,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 29995.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          },
+          {
+            "t": 30002.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "switch_ivan"
+          }
+        ],
+        "audio": {
+          "audioElementsCreated": 5,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 17,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 2,
+          "maxConcurrentHtmlPlaying": 3,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 6.79,
+            "room": "xmas_duplex",
+            "frames": 9,
+            "renderedFrames": 2,
+            "mem": {
+              "usedMB": 193.75,
+              "totalMB": 220.42,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 12,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 9.1,
+            "room": "xmas_duplex",
+            "frames": 196,
+            "renderedFrames": 188,
+            "mem": {
+              "usedMB": 158.19,
+              "totalMB": 177.7,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 255,
+              "textures": 17,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.04,
+            "room": "xmas_duplex",
+            "frames": 218,
+            "renderedFrames": 190,
+            "mem": {
+              "usedMB": 165.36,
+              "totalMB": 197.22,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 255,
+              "textures": 17,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 14.62,
+            "room": "christmas",
+            "frames": 451,
+            "renderedFrames": 395,
+            "mem": {
+              "usedMB": 167.93,
+              "totalMB": 225.09,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 406,
+              "triangles": 402928,
+              "geometries": 893,
+              "textures": 34,
+              "programs": 17
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.2,
+            "room": "bruno",
+            "frames": 464,
+            "renderedFrames": 399,
+            "mem": {
+              "usedMB": 234.58,
+              "totalMB": 271.87,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 954,
+              "textures": 43,
+              "programs": 21
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 17.4,
+            "room": "bruno",
+            "frames": 782,
+            "renderedFrames": 717,
+            "mem": {
+              "usedMB": 216.08,
+              "totalMB": 257.46,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 954,
+              "textures": 43,
+              "programs": 21
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.03,
+            "room": "at",
+            "frames": 1030,
+            "renderedFrames": 955,
+            "mem": {
+              "usedMB": 266.75,
+              "totalMB": 343.43,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 80,
+              "triangles": 713863,
+              "geometries": 1010,
+              "textures": 54,
+              "programs": 22
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.6,
+            "room": "at",
+            "frames": 1112,
+            "renderedFrames": 1037,
+            "mem": {
+              "usedMB": 277.98,
+              "totalMB": 343.43,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 80,
+              "triangles": 713863,
+              "geometries": 1010,
+              "textures": 54,
+              "programs": 22
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 23.82,
+            "room": "sakura",
+            "frames": 1411,
+            "renderedFrames": 1319,
+            "mem": {
+              "usedMB": 388.2,
+              "totalMB": 441.49,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 187,
+              "triangles": 488403,
+              "geometries": 1197,
+              "textures": 64,
+              "programs": 25
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 25.04,
+            "room": "sooah",
+            "frames": 1467,
+            "renderedFrames": 1362,
+            "mem": {
+              "usedMB": 484.51,
+              "totalMB": 535.17,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 226,
+              "triangles": 500806,
+              "geometries": 1372,
+              "textures": 90,
+              "programs": 27
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 26.98,
+            "room": "sooah",
+            "frames": 1736,
+            "renderedFrames": 1631,
+            "mem": {
+              "usedMB": 486.87,
+              "totalMB": 537.08,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 226,
+              "triangles": 500806,
+              "geometries": 1372,
+              "textures": 90,
+              "programs": 27
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 30.04,
+            "room": "ivan",
+            "frames": 2044,
+            "renderedFrames": 1902,
+            "mem": {
+              "usedMB": 379.81,
+              "totalMB": 435.7,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 180,
+              "triangles": 447518,
+              "geometries": 1470,
+              "textures": 121,
+              "programs": 29
+            },
+            "hangs": 0,
+            "errors": 25
+          },
+          {
+            "t": 30.18,
+            "room": "ivan",
+            "frames": 2064,
+            "renderedFrames": 1902,
+            "mem": {
+              "usedMB": 379.91,
+              "totalMB": 435.7,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 180,
+              "triangles": 447518,
+              "geometries": 1470,
+              "textures": 121,
+              "programs": 29
+            },
+            "hangs": 0,
+            "errors": 45
+          },
+          {
+            "t": 32.99,
+            "room": "apt_living",
+            "frames": 2397,
+            "renderedFrames": 2218,
+            "mem": {
+              "usedMB": 458.69,
+              "totalMB": 510.22,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 194,
+              "triangles": 409386,
+              "geometries": 1634,
+              "textures": 166,
+              "programs": 30
+            },
+            "hangs": 0,
+            "errors": 46
+          },
+          {
+            "t": 35.04,
+            "room": "gpt6",
+            "frames": 2411,
+            "renderedFrames": 2225,
+            "mem": {
+              "usedMB": 474.67,
+              "totalMB": 546.25,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 395,
+              "triangles": 346290,
+              "geometries": 2026,
+              "textures": 170,
+              "programs": 39
+            },
+            "hangs": 0,
+            "errors": 46
+          },
+          {
+            "t": 37.2,
+            "room": "gpt6",
+            "frames": 2713,
+            "renderedFrames": 2527,
+            "mem": {
+              "usedMB": 489.26,
+              "totalMB": 546.25,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 395,
+              "triangles": 346290,
+              "geometries": 2026,
+              "textures": 170,
+              "programs": 39
+            },
+            "hangs": 0,
+            "errors": 46
+          },
+          {
+            "t": 40.03,
+            "room": "apt_kitchen",
+            "frames": 2881,
+            "renderedFrames": 2686,
+            "mem": {
+              "usedMB": 427.48,
+              "totalMB": 488.36,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 89,
+              "triangles": 309762,
+              "geometries": 2102,
+              "textures": 188,
+              "programs": 48
+            },
+            "hangs": 0,
+            "errors": 46
+          },
+          {
+            "t": 41.14,
+            "room": "apt_kitchen",
+            "frames": 3040,
+            "renderedFrames": 2845,
+            "mem": {
+              "usedMB": 429.96,
+              "totalMB": 488.37,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 89,
+              "triangles": 309762,
+              "geometries": 2102,
+              "textures": 188,
+              "programs": 48
+            },
+            "hangs": 0,
+            "errors": 46
+          },
+          {
+            "t": 43.76,
+            "room": "anuj",
+            "frames": 3346,
+            "renderedFrames": 3143,
+            "mem": {
+              "usedMB": 441.18,
+              "totalMB": 512.72,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 140,
+              "triangles": 420742,
+              "geometries": 2207,
+              "textures": 207,
+              "programs": 46
+            },
+            "hangs": 0,
+            "errors": 46
+          },
+          {
+            "t": 43.76,
+            "room": "anuj",
+            "frames": 3347,
+            "renderedFrames": 3144,
+            "mem": {
+              "usedMB": 441.4,
+              "totalMB": 512.72,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 140,
+              "triangles": 420742,
+              "geometries": 2207,
+              "textures": 207,
+              "programs": 46
+            },
+            "hangs": 0,
+            "errors": 46
+          }
+        ]
+      },
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        {
+          "t": 1797679109582,
+          "text": "[ToyBall] ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at updateCats (http://127.0.0.1:62595/js/toy_ball.js:470:29)\n    at Object.update (http://127.0.0.1:62595/js/toy_ball.js:534:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4873:34)"
+        }
+      ],
+      "pageExceptionCount": 46,
+      "pageExceptions": [
+        {
+          "t": 1797679131191,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131197,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131204,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131211,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131218,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131225,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131232,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131239,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131246,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131253,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131260,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131267,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131274,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131281,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679131288,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        }
+      ]
+    },
+    "D": {
+      "scenario": "D",
+      "label": "baseline_mobile",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 20.87,
+      "meta": {
+        "pagesFlipped": 20,
+        "lightboxOpened": 30,
+        "snapsSaved": 10
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 1576,
+        "renderedFrames": 1650,
+        "fpsAvg": 138.9,
+        "frameMs": {
+          "avg": 7.2,
+          "p50": 6.9,
+          "p95": 7.1,
+          "p99": 13.9,
+          "max": 76.4
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 1.38,
+          "p50": 1.3,
+          "p95": 2.1,
+          "p99": 2.4
+        },
+        "memory": {
+          "currentMB": 167.88,
+          "peakMB": 189.09
+        },
+        "gpu": {
+          "current": {
+            "calls": 78,
+            "triangles": 340792,
+            "geometries": 287,
+            "textures": 24,
+            "programs": 18
+          },
+          "maxCalls": 78,
+          "maxTextures": 24,
+          "maxGeometries": 287
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 1,
+        "longTaskMaxMs": 73,
+        "longTasksTop": [
+          {
+            "start": 16004.4,
+            "duration": 73,
+            "name": "self",
+            "phase": "scenario_D_start"
+          }
+        ],
+        "errorCount": 1,
+        "errors": [
+          {
+            "t": 15319.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_D_start"
+          }
+        ],
+        "audio": {
+          "audioElementsCreated": 2,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 4,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 2,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 8.9,
+            "room": "bruno",
+            "frames": 76,
+            "renderedFrames": 65,
+            "mem": {
+              "usedMB": 173.45,
+              "totalMB": 206.96,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.04,
+            "room": "bruno",
+            "frames": 239,
+            "renderedFrames": 228,
+            "mem": {
+              "usedMB": 174.45,
+              "totalMB": 216.71,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 12.15,
+            "room": "bruno",
+            "frames": 543,
+            "renderedFrames": 532,
+            "mem": {
+              "usedMB": 170.22,
+              "totalMB": 222.71,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.04,
+            "room": "bruno",
+            "frames": 932,
+            "renderedFrames": 921,
+            "mem": {
+              "usedMB": 177.7,
+              "totalMB": 225.72,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 16,
+            "room": "bruno",
+            "frames": 1065,
+            "renderedFrames": 1053,
+            "mem": {
+              "usedMB": 163.9,
+              "totalMB": 226.72,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 1
+          },
+          {
+            "t": 20.04,
+            "room": "bruno",
+            "frames": 1621,
+            "renderedFrames": 1619,
+            "mem": {
+              "usedMB": 189.09,
+              "totalMB": 228.71,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 1
+          },
+          {
+            "t": 20.25,
+            "room": "bruno",
+            "frames": 1652,
+            "renderedFrames": 1650,
+            "mem": {
+              "usedMB": 168.19,
+              "totalMB": 228.69,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 1
+          },
+          {
+            "t": 20.25,
+            "room": "bruno",
+            "frames": 1652,
+            "renderedFrames": 1650,
+            "mem": {
+              "usedMB": 167.88,
+              "totalMB": 228.69,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 1
+          }
+        ]
+      },
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        {
+          "t": 1797679159922,
+          "text": "[ToyBall] ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at updateCats (http://127.0.0.1:62595/js/toy_ball.js:470:29)\n    at Object.update (http://127.0.0.1:62595/js/toy_ball.js:534:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4873:34)"
+        }
+      ],
+      "pageExceptionCount": 1,
+      "pageExceptions": [
+        {
+          "t": 1797679162144,
+          "desc": "ReferenceError: meowKey is not defined\n    at playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at Object.setMode (http://127.0.0.1:62595/js/rigged_cat_controller.js:1114:9)\n    at updateAutoCatLife (http://127.0.0.1:62595/js/main.js:4172:11)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4767:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        }
+      ]
+    },
+    "E": {
+      "scenario": "E",
+      "label": "baseline_mobile",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 34.11,
+      "meta": {
+        "added": 180,
+        "deleted": 0,
+        "beforeGpu": {
+          "calls": 81,
+          "triangles": 340794,
+          "geometries": 290,
+          "textures": 24,
+          "programs": 19
+        },
+        "afterGpu": {
+          "calls": 9243,
+          "triangles": 1167448,
+          "geometries": 9718,
+          "textures": 24,
+          "programs": 20
+        }
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 513,
+        "renderedFrames": 605,
+        "fpsAvg": 21.2,
+        "frameMs": {
+          "avg": 47.11,
+          "p50": 48.5,
+          "p95": 97.2,
+          "p99": 112.1,
+          "max": 145.7
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 43.22,
+          "p50": 42.1,
+          "p95": 89.4,
+          "p99": 106.2
+        },
+        "memory": {
+          "currentMB": 305.43,
+          "peakMB": 305.43
+        },
+        "gpu": {
+          "current": {
+            "calls": 9243,
+            "triangles": 1167448,
+            "geometries": 9718,
+            "textures": 24,
+            "programs": 20
+          },
+          "maxCalls": 9246,
+          "maxTextures": 24,
+          "maxGeometries": 9718
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 218,
+        "longTaskMaxMs": 150,
+        "longTasksTop": [
+          {
+            "start": 9710.8,
+            "duration": 150,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 32984.6,
+            "duration": 117,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 30599.3,
+            "duration": 114,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 32313.9,
+            "duration": 114,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 33102.7,
+            "duration": 111,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 25330.4,
+            "duration": 108,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 29682.1,
+            "duration": 107,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 32428.1,
+            "duration": 107,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 30815.4,
+            "duration": 105,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 26231.1,
+            "duration": 102,
+            "name": "self",
+            "phase": "scenario_E_start"
+          }
+        ],
+        "errorCount": 0,
+        "errors": [],
+        "audio": {
+          "audioElementsCreated": 1,
+          "audioContextsCreated": 1,
+          "audioPlayAttempts": 3,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 2,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 9.31,
+            "room": "bruno",
+            "frames": 104,
+            "renderedFrames": 92,
+            "mem": {
+              "usedMB": 179.23,
+              "totalMB": 213.25,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 9.62,
+            "room": "bruno",
+            "frames": 131,
+            "renderedFrames": 119,
+            "mem": {
+              "usedMB": 185.74,
+              "totalMB": 217.86,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 81,
+              "triangles": 340794,
+              "geometries": 290,
+              "textures": 24,
+              "programs": 19
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.05,
+            "room": "bruno",
+            "frames": 162,
+            "renderedFrames": 150,
+            "mem": {
+              "usedMB": 191,
+              "totalMB": 224.71,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 506,
+              "triangles": 378146,
+              "geometries": 715,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 11.67,
+            "room": "bruno",
+            "frames": 254,
+            "renderedFrames": 242,
+            "mem": {
+              "usedMB": 202.86,
+              "totalMB": 252.73,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 2490,
+              "triangles": 558794,
+              "geometries": 2700,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.06,
+            "room": "bruno",
+            "frames": 350,
+            "renderedFrames": 338,
+            "mem": {
+              "usedMB": 215.18,
+              "totalMB": 277.46,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 4695,
+              "triangles": 757006,
+              "geometries": 4914,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.31,
+            "room": "bruno",
+            "frames": 356,
+            "renderedFrames": 344,
+            "mem": {
+              "usedMB": 243.57,
+              "totalMB": 278.27,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 4860,
+              "triangles": 773334,
+              "geometries": 5089,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.1,
+            "room": "bruno",
+            "frames": 447,
+            "renderedFrames": 435,
+            "mem": {
+              "usedMB": 242.18,
+              "totalMB": 302.37,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 6739,
+              "triangles": 943706,
+              "geometries": 7013,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 21.36,
+            "room": "bruno",
+            "frames": 467,
+            "renderedFrames": 455,
+            "mem": {
+              "usedMB": 248.99,
+              "totalMB": 308.03,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 7174,
+              "triangles": 981938,
+              "geometries": 7448,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 25.15,
+            "room": "bruno",
+            "frames": 523,
+            "renderedFrames": 511,
+            "mem": {
+              "usedMB": 256.95,
+              "totalMB": 322.1,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 7966,
+              "triangles": 1054210,
+              "geometries": 8358,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 30.04,
+            "room": "bruno",
+            "frames": 580,
+            "renderedFrames": 568,
+            "mem": {
+              "usedMB": 271.36,
+              "totalMB": 335.46,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 8807,
+              "triangles": 1127714,
+              "geometries": 9250,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 32.9,
+            "room": "bruno",
+            "frames": 610,
+            "renderedFrames": 598,
+            "mem": {
+              "usedMB": 289.14,
+              "totalMB": 342.91,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 9246,
+              "triangles": 1167450,
+              "geometries": 9718,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 33.48,
+            "room": "bruno",
+            "frames": 616,
+            "renderedFrames": 604,
+            "mem": {
+              "usedMB": 298.66,
+              "totalMB": 343.91,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 9243,
+              "triangles": 1167448,
+              "geometries": 9718,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 33.56,
+            "room": "bruno",
+            "frames": 617,
+            "renderedFrames": 605,
+            "mem": {
+              "usedMB": 305.43,
+              "totalMB": 344.41,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 9243,
+              "triangles": 1167448,
+              "geometries": 9718,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageExceptionCount": 0,
+      "pageExceptions": []
+    },
+    "F": {
+      "scenario": "F",
+      "label": "baseline_mobile",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 11.97,
+      "meta": {
+        "steps": [
+          "music_cafe",
+          "music_album",
+          "music_xmas",
+          "music_back_cafe",
+          "farewell_started",
+          "farewell_step_clicked",
+          "farewell_reset"
+        ]
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 433,
+        "renderedFrames": 436,
+        "fpsAvg": 107.6,
+        "frameMs": {
+          "avg": 9.29,
+          "p50": 6.9,
+          "p95": 7,
+          "p99": 41.7,
+          "max": 465.3
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 3.29,
+          "p50": 3.1,
+          "p95": 4.8,
+          "p99": 5.6
+        },
+        "memory": {
+          "currentMB": 154.12,
+          "peakMB": 154.12
+        },
+        "gpu": {
+          "current": {
+            "calls": 156,
+            "triangles": 395412,
+            "geometries": 226,
+            "textures": 15,
+            "programs": 9
+          },
+          "maxCalls": 156,
+          "maxTextures": 15,
+          "maxGeometries": 226
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "longTasksTop": [],
+        "errorCount": 0,
+        "errors": [],
+        "audio": {
+          "audioElementsCreated": 0,
+          "audioContextsCreated": 1,
+          "audioPlayAttempts": 3,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 2,
+          "maxConcurrentHtmlPlaying": 3,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 7.32,
+            "room": "xmas_duplex",
+            "frames": 10,
+            "renderedFrames": 3,
+            "mem": {
+              "usedMB": 141.14,
+              "totalMB": 176.11,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.03,
+            "room": "xmas_duplex",
+            "frames": 275,
+            "renderedFrames": 268,
+            "mem": {
+              "usedMB": 153.59,
+              "totalMB": 177.62,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 11.32,
+            "room": "xmas_duplex",
+            "frames": 442,
+            "renderedFrames": 435,
+            "mem": {
+              "usedMB": 154.05,
+              "totalMB": 177.62,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 11.32,
+            "room": "xmas_duplex",
+            "frames": 443,
+            "renderedFrames": 436,
+            "mem": {
+              "usedMB": 154.12,
+              "totalMB": 177.62,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        {
+          "t": 1797679215095,
+          "text": "[ToyBall] ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at updateCats (http://127.0.0.1:62595/js/toy_ball.js:470:29)\n    at Object.update (http://127.0.0.1:62595/js/toy_ball.js:534:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4873:34)"
+        }
+      ],
+      "pageExceptionCount": 0,
+      "pageExceptions": []
+    },
+    "AUDIO": {
+      "scenario": "AUDIO",
+      "label": "baseline_mobile",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 13.78,
+      "meta": {
+        "okCount": 14,
+        "dropCount": 26,
+        "errCount": 0,
+        "catPlayMeowErr": null,
+        "elapsedMs": 5400.8
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 591,
+        "renderedFrames": 276,
+        "fpsAvg": 108.9,
+        "frameMs": {
+          "avg": 9.18,
+          "p50": 6.9,
+          "p95": 7,
+          "p99": 20.9,
+          "max": 555.5
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 3.23,
+          "p50": 3.1,
+          "p95": 5.1,
+          "p99": 6.4
+        },
+        "memory": {
+          "currentMB": 151.78,
+          "peakMB": 151.78
+        },
+        "gpu": {
+          "current": {
+            "calls": 156,
+            "triangles": 395412,
+            "geometries": 226,
+            "textures": 15,
+            "programs": 9
+          },
+          "maxCalls": 156,
+          "maxTextures": 15,
+          "maxGeometries": 226
+        },
+        "hangCount": 1,
+        "hangs": [
+          {
+            "t": 13053.2,
+            "kind": "render_loop_frozen",
+            "gapMs": 2000.7,
+            "phase": "scenario_AUDIO_start",
+            "recentMarks": [
+              {
+                "t": 7666.3,
+                "name": "scenario_AUDIO_start",
+                "detail": ""
+              }
+            ],
+            "recentErrors": [
+              {
+                "t": 13024.1,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_AUDIO_start"
+              },
+              {
+                "t": 13031.2,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_AUDIO_start"
+              },
+              {
+                "t": 13038.1,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_AUDIO_start"
+              },
+              {
+                "t": 13045.4,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_AUDIO_start"
+              },
+              {
+                "t": 13052.1,
+                "type": "error",
+                "message": "Uncaught ReferenceError: meowKey is not defined",
+                "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+                "line": 184,
+                "col": 32,
+                "phase": "scenario_AUDIO_start"
+              }
+            ]
+          }
+        ],
+        "longTaskCount": 1,
+        "longTaskMaxMs": 351,
+        "longTasksTop": [
+          {
+            "start": 10215.7,
+            "duration": 351,
+            "name": "self",
+            "phase": "scenario_AUDIO_start"
+          }
+        ],
+        "errorCount": 200,
+        "errors": [
+          {
+            "t": 11676.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11683.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11691.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11697.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11704.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11711.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11718.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11725.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11732.4,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11739.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11746.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11753.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11760.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11767.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11774,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11781.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11788,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11794.8,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11801.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 11808.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:62595/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          }
+        ],
+        "audio": {
+          "audioElementsCreated": 5,
+          "audioContextsCreated": 1,
+          "audioPlayAttempts": 15,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 5,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 7.67,
+            "room": "xmas_duplex",
+            "frames": 12,
+            "renderedFrames": 5,
+            "mem": {
+              "usedMB": 142.64,
+              "totalMB": 175.86,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.06,
+            "room": "xmas_duplex",
+            "frames": 223,
+            "renderedFrames": 216,
+            "mem": {
+              "usedMB": 151.59,
+              "totalMB": 176.37,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 13.07,
+            "room": "xmas_duplex",
+            "frames": 603,
+            "renderedFrames": 276,
+            "mem": {
+              "usedMB": 151.78,
+              "totalMB": 179.12,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 1,
+            "errors": 200
+          }
+        ]
+      },
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        {
+          "t": 1797679227276,
+          "text": "[ToyBall] ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at updateCats (http://127.0.0.1:62595/js/toy_ball.js:470:29)\n    at Object.update (http://127.0.0.1:62595/js/toy_ball.js:534:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4873:34)"
+        }
+      ],
+      "pageExceptionCount": 320,
+      "pageExceptions": [
+        {
+          "t": 1797679227991,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679227997,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228004,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228010,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228017,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228024,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228032,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228038,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228045,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228052,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228059,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228066,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228073,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228080,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679228087,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:62595/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:62595/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:62595/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:62595/js/main.js:4764:5)\n    at animate (http://127.0.0.1:62595/js/main.js:4870:7)"
+        }
+      ]
+    }
+  }
+}

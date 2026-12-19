@@ -58,17 +58,45 @@ window.RiggedCatController = (function () {
     return tex;
   }
 
-  // 轻量 WebAudio 猫叫与呼噜声
+  // 轻量 WebAudio 单例总线 + 预解码 BufferSource 池（彻底消除 HTMLAudioElement 解码卡顿与 ReferenceError 假死）
   let audioCtx = null;
-  function getAudioCtx() {
-    if (window._stressMuteRender) return null;
+  let audioUnlocked = false;
+  function unlockAudio() {
+    audioUnlocked = true;
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try { audioCtx.resume().catch(function () {}); } catch (e) {}
+    }
+    preloadAllMeows();
+  }
+  if (typeof window !== 'undefined') {
+    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (ev) {
+      window.addEventListener(ev, unlockAudio, { once: true, passive: true, capture: true });
+    });
+  }
+
+  function isAudioMutedFor(kind) {
+    const mm = window.__muteMode || '';
+    if (mm === 'all') return true;
+    if (kind === 'meow' && mm === 'meow') return true;
+    return false;
+  }
+
+  function getAudioCtx(allowCreate) {
+    if (window._stressMuteRender || isAudioMutedFor('meow')) return null;
     try {
-      if (!audioCtx) {
+      if (!audioCtx && allowCreate !== false) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) audioCtx = new AC();
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') {
+        if (audioUnlocked) {
+          try { audioCtx.resume().catch(function () {}); } catch (e) {}
+        } else {
+          return null;
+        }
+      }
+      return audioCtx.state === 'running' ? audioCtx : null;
     } catch (e) {
       return null;
     }
@@ -79,7 +107,7 @@ window.RiggedCatController = (function () {
   let catVolume = 1;
   let catMuted = false;
   function catOutput(ctx) {
-    if (!catBusNode) {
+    if (!catBusNode && ctx) {
       catBusNode = ctx.createGain();
       catBusNode.gain.value = catMuted ? 0 : catVolume;
       catBusNode.connect(ctx.destination);
@@ -94,22 +122,107 @@ window.RiggedCatController = (function () {
       catBusNode.gain.value = catMuted ? 0 : catVolume;
     }
   }
-  window.CatAudio = {
-    setVolume: function (v) {
-      catVolume = Math.max(0, Math.min(1, typeof v === 'number' ? v : 1));
-      applyCatGain();
-    },
-    getVolume: function () { return catVolume; },
-    setMuted: function (m) {
-      catMuted = !!m;
-      applyCatGain();
-    },
-    isMuted: function () { return catMuted; }
-  };
+
+  // 并发策略与预解码池：同一只猫不叠加，全局猫叫并发上限 2，全局合成 SFX 上限 4
+  const MAX_CONCURRENT_MEOWS = 2;
+  const MAX_CONCURRENT_SFX = 4;
+  let activeMeowCount = 0;
+  let activeSfxCount = 0;
+
+  // v11.7：真实猫叫采样。coco 只用自己那一条，其余三只共用四条轮询
+  const MEOW_COMMON = [
+    'audio/meows/meow1.wav',
+    'audio/meows/meow2.wav',
+    'audio/meows/meow3.wav',
+    'audio/meows/meow4.wav'
+  ];
+  const MEOW_COCO = ['audio/meows/coco1.wav'];
+  const meowBusy = Object.create(null);
+  const meowBusyTimer = Object.create(null);
+  const meowBuffers = Object.create(null);
+  const meowLoading = Object.create(null);
+  let meowCursor = 0;
+  let scratchNoiseBuffer = null;
+
+  function dataUrlToArrayBuffer(dataUrl) {
+    const comma = dataUrl.indexOf(',');
+    if (comma < 0) return null;
+    const bin = atob(dataUrl.slice(comma + 1));
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8.buffer;
+  }
+
+  function decodeMeowSrc(src) {
+    if (!src) return Promise.resolve(null);
+    if (meowBuffers[src]) return Promise.resolve(meowBuffers[src]);
+    if (meowLoading[src]) return meowLoading[src];
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return Promise.resolve(null);
+    if (!audioCtx) {
+      try { audioCtx = new AC(); } catch (e) { return Promise.resolve(null); }
+    }
+    const ctx = audioCtx;
+    const loadArrBuf = function () {
+      if (src.indexOf('data:') === 0) {
+        return Promise.resolve(dataUrlToArrayBuffer(src));
+      }
+      return fetch(src).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.arrayBuffer();
+      });
+    };
+    meowLoading[src] = loadArrBuf()
+      .then(function (ab) {
+        if (!ab) return null;
+        return new Promise(function (resolve, reject) {
+          const p = ctx.decodeAudioData(ab, resolve, reject);
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        });
+      })
+      .then(function (audioBuf) {
+        if (audioBuf) meowBuffers[src] = audioBuf;
+        delete meowLoading[src];
+        return audioBuf || null;
+      })
+      .catch(function () {
+        delete meowLoading[src];
+        return null;
+      });
+    return meowLoading[src];
+  }
+
+  let preloadedMeows = false;
+  function preloadAllMeows() {
+    if (preloadedMeows || isAudioMutedFor('meow')) return;
+    preloadedMeows = true;
+    const all = MEOW_COCO.concat(MEOW_COMMON);
+    all.forEach(function (src, i) {
+      setTimeout(function () { decodeMeowSrc(src); }, 60 + i * 80);
+    });
+  }
+  if (typeof window !== 'undefined') {
+    setTimeout(preloadAllMeows, 400);
+  }
+
+  function releaseMeowLock(key) {
+    if (meowBusyTimer[key]) {
+      clearTimeout(meowBusyTimer[key]);
+      delete meowBusyTimer[key];
+    }
+    if (meowBusy[key]) {
+      meowBusy[key] = false;
+      activeMeowCount = Math.max(0, activeMeowCount - 1);
+      if (window.__PerfMonitor && window.__PerfMonitor.audioStats) {
+        window.__PerfMonitor.audioStats.concurrentWebAudioPlaying = Math.max(0, activeMeowCount + activeSfxCount);
+      }
+    }
+  }
 
   function playMeowSynth() {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    if (!ctx || activeSfxCount >= MAX_CONCURRENT_SFX) return false;
+    activeSfxCount++;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -127,69 +240,113 @@ window.RiggedCatController = (function () {
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(catOutput(ctx));
+    osc.onended = function () {
+      activeSfxCount = Math.max(0, activeSfxCount - 1);
+      try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch (e) {}
+    };
     osc.start(now);
     osc.stop(now + 0.44);
-  }
-
-  // v11.7：真实猫叫采样。coco 只用自己那一条，其余三只共用四条随机轮询
-  const MEOW_COMMON = [
-    'audio/meows/meow1.wav',
-    'audio/meows/meow2.wav',
-    'audio/meows/meow3.wav',
-    'audio/meows/meow4.wav'
-  ];
-  const MEOW_COCO = ['audio/meows/coco1.wav'];
-  const meowBusy = Object.create(null);
-  const meowCache = Object.create(null);
-  let meowCursor = 0;
-
-  function getMeowEl(src) {
-    let el = meowCache[src];
-    if (!el) {
-      el = new Audio(src);
-      el.preload = 'auto';
-      meowCache[src] = el;
-    }
-    return el;
-  }
-
-  window.CatAudio.playMeow = function (catKey) {    if (catMuted || catVolume <= 0) return false;
-    const key = catKey || 'common';
-    // 非队列事件：这只猫正在叫就直接丢弃本次请求
-    if (meowBusy[key]) return false;
-    const isCoco = (key === 'coco');
-    const pool = isCoco ? MEOW_COCO : MEOW_COMMON;
-    let src;
-    if (isCoco) {
-      src = pool[0];
-    } else {
-      src = pool[meowCursor % pool.length];
-      meowCursor = (meowCursor + 1) % pool.length;
-    }
-    const el = getMeowEl(src);
-    el.volume = Math.max(0, Math.min(1, catVolume)) * 0.95;
-    meowBusy[key] = true;
-    const release = function () { meowBusy[key] = false; };
-    el.onended = release;
-    el.onerror = release;
-    try { el.currentTime = 0; } catch (e) {}
-    const p = el.play();
-    if (p && p.catch) p.catch(release);
     return true;
-  };
-
-  // 每只猫的叫声入口：优先用真实采样；它正在叫就直接丢弃这次请求
-  function playMeow() {
-    if (window.CatAudio && typeof window.CatAudio.playMeow === 'function') {
-      window.CatAudio.playMeow(meowKey);
-      return;
-    }
-    playMeowSynth();
   }
+
+  window.CatAudio = {
+    setVolume: function (v) {
+      catVolume = Math.max(0, Math.min(1, typeof v === 'number' ? v : 1));
+      applyCatGain();
+    },
+    getVolume: function () { return catVolume; },
+    setMuted: function (m) {
+      catMuted = !!m;
+      applyCatGain();
+    },
+    isMuted: function () { return catMuted; },
+    getAudioContext: function () { return audioCtx; },
+    preloadMeows: preloadAllMeows,
+    getStats: function () {
+      return {
+        decodedCount: Object.keys(meowBuffers).length,
+        activeMeowCount: activeMeowCount,
+        activeSfxCount: activeSfxCount,
+        maxConcurrentMeows: MAX_CONCURRENT_MEOWS,
+        maxConcurrentSfx: MAX_CONCURRENT_SFX
+      };
+    },
+    playMeow: function (catKey) {
+      const pmAudio = window.__PerfMonitor && window.__PerfMonitor.audioStats;
+      if (pmAudio) pmAudio.meowCalls++;
+      if (catMuted || catVolume <= 0 || isAudioMutedFor('meow') || window._stressMuteRender) {
+        if (pmAudio) pmAudio.meowDropped++;
+        return false;
+      }
+      const key = catKey || 'common';
+      if (meowBusy[key] || activeMeowCount >= MAX_CONCURRENT_MEOWS) {
+        if (pmAudio) pmAudio.meowDropped++;
+        return false;
+      }
+      const isCoco = (key === 'coco');
+      const pool = isCoco ? MEOW_COCO : MEOW_COMMON;
+      let src;
+      if (isCoco) {
+        src = pool[0];
+      } else {
+        src = pool[meowCursor % pool.length];
+        meowCursor = (meowCursor + 1) % pool.length;
+      }
+
+      const ctx = getAudioCtx();
+      if (!ctx) {
+        decodeMeowSrc(src);
+        if (pmAudio) pmAudio.meowDropped++;
+        return false;
+      }
+
+      const buf = meowBuffers[src];
+      if (!buf) {
+        decodeMeowSrc(src);
+        return playMeowSynth();
+      }
+
+      try {
+        const source = ctx.createBufferSource();
+        source.buffer = buf;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.95;
+        source.connect(gain);
+        gain.connect(catOutput(ctx));
+
+        meowBusy[key] = true;
+        activeMeowCount++;
+        if (pmAudio) {
+          pmAudio.webAudioSourcesStarted++;
+          pmAudio.concurrentWebAudioPlaying = activeMeowCount + activeSfxCount;
+          if (pmAudio.concurrentWebAudioPlaying > pmAudio.maxConcurrentWebAudioPlaying) {
+            pmAudio.maxConcurrentWebAudioPlaying = pmAudio.concurrentWebAudioPlaying;
+          }
+        }
+        const durMs = Math.max(400, Math.min(4000, Math.ceil((buf.duration || 0.8) * 1000) + 180));
+        let released = false;
+        const done = function () {
+          if (released) return;
+          released = true;
+          releaseMeowLock(key);
+          try { source.disconnect(); gain.disconnect(); } catch (e) {}
+        };
+        source.onended = done;
+        meowBusyTimer[key] = setTimeout(done, durMs);
+        source.start(0);
+        return true;
+      } catch (e) {
+        releaseMeowLock(key);
+        if (pmAudio) pmAudio.meowErrors++;
+        return false;
+      }
+    }
+  };
 
   function playPurr() {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    if (!ctx || catMuted || catVolume <= 0 || activeSfxCount >= MAX_CONCURRENT_SFX) return;
+    activeSfxCount++;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const lfo = ctx.createOscillator();
@@ -208,6 +365,10 @@ window.RiggedCatController = (function () {
     lfoGain.connect(gain.gain);
     osc.connect(gain);
     gain.connect(catOutput(ctx));
+    osc.onended = function () {
+      activeSfxCount = Math.max(0, activeSfxCount - 1);
+      try { osc.disconnect(); lfo.disconnect(); lfoGain.disconnect(); gain.disconnect(); } catch (e) {}
+    };
     osc.start(now);
     lfo.start(now);
     osc.stop(now + 1.08);
@@ -216,7 +377,8 @@ window.RiggedCatController = (function () {
 
   function playBurpSound() {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    if (!ctx || catMuted || catVolume <= 0 || activeSfxCount >= MAX_CONCURRENT_SFX) return;
+    activeSfxCount++;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -229,15 +391,18 @@ window.RiggedCatController = (function () {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
     osc.connect(gain);
     gain.connect(catOutput(ctx));
+    osc.onended = function () {
+      activeSfxCount = Math.max(0, activeSfxCount - 1);
+      try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+    };
     osc.start(now + 0.02);
     osc.stop(now + 0.26);
   }
 
-
-
   function playMunch() {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    if (!ctx || catMuted || catVolume <= 0 || activeSfxCount >= MAX_CONCURRENT_SFX) return;
+    activeSfxCount++;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -249,20 +414,31 @@ window.RiggedCatController = (function () {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
     osc.connect(gain);
     gain.connect(catOutput(ctx));
+    osc.onended = function () {
+      activeSfxCount = Math.max(0, activeSfxCount - 1);
+      try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+    };
     osc.start(now);
     osc.stop(now + 0.08);
   }
 
   function playScratchSound() {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    if (!ctx || catMuted || catVolume <= 0 || activeSfxCount >= MAX_CONCURRENT_SFX) return;
+    activeSfxCount++;
     const now = ctx.currentTime;
-    const bufSize = Math.floor(ctx.sampleRate * 0.07);
-    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+    if (!scratchNoiseBuffer || scratchNoiseBuffer.sampleRate !== ctx.sampleRate) {
+      const bufSize = Math.floor(ctx.sampleRate * 0.07);
+      scratchNoiseBuffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const ch = scratchNoiseBuffer.getChannelData(0);
+      let s = 202604;
+      for (let i = 0; i < bufSize; i++) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        ch[i] = ((s / 4294967296) * 2 - 1) * (1 - i / bufSize);
+      }
+    }
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = scratchNoiseBuffer;
     const flt = ctx.createBiquadFilter();
     flt.type = 'bandpass';
     flt.frequency.setValueAtTime(1600, now);
@@ -273,13 +449,60 @@ window.RiggedCatController = (function () {
     src.connect(flt);
     flt.connect(gain);
     gain.connect(catOutput(ctx));
+    src.onended = function () {
+      activeSfxCount = Math.max(0, activeSfxCount - 1);
+      try { src.disconnect(); flt.disconnect(); gain.disconnect(); } catch (e) {}
+    };
     src.start(now);
+  }
+
+  // 共享爱心 / Zzz 贴图（避免每次粒子生成创建新 Canvas 与 GPU 纹理）
+  let sharedHeartTex = null;
+  let sharedZzzTex = null;
+  function getSharedHeartTex() {
+    if (!sharedHeartTex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = '46px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🧡', 32, 34);
+      sharedHeartTex = new THREE.CanvasTexture(canvas);
+      sharedHeartTex.userData = { shared: true };
+    }
+    return sharedHeartTex;
+  }
+  function getSharedZzzTex() {
+    if (!sharedZzzTex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 96; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = 'bold 38px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#7ba6e8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.strokeText('Zzz', 48, 34);
+      ctx.fillText('Zzz', 48, 34);
+      sharedZzzTex = new THREE.CanvasTexture(canvas);
+      sharedZzzTex.userData = { shared: true };
+    }
+    return sharedZzzTex;
   }
 
   function createRiggedCat(scene, opts) {
     opts = opts || {};
     const catName = opts.name || '七七';
     const meowKey = opts.key || '';
+    function playMeow() {
+      if (window.CatAudio && typeof window.CatAudio.playMeow === 'function') {
+        window.CatAudio.playMeow(meowKey);
+        return;
+      }
+      playMeowSynth();
+    }
     const skin = opts.skin || null;
     const data = window.RIGGED_CAT_DATA;
     if (!data) throw new Error('RIGGED_CAT_DATA 未加载');
@@ -504,9 +727,20 @@ window.RiggedCatController = (function () {
       const bladeIdx = new Uint16Array(NF * 12);
       const bladeWgt = new Float32Array(NF * 12);
 
+      // 确定性 Fisher-Yates 洗牌绒毛簇顺序，使 setDrawRange(0, active*3) 能在任意 LOD 档位呈现全身均匀绒毛密度！
+      const furOrder = new Uint16Array(NF);
+      for (let i = 0; i < NF; i++) furOrder[i] = i;
+      let furSeed = 133791;
+      for (let i = NF - 1; i > 0; i--) {
+        furSeed = (furSeed * 1664525 + 1013904223) >>> 0;
+        const j = furSeed % (i + 1);
+        const tmp = furOrder[i]; furOrder[i] = furOrder[j]; furOrder[j] = tmp;
+      }
+
       const HALF_W = 0.0020; // Sleek fine plush strand half-width (2.0mm, zero chunky flakes)
-      for (let i = 0; i < NF; i++) {
-        const i3 = i * 3, i4 = i * 4, i9 = i * 9, i12 = i * 12;
+      for (let outIdx = 0; outIdx < NF; outIdx++) {
+        const i = furOrder[outIdx];
+        const i3 = i * 3, i4 = i * 4, i9 = outIdx * 9, i12 = outIdx * 12;
         const rx = rPos[i3], ry = rPos[i3 + 1], rz = rPos[i3 + 2];
         const nx = fNrm[i3], ny = fNrm[i3 + 1], nz = fNrm[i3 + 2];
 
@@ -573,12 +807,19 @@ window.RiggedCatController = (function () {
         const fmAttrs = [];
         let fmo = 0;
         for (let m = 0; m < fd.morphCount; m++) {
-          const bArr = new Float32Array(NF * 9);
+          const rawDx = new Float32Array(NF);
+          const rawDy = new Float32Array(NF);
+          const rawDz = new Float32Array(NF);
           for (let i = 0; i < NF; i++) {
-            const dx = fmDv.getInt16(fmo, true) / fScale; fmo += 2;
-            const dy = fmDv.getInt16(fmo, true) / fScale; fmo += 2;
-            const dz = fmDv.getInt16(fmo, true) / fScale; fmo += 2;
-            const i9 = i * 9;
+            rawDx[i] = fmDv.getInt16(fmo, true) / fScale; fmo += 2;
+            rawDy[i] = fmDv.getInt16(fmo, true) / fScale; fmo += 2;
+            rawDz[i] = fmDv.getInt16(fmo, true) / fScale; fmo += 2;
+          }
+          const bArr = new Float32Array(NF * 9);
+          for (let outIdx = 0; outIdx < NF; outIdx++) {
+            const srcI = furOrder[outIdx];
+            const dx = rawDx[srcI], dy = rawDy[srcI], dz = rawDz[srcI];
+            const i9 = outIdx * 9;
             bArr[i9] = dx; bArr[i9+1] = dy; bArr[i9+2] = dz;
             bArr[i9+3] = dx; bArr[i9+4] = dy; bArr[i9+5] = dz;
             bArr[i9+6] = dx; bArr[i9+7] = dy; bArr[i9+8] = dz;
@@ -601,6 +842,7 @@ window.RiggedCatController = (function () {
       furMesh.frustumCulled = false;
       furMesh.castShadow = false;
       furMesh.receiveShadow = true;
+      furMesh.userData.totalFurVerts = NF * 3;
       furMesh.bind(skeleton, mesh.bindMatrix);
       catRoot.add(furMesh);
       furShells.push(furMesh);
@@ -616,27 +858,19 @@ window.RiggedCatController = (function () {
     skelHelper.visible = false;
     scene.add(skelHelper);
 
-    // 爱心漂浮粒子
+    // 爱心漂浮粒子（复用共享 CanvasTexture，零纹理分配抖动）
     const heartGroup = new THREE.Group();
     scene.add(heartGroup);
     const hearts = [];
+    const _headTmp = new THREE.Vector3();
     function spawnHeart() {
-      if (window._stressMuteRender) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = 64; canvas.height = 64;
-      const ctx = canvas.getContext('2d');
-      ctx.font = '46px serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🧡', 32, 34);
-      const tex = new THREE.CanvasTexture(canvas);
-      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      const headWorld = new THREE.Vector3();
-      boneMap.head.getWorldPosition(headWorld);
+      if (window._stressMuteRender || hearts.length >= 6) return;
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: getSharedHeartTex(), transparent: true, depthWrite: false }));
+      boneMap.head.getWorldPosition(_headTmp);
       spr.position.set(
-        headWorld.x + (Math.random() - 0.5) * 0.22,
-        headWorld.y + 0.14,
-        headWorld.z + (Math.random() - 0.5) * 0.18
+        _headTmp.x + (Math.random() - 0.5) * 0.22,
+        _headTmp.y + 0.14,
+        _headTmp.z + (Math.random() - 0.5) * 0.18
       );
       spr.scale.setScalar(0.16);
       heartGroup.add(spr);
@@ -644,26 +878,13 @@ window.RiggedCatController = (function () {
     }
 
     function spawnZzz() {
-      if (window._stressMuteRender) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = 96; canvas.height = 64;
-      const ctx = canvas.getContext('2d');
-      ctx.font = 'bold 38px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#7ba6e8';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
-      ctx.strokeText('Zzz', 48, 34);
-      ctx.fillText('Zzz', 48, 34);
-      const tex = new THREE.CanvasTexture(canvas);
-      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      const headWorld = new THREE.Vector3();
-      boneMap.head.getWorldPosition(headWorld);
+      if (window._stressMuteRender || hearts.length >= 6) return;
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: getSharedZzzTex(), transparent: true, depthWrite: false }));
+      boneMap.head.getWorldPosition(_headTmp);
       spr.position.set(
-        headWorld.x + (Math.random() - 0.5) * 0.14,
-        headWorld.y + 0.16,
-        headWorld.z + (Math.random() - 0.5) * 0.14
+        _headTmp.x + (Math.random() - 0.5) * 0.14,
+        _headTmp.y + 0.16,
+        _headTmp.z + (Math.random() - 0.5) * 0.14
       );
       spr.scale.set(0.22, 0.15, 1);
       heartGroup.add(spr);
@@ -1108,6 +1329,8 @@ window.RiggedCatController = (function () {
         } else {
           state.petTargetYaw = state.facingYaw;
         }
+        playPurr();
+        spawnHeart();
       } else if (newMode === 'walk') {
         state.targetPos = pickWalkWaypoint((opts && opts.obstacles) || [], opts && opts.bounds);
       } else if (newMode === 'call') {
@@ -1132,9 +1355,6 @@ window.RiggedCatController = (function () {
             state.targetPos = catRoot.position.clone();
           }
         }
-      } else if (newMode === 'pet') {
-        playPurr();
-        spawnHeart();
       } else if (newMode === 'tease') {
         playMeow();
       } else if (newMode === 'stretch') {
@@ -2046,6 +2266,33 @@ window.RiggedCatController = (function () {
           }
         }
 
+        // 绒毛距离 + 画质档位动态 LOD（近 100% / 中 60% / 远 25%，低画质近 30% / 远隐藏）
+        if (furShells.length && state.furEnabled && !state.skeletonVisible) {
+          const tier = window.__qualityTier || 'high';
+          const camD = cameraPos ? cameraPos.distanceTo(catRoot.position) : 8;
+          let ratio = 1.0;
+          if (tier === 'low') {
+            ratio = camD < 6 ? 0.30 : (camD < 12 ? 0.15 : 0.0);
+          } else if (tier === 'medium') {
+            ratio = camD < 6 ? 0.60 : (camD < 13 ? 0.35 : 0.15);
+          } else {
+            ratio = camD < 7 ? 1.0 : (camD < 15 ? 0.60 : 0.25);
+          }
+          for (let fi = 0; fi < furShells.length; fi++) {
+            const fm = furShells[fi];
+            const totalV = (fm.userData && fm.userData.totalFurVerts) || 0;
+            if (ratio <= 0.01) {
+              fm.visible = false;
+            } else {
+              fm.visible = true;
+              if (totalV > 0 && fm.geometry) {
+                const count = Math.floor((totalV / 3) * ratio) * 3;
+                fm.geometry.setDrawRange(0, count);
+              }
+            }
+          }
+        }
+
         for (let i = hearts.length - 1; i >= 0; i--) {
           const h = hearts[i];
           h.age += safeDt;
@@ -2054,7 +2301,6 @@ window.RiggedCatController = (function () {
           h.spr.material.opacity = Math.max(0, 1.0 - h.age / 1.35);
           if (h.age >= 1.35) {
             heartGroup.remove(h.spr);
-            h.spr.material.map.dispose();
             h.spr.material.dispose();
             hearts.splice(i, 1);
           }

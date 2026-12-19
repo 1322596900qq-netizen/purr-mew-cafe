@@ -96,6 +96,7 @@ window.ChristmasLoftRoom = (function () {
     if (THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
+    tex.userData = { shared: true };
     tex.needsUpdate = true;
     return tex;
   }

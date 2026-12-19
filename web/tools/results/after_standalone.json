@@ -1,0 +1,851 @@
+{
+  "label": "after_standalone",
+  "timestamp": "2026-12-19T11:35:45.519Z",
+  "mobile": true,
+  "file": "index_standalone.html",
+  "quality": "medium",
+  "mute": "none",
+  "scenarios": {
+    "A": {
+      "scenario": "A",
+      "label": "after_standalone",
+      "mobile": true,
+      "file": "index_standalone.html",
+      "wallSec": 37.92,
+      "meta": {
+        "simulatedMinutes": 10,
+        "realSec": 30,
+        "speed": 20
+      },
+      "report": {
+        "timeScale": 20,
+        "muteMode": "",
+        "qualityTier": "medium",
+        "seed": 2026,
+        "frames": 3600,
+        "renderedFrames": 4002,
+        "fpsAvg": 136.6,
+        "frameMs": {
+          "avg": 7.32,
+          "p50": 6.9,
+          "p95": 7.1,
+          "p99": 13.8,
+          "max": 402.9
+        },
+        "jsMs": {
+          "avg": 1.31,
+          "p95": 1.5
+        },
+        "renderMs": {
+          "avg": 1.79,
+          "p50": 1.6,
+          "p95": 2.8,
+          "p99": 3.6
+        },
+        "memory": {
+          "currentMB": 221.88,
+          "peakMB": 229.85
+        },
+        "gpu": {
+          "current": {
+            "calls": 161,
+            "triangles": 355014,
+            "geometries": 226,
+            "textures": 23,
+            "programs": 10
+          },
+          "maxCalls": 161,
+          "maxTextures": 23,
+          "maxGeometries": 226
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 5,
+        "longTaskMaxMs": 404,
+        "longTasksTop": [
+          {
+            "start": 26185.4,
+            "duration": 404,
+            "name": "self",
+            "phase": "scenario_A_start"
+          },
+          {
+            "start": 22338,
+            "duration": 365,
+            "name": "self",
+            "phase": "scenario_A_start"
+          },
+          {
+            "start": 20900.6,
+            "duration": 233,
+            "name": "self",
+            "phase": "scenario_A_start"
+          },
+          {
+            "start": 25282.7,
+            "duration": 61,
+            "name": "self",
+            "phase": "scenario_A_start"
+          },
+          {
+            "start": 35775.5,
+            "duration": 53,
+            "name": "self",
+            "phase": "scenario_A_start"
+          }
+        ],
+        "errorCount": 0,
+        "errors": [],
+        "audio": {
+          "audioElementsCreated": 0,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 1,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 1,
+          "webAudioSourcesStarted": 54,
+          "concurrentWebAudioPlaying": 2,
+          "maxConcurrentWebAudioPlaying": 6,
+          "decodeCalls": 5,
+          "decodeTotalMs": 204.50000047683716,
+          "decodeMaxMs": 23.90000009536743,
+          "decodeSamples": [
+            21.6,
+            21.7,
+            20.4,
+            20.5,
+            19.4,
+            19.4,
+            16.9,
+            16.9,
+            23.8,
+            23.9
+          ],
+          "meowCalls": 164,
+          "meowDropped": 110,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 7.23,
+            "room": "xmas_duplex",
+            "frames": 17,
+            "renderedFrames": 3,
+            "mem": {
+              "usedMB": 209.09,
+              "totalMB": 245.98,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 354612,
+              "geometries": 215,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.04,
+            "room": "xmas_duplex",
+            "frames": 285,
+            "renderedFrames": 271,
+            "mem": {
+              "usedMB": 211.98,
+              "totalMB": 248,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 158,
+              "triangles": 354830,
+              "geometries": 220,
+              "textures": 19,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 12.27,
+            "room": "xmas_duplex",
+            "frames": 604,
+            "renderedFrames": 590,
+            "mem": {
+              "usedMB": 213.58,
+              "totalMB": 248.75,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 21,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.04,
+            "room": "xmas_duplex",
+            "frames": 988,
+            "renderedFrames": 974,
+            "mem": {
+              "usedMB": 222.3,
+              "totalMB": 249.26,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 22,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 17.28,
+            "room": "xmas_duplex",
+            "frames": 1307,
+            "renderedFrames": 1293,
+            "mem": {
+              "usedMB": 222.16,
+              "totalMB": 250.76,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.04,
+            "room": "xmas_duplex",
+            "frames": 1700,
+            "renderedFrames": 1686,
+            "mem": {
+              "usedMB": 220.28,
+              "totalMB": 251.01,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 22.29,
+            "room": "xmas_duplex",
+            "frames": 1987,
+            "renderedFrames": 1973,
+            "mem": {
+              "usedMB": 226.38,
+              "totalMB": 251.4,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 25.04,
+            "room": "xmas_duplex",
+            "frames": 2322,
+            "renderedFrames": 2308,
+            "mem": {
+              "usedMB": 228.27,
+              "totalMB": 251.64,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 27.29,
+            "room": "xmas_duplex",
+            "frames": 2582,
+            "renderedFrames": 2568,
+            "mem": {
+              "usedMB": 224.62,
+              "totalMB": 251.77,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 30.04,
+            "room": "xmas_duplex",
+            "frames": 2976,
+            "renderedFrames": 2962,
+            "mem": {
+              "usedMB": 226.84,
+              "totalMB": 252.93,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 32.3,
+            "room": "xmas_duplex",
+            "frames": 3301,
+            "renderedFrames": 3287,
+            "mem": {
+              "usedMB": 229.85,
+              "totalMB": 253.17,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 35.04,
+            "room": "xmas_duplex",
+            "frames": 3696,
+            "renderedFrames": 3682,
+            "mem": {
+              "usedMB": 222.1,
+              "totalMB": 253.18,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 160,
+              "triangles": 355012,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 37.3,
+            "room": "xmas_duplex",
+            "frames": 4015,
+            "renderedFrames": 4001,
+            "mem": {
+              "usedMB": 221.69,
+              "totalMB": 253.42,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 161,
+              "triangles": 355014,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 37.31,
+            "room": "xmas_duplex",
+            "frames": 4016,
+            "renderedFrames": 4002,
+            "mem": {
+              "usedMB": 221.88,
+              "totalMB": 253.42,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 161,
+              "triangles": 355014,
+              "geometries": 226,
+              "textures": 23,
+              "programs": 10
+            },
+            "hangs": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageExceptionCount": 0,
+      "pageExceptions": []
+    },
+    "D": {
+      "scenario": "D",
+      "label": "after_standalone",
+      "mobile": true,
+      "file": "index_standalone.html",
+      "wallSec": 22.14,
+      "meta": {
+        "pagesFlipped": 20,
+        "lightboxOpened": 30,
+        "snapsSaved": 10
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "medium",
+        "seed": 2026,
+        "frames": 1492,
+        "renderedFrames": 1568,
+        "fpsAvg": 128.9,
+        "frameMs": {
+          "avg": 7.76,
+          "p50": 7,
+          "p95": 13.9,
+          "p99": 27.6,
+          "max": 90.3
+        },
+        "jsMs": {
+          "avg": 0.46,
+          "p95": 0.7
+        },
+        "renderMs": {
+          "avg": 1.21,
+          "p50": 1.1,
+          "p95": 1.8,
+          "p99": 2.2
+        },
+        "memory": {
+          "currentMB": 247.52,
+          "peakMB": 283.82
+        },
+        "gpu": {
+          "current": {
+            "calls": 78,
+            "triangles": 299992,
+            "geometries": 71,
+            "textures": 20,
+            "programs": 15
+          },
+          "maxCalls": 78,
+          "maxTextures": 20,
+          "maxGeometries": 71
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 2,
+        "longTaskMaxMs": 65,
+        "longTasksTop": [
+          {
+            "start": 17258.3,
+            "duration": 65,
+            "name": "self",
+            "phase": "scenario_D_start"
+          },
+          {
+            "start": 10221,
+            "duration": 53,
+            "name": "self",
+            "phase": "scenario_D_start"
+          }
+        ],
+        "errorCount": 0,
+        "errors": [],
+        "audio": {
+          "audioElementsCreated": 0,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 2,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 2,
+          "webAudioSourcesStarted": 2,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 2,
+          "decodeCalls": 5,
+          "decodeTotalMs": 216.89999961853027,
+          "decodeMaxMs": 22.899999856948853,
+          "decodeSamples": [
+            22.8,
+            22.9,
+            20.7,
+            20.7,
+            21.8,
+            21.8,
+            22.7,
+            22.7,
+            20.4,
+            20.4
+          ],
+          "meowCalls": 2,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 9.93,
+            "room": "bruno",
+            "frames": 89,
+            "renderedFrames": 66,
+            "mem": {
+              "usedMB": 267.56,
+              "totalMB": 284.82,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 19,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.04,
+            "room": "bruno",
+            "frames": 103,
+            "renderedFrames": 80,
+            "mem": {
+              "usedMB": 269.87,
+              "totalMB": 287.08,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 19,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 13.43,
+            "room": "bruno",
+            "frames": 454,
+            "renderedFrames": 431,
+            "mem": {
+              "usedMB": 283.82,
+              "totalMB": 316.59,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 20,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.04,
+            "room": "bruno",
+            "frames": 679,
+            "renderedFrames": 656,
+            "mem": {
+              "usedMB": 227.9,
+              "totalMB": 290.82,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 20,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 17.26,
+            "room": "bruno",
+            "frames": 998,
+            "renderedFrames": 975,
+            "mem": {
+              "usedMB": 245.51,
+              "totalMB": 290.83,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 20,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.04,
+            "room": "bruno",
+            "frames": 1388,
+            "renderedFrames": 1372,
+            "mem": {
+              "usedMB": 247.7,
+              "totalMB": 291.35,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 20,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 21.51,
+            "room": "bruno",
+            "frames": 1581,
+            "renderedFrames": 1568,
+            "mem": {
+              "usedMB": 247.5,
+              "totalMB": 291.57,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 20,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 21.51,
+            "room": "bruno",
+            "frames": 1581,
+            "renderedFrames": 1568,
+            "mem": {
+              "usedMB": 247.52,
+              "totalMB": 291.57,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 20,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageExceptionCount": 0,
+      "pageExceptions": []
+    },
+    "AUDIO": {
+      "scenario": "AUDIO",
+      "label": "after_standalone",
+      "mobile": true,
+      "file": "index_standalone.html",
+      "wallSec": 13.42,
+      "meta": {
+        "okCount": 8,
+        "dropCount": 32,
+        "errCount": 0,
+        "catPlayMeowErr": null,
+        "elapsedMs": 5373.7
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "medium",
+        "seed": 2026,
+        "frames": 625,
+        "renderedFrames": 629,
+        "fpsAvg": 110.9,
+        "frameMs": {
+          "avg": 9.02,
+          "p50": 6.9,
+          "p95": 7,
+          "p99": 19.7,
+          "max": 472.2
+        },
+        "jsMs": {
+          "avg": 0.58,
+          "p95": 0.8
+        },
+        "renderMs": {
+          "avg": 2.38,
+          "p50": 2.3,
+          "p95": 3.7,
+          "p99": 4.5
+        },
+        "memory": {
+          "currentMB": 212.02,
+          "peakMB": 220.31
+        },
+        "gpu": {
+          "current": {
+            "calls": 156,
+            "triangles": 354612,
+            "geometries": 215,
+            "textures": 15,
+            "programs": 9
+          },
+          "maxCalls": 156,
+          "maxTextures": 15,
+          "maxGeometries": 215
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 1,
+        "longTaskMaxMs": 308,
+        "longTasksTop": [
+          {
+            "start": 9975.7,
+            "duration": 308,
+            "name": "self",
+            "phase": "scenario_AUDIO_start"
+          }
+        ],
+        "errorCount": 0,
+        "errors": [],
+        "audio": {
+          "audioElementsCreated": 0,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 1,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 1,
+          "webAudioSourcesStarted": 8,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 2,
+          "decodeCalls": 5,
+          "decodeTotalMs": 214.80000019073486,
+          "decodeMaxMs": 24.40000009536743,
+          "decodeSamples": [
+            24.3,
+            24.4,
+            21.5,
+            21.6,
+            23.2,
+            23.2,
+            19.4,
+            19.4,
+            18.9,
+            18.9
+          ],
+          "meowCalls": 45,
+          "meowDropped": 37,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 7.41,
+            "room": "xmas_duplex",
+            "frames": 22,
+            "renderedFrames": 4,
+            "mem": {
+              "usedMB": 209.5,
+              "totalMB": 242.73,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 354612,
+              "geometries": 215,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.29,
+            "room": "xmas_duplex",
+            "frames": 289,
+            "renderedFrames": 271,
+            "mem": {
+              "usedMB": 220.31,
+              "totalMB": 246.99,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 354612,
+              "geometries": 215,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 12.79,
+            "room": "xmas_duplex",
+            "frames": 647,
+            "renderedFrames": 629,
+            "mem": {
+              "usedMB": 212.02,
+              "totalMB": 247.99,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 354612,
+              "geometries": 215,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageExceptionCount": 0,
+      "pageExceptions": []
+    }
+  }
+}

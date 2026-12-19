@@ -245,6 +245,11 @@ window.MusicManager = (function () {
 
   function ensureAudio() {
     if (state.initialized) return true;
+    const mm = window.__muteMode || '';
+    if (mm === 'bgm' || mm === 'all') {
+      initSimpleDecks();
+      return true;
+    }
     // 双击 HTML（file://）时 mp3 走 WebAudio 会被浏览器当成跨域，输出 0 音量，
     // 直接退回原生 volume 播放，保证 PC 本地打开能听到声音。
     if (location.protocol === 'file:') {
@@ -257,7 +262,10 @@ window.MusicManager = (function () {
       return true;
     }
     try {
-      state.ctx = new AC();
+      // 尽量复用 CatAudio 已创建的唯一 AudioContext，避免多实例媒体管线争抢
+      const sharedCtx = (window.CatAudio && typeof window.CatAudio.getAudioContext === 'function')
+        ? window.CatAudio.getAudioContext() : null;
+      state.ctx = sharedCtx || new AC();
       state.musicBus = state.ctx.createGain();
       state.musicBus.gain.value = musicGainValue();
       state.musicBus.connect(state.ctx.destination);
@@ -275,7 +283,6 @@ window.MusicManager = (function () {
       applyVolumes();
       return true;
     } catch (e) {
-      try { if (state.ctx && state.ctx.close) state.ctx.close(); } catch (e2) {}
       state.ctx = null;
       state.musicBus = null;
       state.cafe = null;

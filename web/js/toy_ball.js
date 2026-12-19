@@ -205,6 +205,12 @@ window.ToyBallSystem = (function () {
     }
   }
 
+  const _rollAxis = new THREE.Vector3();
+  const _dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const _dragTarget = new THREE.Vector3();
+  let simClockMs = 0;
+  let lastArcBucket = -1;
+
   function integrate(dt) {
     const b = ball;
     const pos = b.group.position;
@@ -238,7 +244,6 @@ window.ToyBallSystem = (function () {
     if (pos.y <= surf) {
       pos.y = surf;
       if (b.vel.y < 0) b.vel.y = (Math.abs(b.vel.y) > 3.0) ? -b.vel.y * 0.22 : 0;
-      // 皮球有分量：落地后很快卸力，不会像气球一样来回弹
       const damp = Math.exp(-2.8 * dt);
       b.vel.x *= damp;
       b.vel.z *= damp;
@@ -251,11 +256,11 @@ window.ToyBallSystem = (function () {
       b.vel.z *= damp;
     }
 
-    // 滚动
+    // 滚动（复用 _rollAxis 零 GC）
     const sp = Math.hypot(b.vel.x, b.vel.z);
     if (sp > 0.015) {
-      const axis = new THREE.Vector3(b.vel.z, 0, -b.vel.x).normalize();
-      b.mesh.rotateOnWorldAxis(axis, (sp * dt) / b.r);
+      _rollAxis.set(b.vel.z, 0, -b.vel.x).normalize();
+      b.mesh.rotateOnWorldAxis(_rollAxis, (sp * dt) / b.r);
     }
   }
 
@@ -270,9 +275,8 @@ window.ToyBallSystem = (function () {
       ball.vel.x *= k;
       ball.vel.z *= k;
     }
-    // 皮球有质量：垂直冲量封顶，抛不起来
     ball.vel.y = Math.max(ball.vel.y, Math.min(vy || 0, 4.2));
-    ball.lastMoveAt = performance.now();
+    ball.lastMoveAt = simClockMs;
   }
 
   // ---------------------------------------------------------------- 玩家拿起 / 丢下
@@ -329,11 +333,11 @@ window.ToyBallSystem = (function () {
     e.stopPropagation();
     const p = ndcFromEvent(e);
     raycaster.setFromCamera(p, camera);
-    // 用一条竖直平面 / 地面平面估算落点
+    // 用一条竖直平面 / 地面平面估算落点（复用 _dragPlane / _dragTarget）
     const planeY = supportY(ball.group.position.x, ball.group.position.z);
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -planeY);
-    const target = new THREE.Vector3();
-    if (!raycaster.ray.intersectPlane(plane, target)) return;
+    _dragPlane.constant = -planeY;
+    const target = _dragTarget;
+    if (!raycaster.ray.intersectPlane(_dragPlane, target)) return;
     const r = hooks.getRoom && hooks.getRoom();
     if (r && r.bounds) {
       target.x = Math.max(r.bounds.minX + ball.r, Math.min(target.x, r.bounds.maxX - ball.r));
@@ -485,8 +489,8 @@ window.ToyBallSystem = (function () {
       const base = interestOf(c);
       if (base <= 0) continue;                                   // coco 对球没有兴趣
       if (hooks.isCatFree && !hooks.isCatFree(c)) continue;      // 必须处于游离状态
-      if (speed > 0.85) ball.lastMoveAt = performance.now();
-      const movedRecently = ball.lastMoveAt && (performance.now() - ball.lastMoveAt) < 2500;
+      if (speed > 0.85) ball.lastMoveAt = simClockMs;
+      const movedRecently = ball.lastMoveAt && (simClockMs - ball.lastMoveAt) < 2500;
       const d = Math.hypot(bp.x - c.root.position.x, bp.z - c.root.position.z);
       // 球在动 → 追；球就躺在猫跟前 → 也会上去拨两下
       const near = d < 3.0;
@@ -500,9 +504,12 @@ window.ToyBallSystem = (function () {
 
   function setArc(t) {
     if (!progressMesh || !ball) return;
+    const bucket = Math.round(t * 24);
+    if (bucket === lastArcBucket) return;
+    lastArcBucket = bucket;
     const r = ball.r;
     progressMesh.geometry.dispose();
-    progressMesh.geometry = new THREE.RingGeometry(r * 1.32, r * 1.76, 48, 1, -Math.PI / 2, Math.max(0.001, Math.PI * 2 * t));
+    progressMesh.geometry = new THREE.RingGeometry(r * 1.32, r * 1.76, 36, 1, -Math.PI / 2, Math.max(0.001, Math.PI * 2 * (bucket / 24)));
   }
 
   function updateRing(dt, elapsed) {
@@ -523,15 +530,19 @@ window.ToyBallSystem = (function () {
         const t = Math.max(0, Math.min(1, (performance.now() - held.downAt) / HOLD_DELAY_MS));
         progressMesh.position.copy(ringMesh.position);
         setArc(t);
+      } else {
+        lastArcBucket = -1;
       }
     }
   }
 
   function update(dt, elapsed) {
     if (!ball || !scene) return;
-    if (!held.active) integrate(dt);
-    updateRing(dt, elapsed || performance.now() / 1000);
-    updateCats(dt);
+    const safeDt = Math.min(dt || 0.016, 0.05);
+    simClockMs += safeDt * 1000;
+    if (!held.active) integrate(safeDt);
+    updateRing(safeDt, elapsed || simClockMs / 1000);
+    updateCats(safeDt);
   }
 
   function setRoom(room, sceneRef) {

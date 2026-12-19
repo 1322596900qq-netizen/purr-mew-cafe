@@ -136,27 +136,60 @@ window.RoomManager = (function () {
 
   function disposeObject3D(root) {
     if (!root) return;
+    const seenGeos = new Set();
+    const seenMats = new Set();
+    const seenTexs = new Set();
     root.traverse((obj) => {
-      if (obj.geometry && typeof obj.geometry.dispose === 'function') {
+      if (obj.geometry && typeof obj.geometry.dispose === 'function' && !seenGeos.has(obj.geometry)) {
+        seenGeos.add(obj.geometry);
         obj.geometry.dispose();
       }
       if (obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         mats.forEach((m) => {
-          if (!m) return;
-          ['map', 'lightMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach((k) => {
-            if (m[k] && typeof m[k].dispose === 'function') m[k].dispose();
+          if (!m || seenMats.has(m)) return;
+          seenMats.add(m);
+          ['map', 'lightMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap'].forEach((k) => {
+            const t = m[k];
+            if (t && typeof t.dispose === 'function' && !seenTexs.has(t) && !(t.userData && t.userData.shared)) {
+              seenTexs.add(t);
+              t.dispose();
+            }
           });
           if (m.uniforms) {
             Object.keys(m.uniforms).forEach((uk) => {
               const v = m.uniforms[uk] && m.uniforms[uk].value;
-              if (v && v.isTexture && typeof v.dispose === 'function') v.dispose();
+              if (v && v.isTexture && typeof v.dispose === 'function' && !seenTexs.has(v) && !(v.userData && v.userData.shared)) {
+                seenTexs.add(v);
+                v.dispose();
+              }
             });
           }
           if (typeof m.dispose === 'function') m.dispose();
         });
       }
     });
+  }
+
+  function evictRoom(scene, built) {
+    if (!built) return;
+    if (built.rootGroup) {
+      scene.remove(built.rootGroup);
+      disposeObject3D(built.rootGroup);
+    }
+    if (built.floorPlane) {
+      scene.remove(built.floorPlane);
+      disposeObject3D(built.floorPlane);
+    }
+    if (built._cleanShell) {
+      scene.remove(built._cleanShell);
+      disposeObject3D(built._cleanShell);
+      built._cleanShell = null;
+    }
+    if (window.__ALL_VISITED_ROOMS && Array.isArray(window.__ALL_VISITED_ROOMS)) {
+      const idx = window.__ALL_VISITED_ROOMS.indexOf(built);
+      if (idx >= 0) window.__ALL_VISITED_ROOMS.splice(idx, 1);
+    }
   }
 
   const ROOM_CATALOG = [
@@ -178,19 +211,40 @@ window.RoomManager = (function () {
     let activeId = null;
     let switching = false;
     const roomCache = new Map();
+    function getMaxCachedRooms() {
+      const tier = window.__qualityTier || ((Math.min(window.innerWidth || 800, window.innerHeight || 800) <= 480) ? 'medium' : 'high');
+      return tier === 'high' ? 2 : 1;
+    }
 
     async function switchRoom(roomId, isNight) {
       if (switching) return null;
       switching = true;
       try {
+        const prevId = activeId;
         if (activeRoom) {
           if (activeRoom.rootGroup) activeRoom.rootGroup.visible = false;
           if (activeRoom.floorPlane) activeRoom.floorPlane.visible = false;
+          if (activeRoom._cleanShell) activeRoom._cleanShell.visible = false;
           activeRoom = null;
+        }
+
+        // 切房前执行 LRU 淘汰：释放超出上限的旧房间几何体/材质/贴图，杜绝手机端 WebGL 显存单调上涨
+        const maxCache = getMaxCachedRooms();
+        if (!roomCache.has(roomId)) {
+          while (roomCache.size >= maxCache) {
+            const oldestKey = roomCache.keys().next().value;
+            if (!oldestKey) break;
+            const evicted = roomCache.get(oldestKey);
+            roomCache.delete(oldestKey);
+            evictRoom(scene, evicted);
+          }
         }
 
         let built = roomCache.get(roomId);
         if (built) {
+          // LRU refresh: move to most-recently-used end
+          roomCache.delete(roomId);
+          roomCache.set(roomId, built);
           if (built.rootGroup) built.rootGroup.visible = true;
           if (built.floorPlane) built.floorPlane.visible = true;
         } else if (roomId === 'sooah') {

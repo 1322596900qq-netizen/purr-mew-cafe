@@ -1,0 +1,411 @@
+{
+  "label": "baseline_audio_muted",
+  "timestamp": "2026-12-19T11:22:04.535Z",
+  "mobile": true,
+  "file": "index.html",
+  "quality": "default",
+  "mute": "meow",
+  "scenarios": {
+    "AUDIO": {
+      "scenario": "AUDIO",
+      "label": "baseline_audio_muted",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 12.54,
+      "meta": {
+        "okCount": 4,
+        "dropCount": 36,
+        "errCount": 0,
+        "catPlayMeowErr": null,
+        "elapsedMs": 5330.1
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "meow",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 614,
+        "renderedFrames": 298,
+        "fpsAvg": 103.5,
+        "frameMs": {
+          "avg": 9.66,
+          "p50": 6.9,
+          "p95": 7.1,
+          "p99": 27.7,
+          "max": 618
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 3.46,
+          "p50": 3.4,
+          "p95": 5.2,
+          "p99": 6.6
+        },
+        "memory": {
+          "currentMB": 143.76,
+          "peakMB": 201.43
+        },
+        "gpu": {
+          "current": {
+            "calls": 156,
+            "triangles": 395412,
+            "geometries": 226,
+            "textures": 15,
+            "programs": 9
+          },
+          "maxCalls": 156,
+          "maxTextures": 15,
+          "maxGeometries": 226
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 1,
+        "longTaskMaxMs": 267,
+        "longTasksTop": [
+          {
+            "start": 9129.9,
+            "duration": 267,
+            "name": "self",
+            "phase": "scenario_AUDIO_start"
+          }
+        ],
+        "errorCount": 200,
+        "errors": [
+          {
+            "t": 10494.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10501.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10508.5,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10515.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10522.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10529.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10536.3,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10543.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10550.2,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10557,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10564,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10571.1,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10577.9,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10584.8,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10591.8,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10598.7,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10605.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10612.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10619.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          },
+          {
+            "t": 10626.6,
+            "type": "error",
+            "message": "Uncaught ReferenceError: meowKey is not defined",
+            "file": "http://127.0.0.1:64321/js/rigged_cat_controller.js",
+            "line": 184,
+            "col": 32,
+            "phase": "scenario_AUDIO_start"
+          }
+        ],
+        "audio": {
+          "audioElementsCreated": 4,
+          "audioContextsCreated": 1,
+          "audioPlayAttempts": 5,
+          "audioPlayBlocked": 4,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 1,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 6.56,
+            "room": "xmas_duplex",
+            "frames": 10,
+            "renderedFrames": 3,
+            "mem": {
+              "usedMB": 201.43,
+              "totalMB": 221.88,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 13,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.05,
+            "room": "xmas_duplex",
+            "frames": 361,
+            "renderedFrames": 298,
+            "mem": {
+              "usedMB": 154.96,
+              "totalMB": 179.38,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 56
+          },
+          {
+            "t": 11.9,
+            "room": "xmas_duplex",
+            "frames": 624,
+            "renderedFrames": 298,
+            "mem": {
+              "usedMB": 143.76,
+              "totalMB": 179.37,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 156,
+              "triangles": 395412,
+              "geometries": 226,
+              "textures": 15,
+              "programs": 9
+            },
+            "hangs": 0,
+            "errors": 200
+          }
+        ]
+      },
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        {
+          "t": 1797679333985,
+          "text": "[ToyBall] ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at updateCats (http://127.0.0.1:64321/js/toy_ball.js:470:29)\n    at Object.update (http://127.0.0.1:64321/js/toy_ball.js:534:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4873:34)"
+        }
+      ],
+      "pageExceptionCount": 319,
+      "pageExceptions": [
+        {
+          "t": 1797679334845,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334851,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334857,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334864,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334871,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334878,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334885,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334892,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334899,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334906,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334913,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334920,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334927,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334935,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        },
+        {
+          "t": 1797679334941,
+          "desc": "ReferenceError: meowKey is not defined\n    at Object.playMeow (http://127.0.0.1:64321/js/rigged_cat_controller.js:184:32)\n    at http://127.0.0.1:64321/js/main.js:2399:29\n    at Map.forEach (<anonymous>)\n    at updatePerchedAndJumps (http://127.0.0.1:64321/js/main.js:2375:17)\n    at stepSimulation (http://127.0.0.1:64321/js/main.js:4764:5)\n    at animate (http://127.0.0.1:64321/js/main.js:4870:7)"
+        }
+      ]
+    }
+  }
+}

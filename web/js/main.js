@@ -68,14 +68,21 @@
       _bubbleProjV.set(fp.x, fp.y + 0.38 * sr, fp.z);
       _bubbleProjV.project(camera);
       if (_bubbleProjV.z > 1) {
-        b.el.style.display = 'none';
+        if (b.vis !== false) { b.el.style.display = 'none'; b.vis = false; }
         return;
       }
-      b.el.style.display = 'inline-flex';
+      if (b.vis !== true) {
+        b.el.style.display = 'inline-flex';
+        b.el.style.left = '0px';
+        b.el.style.top = '0px';
+        b.vis = true;
+      }
       const sx = rect.left + (_bubbleProjV.x * 0.5 + 0.5) * rect.width;
-      const sy = rect.top + (-_bubbleProjV.y * 0.5 + 0.5) * rect.height;
-      b.el.style.left = sx.toFixed(1) + 'px';
-      b.el.style.top = Math.max(54, sy).toFixed(1) + 'px';
+      const sy = Math.max(54, rect.top + (-_bubbleProjV.y * 0.5 + 0.5) * rect.height);
+      if (b.lx === undefined || Math.abs(sx - b.lx) >= 0.5 || Math.abs(sy - b.ly) >= 0.5) {
+        b.lx = sx; b.ly = sy;
+        b.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) translate(-50%,-100%)';
+      }
     });
   }
 
@@ -164,15 +171,46 @@
 
   function setStatus(msg) { if (statusEl) statusEl.textContent = msg; }
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  // v12.0 画质档位系统（low / medium / high）：按设备自动分档，可随时切换
+  const QUALITY_STORE_KEY = 'purr_mew_quality_v1';
+  const QUALITY_PRESETS = {
+    low:    { label: '低', maxDpr: 1.0,  shadows: false, shadowInterval: 0, furScale: 0.30 },
+    medium: { label: '中', maxDpr: 1.25, shadows: true,  shadowInterval: 4, furScale: 0.60 },
+    high:   { label: '高', maxDpr: 1.5,  shadows: true,  shadowInterval: 2, furScale: 1.00 }
+  };
+  function detectInitialQuality() {
+    if (window.__qualityTier && QUALITY_PRESETS[window.__qualityTier]) return window.__qualityTier;
+    try {
+      const saved = localStorage.getItem(QUALITY_STORE_KEY);
+      if (saved && QUALITY_PRESETS[saved]) return saved;
+    } catch (e) {}
+    const isMobileScreen = Math.min(window.innerWidth || 800, window.innerHeight || 800) <= 480;
+    return isMobileScreen ? 'medium' : 'high';
+  }
+  let currentQuality = detectInitialQuality();
+  window.__qualityTier = currentQuality;
+  let _shadowFrameCounter = 0;
+  let _shadowForceDirty = true;
+
+  // v12.0 关闭 preserveDrawingBuffer，消除移动端每帧全屏拷贝；拍照时 takeSnapshotPhoto 同步 render 后立刻 toDataURL
+  const renderer = new THREE.WebGLRenderer({
+    antialias: currentQuality !== 'low',
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[currentQuality].maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = QUALITY_PRESETS[currentQuality].shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
   container.appendChild(renderer.domElement);
+  if (window.__PerfMonitor && window.__PerfMonitor.attachRenderer) {
+    window.__PerfMonitor.attachRenderer(renderer);
+  }
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#201926');
@@ -211,6 +249,54 @@
   purpleFill.position.set(-1.5, 3.8, -1.0);
   scene.add(purpleFill);
   const lights = { hemi: hemiLight, sun: sunLight, purple: purpleFill };
+
+  function fitShadowCameraToRoom(r) {
+    if (!sunLight || !sunLight.shadow || !r || !r.bounds) return;
+    const b = r.bounds;
+    const halfX = Math.max(6, Math.min(14, (b.maxX - b.minX) * 0.65));
+    const halfZ = Math.max(6, Math.min(14, (b.maxZ - b.minZ) * 0.65));
+    const span = Math.max(halfX, halfZ);
+    sunLight.shadow.camera.left = -span;
+    sunLight.shadow.camera.right = span;
+    sunLight.shadow.camera.top = span;
+    sunLight.shadow.camera.bottom = -span;
+    sunLight.shadow.camera.updateProjectionMatrix();
+    _shadowForceDirty = true;
+  }
+
+  function applyQualityTier(tier, persist) {
+    if (!QUALITY_PRESETS[tier]) return;
+    currentQuality = tier;
+    window.__qualityTier = tier;
+    const p = QUALITY_PRESETS[tier];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.maxDpr));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = p.shadows;
+    sunLight.castShadow = p.shadows;
+    renderer.shadowMap.autoUpdate = false;
+    _shadowForceDirty = true;
+    const qBtn = document.getElementById('btn-quality');
+    if (qBtn) qBtn.textContent = '画质:' + p.label;
+    if (persist) {
+      try { localStorage.setItem(QUALITY_STORE_KEY, tier); } catch (e) {}
+    }
+  }
+  window.PurrQuality = {
+    getTier: function () { return currentQuality; },
+    setTier: function (t) { applyQualityTier(t, true); },
+    cycleTier: function () {
+      const order = ['high', 'medium', 'low'];
+      const next = order[(order.indexOf(currentQuality) + 1) % order.length];
+      applyQualityTier(next, true);
+      setStatus('🎛️ 已切换画质档位：' + QUALITY_PRESETS[next].label + '（像素比≤' + QUALITY_PRESETS[next].maxDpr + 'x）');
+      return next;
+    }
+  };
+  applyQualityTier(currentQuality, false);
+  const qualityBtnEl = document.getElementById('btn-quality');
+  if (qualityBtnEl) {
+    qualityBtnEl.addEventListener('click', function () { window.PurrQuality.cycleTier(); });
+  }
 
   // HPA* 分层寻路 + 真实 3D 射线地毯高度图引擎
   const hpa = window.HPAPathfinder.createEngine();
@@ -716,6 +802,7 @@
     return items;
   }
 
+  let _snapModalRenderGen = 0;
   async function refreshSnapAlbumModal() {
     if (!window.SnapshotAlbum) return;
     const shots = await window.SnapshotAlbum.getAll();
@@ -736,41 +823,54 @@
       if (farewellDone && shots.length) snapAlbumFoot.classList.remove('hidden');
       else snapAlbumFoot.classList.add('hidden');
     }
-    list.forEach((item) => {
-      const cell = document.createElement('div');
-      cell.className = 'snap-album-cell';
-      const img = document.createElement('img');
-      img.src = item.src;
-      img.alt = item.title || '拍照';
-      img.loading = 'lazy';
-      // v10.9.2：竖向列表，点一张看详情
-      const meta = document.createElement('div');
-      meta.className = 'snap-album-meta';
-      const mt = document.createElement('div');
-      mt.className = 'snap-album-meta-title';
-      mt.textContent = item.title || '拍照';
-      const mdate = document.createElement('div');
-      mdate.className = 'snap-album-meta-date';
-      mdate.textContent = item.date || '';
-      meta.appendChild(mt);
-      meta.appendChild(mdate);
-      cell.addEventListener('click', () => openSnapDetail(item));
-      cell.appendChild(img);
-      cell.appendChild(meta);
-      if (item.kind === 'shot') {
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'snap-del';
-        del.textContent = '✕';
-        del.addEventListener('click', async (ev) => {
-          ev.stopPropagation();
-          await window.SnapshotAlbum.remove(item.id);
-          refreshSnapAlbumModal();
-        });
-        cell.appendChild(del);
+    const renderGen = ++_snapModalRenderGen;
+    const BATCH = 18;
+    function appendBatch(start) {
+      if (!snapAlbumGrid || renderGen !== _snapModalRenderGen) return;
+      const frag = document.createDocumentFragment();
+      const end = Math.min(list.length, start + BATCH);
+      for (let i = start; i < end; i++) {
+        const item = list[i];
+        const cell = document.createElement('div');
+        cell.className = 'snap-album-cell';
+        const img = document.createElement('img');
+        img.decoding = 'async';
+        img.loading = 'lazy';
+        img.src = item.src;
+        img.alt = item.title || '拍照';
+        const meta = document.createElement('div');
+        meta.className = 'snap-album-meta';
+        const mt = document.createElement('div');
+        mt.className = 'snap-album-meta-title';
+        mt.textContent = item.title || '拍照';
+        const mdate = document.createElement('div');
+        mdate.className = 'snap-album-meta-date';
+        mdate.textContent = item.date || '';
+        meta.appendChild(mt);
+        meta.appendChild(mdate);
+        cell.addEventListener('click', () => openSnapDetail(item));
+        cell.appendChild(img);
+        cell.appendChild(meta);
+        if (item.kind === 'shot') {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'snap-del';
+          del.textContent = '✕';
+          del.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            await window.SnapshotAlbum.remove(item.id);
+            refreshSnapAlbumModal();
+          });
+          cell.appendChild(del);
+        }
+        frag.appendChild(cell);
       }
-      if (snapAlbumGrid) snapAlbumGrid.appendChild(cell);
-    });
+      snapAlbumGrid.appendChild(frag);
+      if (end < list.length) {
+        requestAnimationFrame(() => appendBatch(end));
+      }
+    }
+    appendBatch(0);
   }
 
   async function openSnapAlbumModal() {
@@ -885,6 +985,8 @@
       return;
     }
     petHandOverlay.style.display = 'block';
+    petHandOverlay.style.left = '0px';
+    petHandOverlay.style.top = '0px';
     const baseX = (_petHandProjV.x * 0.5 + 0.5) * _cachedViewW;
     const baseY = (-_petHandProjV.y * 0.5 + 0.5) * _cachedViewH;
     // 缓慢、温柔的抚摸轨迹（与猫猫 2.85 rad/s 蹭手手节奏同频）
@@ -894,8 +996,7 @@
     const tiltDeg = -8 + Math.sin(ph) * 12;
     const sx = baseX + strokeX - 24;
     const sy = Math.max(62, baseY + strokeY - 10);
-    petHandOverlay.style.left = sx.toFixed(1) + 'px';
-    petHandOverlay.style.top = sy.toFixed(1) + 'px';
+    petHandOverlay.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0)';
     if (petHandSvg) {
       petHandSvg.style.transform = 'rotate(' + tiltDeg.toFixed(1) + 'deg) scale(' + (0.96 + 0.06 * Math.sin(ph - 0.6)).toFixed(3) + ')';
     }
@@ -953,6 +1054,7 @@
       }
 
       updateDefaultCameraForRoom(room);
+      fitShadowCameraToRoom(room);
       updateLoadProgress(40, '正在分片烘焙高度场与 HPA* 寻路图...');
       await new Promise((r) => setTimeout(r, 0));
 
@@ -4478,8 +4580,14 @@
     });
   }
 
-  function updateMoodHUD() {
+  let _hudThrottleAccum = 0;
+  function updateMoodHUD(dt) {
     if (!hudCat || !moodValEl) return;
+    if (typeof dt === 'number') {
+      _hudThrottleAccum += dt;
+      if (_hudThrottleAccum < 0.1) return;
+      _hudThrottleAccum = 0;
+    }
     const prof = getCatProf(hudCat);
     const m = Math.round(hudCat.state.mood);
     const crInfo = (window.CatPersonality && window.CatPersonality.getCravingInfo)
@@ -4796,7 +4904,7 @@
       updateCatBubbles(dt);
       updatePetHand(dt);
       updateFollowCamera(dt);
-      updateMoodHUD();
+      updateMoodHUD(dt);
     }
     updateMeowTriggers();
     return true;
@@ -4864,19 +4972,53 @@
     requestAnimationFrame(animate);
     if (window._stressMuteRender) { clock.getDelta(); return; }
     if (isRoomBusy || roomMgr.isSwitching() || !room) { clock.getDelta(); return; }
-    const stepDt = Math.min(clock.getDelta(), 0.05);
-    const qaSteps = Math.max(1, Math.min(10, window._qaFastSteps || 1));
-    for (let _qs = 0; _qs < qaSteps; _qs++) {
-      stepSimulation(stepDt, clock.getElapsedTime() + _qs * stepDt);
-    }
-    if (window.ToyBallSystem) {
-      try { window.ToyBallSystem.update(stepDt * qaSteps); } catch (e) {
-        if (!window.__toyBallErr) { window.__toyBallErr = true; console.error('[ToyBall]', e); }
+    const jsStart = performance.now();
+    const rawDt = Math.min(clock.getDelta(), 0.05);
+    // 统一时间加速开关：?speed=1|5|20|100 (window.__timeScale) 与历史 _qaFastSteps 兼容，并带单步与单帧子步上限防 dt 爆炸
+    const speedScale = Math.max(0.1, Math.min(100, Number(window.__timeScale || window._qaFastSteps || 1) || 1));
+    const totalSimDt = Math.min(rawDt * speedScale, 0.85);
+    const maxSubDt = 0.05;
+    const subSteps = Math.max(1, Math.min(20, Math.ceil(totalSimDt / maxSubDt)));
+    const subDt = totalSimDt / subSteps;
+    for (let _qs = 0; _qs < subSteps; _qs++) {
+      try {
+        stepSimulation(subDt, _simTime + subDt);
+      } catch (err) {
+        if (!window.__simErrCount) window.__simErrCount = 0;
+        window.__simErrCount++;
+        if (window.__simErrCount <= 5) console.error('[SimStep]', err);
+      }
+      if (window.ToyBallSystem) {
+        try { window.ToyBallSystem.update(subDt, _simTime); } catch (e) {
+          if (!window.__toyBallErr) { window.__toyBallErr = true; console.error('[ToyBall]', e); }
+        }
       }
     }
     controls.update();
+    if (window.__PerfMonitor && window.__PerfMonitor.recordJsTime) {
+      window.__PerfMonitor.recordJsTime(performance.now() - jsStart);
+    }
+    // 阴影按画质档位节流刷新（medium 每 4 帧、high 每 2 帧、low 关闭，切房/装修立刻刷新）
+    const qp = QUALITY_PRESETS[currentQuality] || QUALITY_PRESETS.medium;
+    if (qp.shadows && renderer.shadowMap.enabled) {
+      _shadowFrameCounter++;
+      if (_shadowForceDirty || (qp.shadowInterval > 0 && (_shadowFrameCounter % qp.shadowInterval) === 0)) {
+        renderer.shadowMap.needsUpdate = true;
+        _shadowForceDirty = false;
+      }
+    }
     renderer.render(scene, camera);
   }
+
+  // 自动化验收辅助：翻动当前房间相册墙页码与聚焦卡片
+  window._testPhotoWallFlipPage = function (p) {
+    const pw = decor && decor.findPhotoWall ? decor.findPhotoWall() : null;
+    if (!pw || !pw.photoWallCtrl) return false;
+    pw.photoWallCtrl.setPage(p);
+    if (p % 3 === 0) pw.photoWallCtrl.setFocusedCard(p % 10);
+    else pw.photoWallCtrl.setFocusedCard(-1);
+    return true;
+  };
 
   // v9.6 QA 辅助接口
   window._getLoadProgress = function () { return curLoadProgress; };

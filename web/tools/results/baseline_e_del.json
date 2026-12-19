@@ -1,0 +1,321 @@
+{
+  "label": "baseline_e_del",
+  "timestamp": "2026-12-19T11:21:46.874Z",
+  "mobile": true,
+  "file": "index.html",
+  "quality": "default",
+  "mute": "none",
+  "scenarios": {
+    "E": {
+      "scenario": "E",
+      "label": "baseline_e_del",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 16.35,
+      "meta": {
+        "added": 180,
+        "deleted": 180,
+        "beforeGpu": {
+          "calls": 81,
+          "triangles": 340794,
+          "geometries": 290,
+          "textures": 24,
+          "programs": 19
+        },
+        "afterGpu": {
+          "calls": 78,
+          "triangles": 340792,
+          "geometries": 9943,
+          "textures": 24,
+          "programs": 20
+        }
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "default",
+        "seed": 2026,
+        "frames": 884,
+        "renderedFrames": 906,
+        "fpsAvg": 133,
+        "frameMs": {
+          "avg": 7.52,
+          "p50": 6.9,
+          "p95": 7.1,
+          "p99": 14,
+          "max": 152.8
+        },
+        "jsMs": {
+          "avg": 0,
+          "p95": 0
+        },
+        "renderMs": {
+          "avg": 2.48,
+          "p50": 2,
+          "p95": 4.8,
+          "p99": 7.1
+        },
+        "memory": {
+          "currentMB": 221.99,
+          "peakMB": 221.99
+        },
+        "gpu": {
+          "current": {
+            "calls": 78,
+            "triangles": 340792,
+            "geometries": 9943,
+            "textures": 24,
+            "programs": 20
+          },
+          "maxCalls": 182,
+          "maxTextures": 24,
+          "maxGeometries": 9943
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 2,
+        "longTaskMaxMs": 150,
+        "longTasksTop": [
+          {
+            "start": 9452.1,
+            "duration": 150,
+            "name": "self",
+            "phase": "scenario_E_start"
+          },
+          {
+            "start": 9068.5,
+            "duration": 88,
+            "name": "self",
+            "phase": "scenario_E_start"
+          }
+        ],
+        "errorCount": 0,
+        "errors": [],
+        "audio": {
+          "audioElementsCreated": 0,
+          "audioContextsCreated": 1,
+          "audioPlayAttempts": 2,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 2,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 0,
+          "decodeTotalMs": 0,
+          "decodeMaxMs": 0,
+          "decodeSamples": [],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 9.06,
+            "room": "bruno",
+            "frames": 33,
+            "renderedFrames": 22,
+            "mem": {
+              "usedMB": 169.57,
+              "totalMB": 201.23,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 287,
+              "textures": 24,
+              "programs": 18
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 9.37,
+            "room": "bruno",
+            "frames": 55,
+            "renderedFrames": 44,
+            "mem": {
+              "usedMB": 175.51,
+              "totalMB": 201.51,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 81,
+              "triangles": 340794,
+              "geometries": 290,
+              "textures": 24,
+              "programs": 19
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.05,
+            "room": "bruno",
+            "frames": 119,
+            "renderedFrames": 108,
+            "mem": {
+              "usedMB": 185.22,
+              "totalMB": 228.66,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 182,
+              "triangles": 349164,
+              "geometries": 1167,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 11,
+            "room": "bruno",
+            "frames": 252,
+            "renderedFrames": 241,
+            "mem": {
+              "usedMB": 178.12,
+              "totalMB": 237.88,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 81,
+              "triangles": 340794,
+              "geometries": 2713,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 12.49,
+            "room": "bruno",
+            "frames": 463,
+            "renderedFrames": 452,
+            "mem": {
+              "usedMB": 211.96,
+              "totalMB": 248.79,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 81,
+              "triangles": 340794,
+              "geometries": 5123,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 13.97,
+            "room": "bruno",
+            "frames": 667,
+            "renderedFrames": 656,
+            "mem": {
+              "usedMB": 219.58,
+              "totalMB": 261.28,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 81,
+              "triangles": 340794,
+              "geometries": 7533,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.05,
+            "room": "bruno",
+            "frames": 822,
+            "renderedFrames": 811,
+            "mem": {
+              "usedMB": 211.46,
+              "totalMB": 271.27,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 182,
+              "triangles": 349164,
+              "geometries": 9361,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.41,
+            "room": "bruno",
+            "frames": 874,
+            "renderedFrames": 863,
+            "mem": {
+              "usedMB": 216.58,
+              "totalMB": 273.91,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 81,
+              "triangles": 340794,
+              "geometries": 9943,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.71,
+            "room": "bruno",
+            "frames": 917,
+            "renderedFrames": 906,
+            "mem": {
+              "usedMB": 221.98,
+              "totalMB": 273.91,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 9943,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.71,
+            "room": "bruno",
+            "frames": 917,
+            "renderedFrames": 906,
+            "mem": {
+              "usedMB": 221.99,
+              "totalMB": 273.91,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 340792,
+              "geometries": 9943,
+              "textures": 24,
+              "programs": 20
+            },
+            "hangs": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageExceptionCount": 0,
+      "pageExceptions": []
+    }
+  }
+}

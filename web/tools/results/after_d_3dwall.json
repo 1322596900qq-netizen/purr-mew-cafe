@@ -1,0 +1,273 @@
+{
+  "label": "after_d_3dwall",
+  "timestamp": "2026-12-19T11:37:45.330Z",
+  "mobile": true,
+  "file": "index.html",
+  "quality": "medium",
+  "mute": "none",
+  "scenarios": {
+    "D": {
+      "scenario": "D",
+      "label": "after_d_3dwall",
+      "mobile": true,
+      "file": "index.html",
+      "wallSec": 21.84,
+      "meta": {
+        "pagesFlipped": 20,
+        "lightboxOpened": 30,
+        "snapsSaved": 10
+      },
+      "report": {
+        "timeScale": 1,
+        "muteMode": "",
+        "qualityTier": "medium",
+        "seed": 2026,
+        "frames": 1588,
+        "renderedFrames": 1667,
+        "fpsAvg": 133.3,
+        "frameMs": {
+          "avg": 7.5,
+          "p50": 6.9,
+          "p95": 7.1,
+          "p99": 20.9,
+          "max": 111.1
+        },
+        "jsMs": {
+          "avg": 0.08,
+          "p95": 0.2
+        },
+        "renderMs": {
+          "avg": 1.4,
+          "p50": 1.4,
+          "p95": 2.1,
+          "p99": 2.4
+        },
+        "memory": {
+          "currentMB": 166.49,
+          "peakMB": 183.47
+        },
+        "gpu": {
+          "current": {
+            "calls": 68,
+            "triangles": 279926,
+            "geometries": 77,
+            "textures": 27,
+            "programs": 15
+          },
+          "maxCalls": 78,
+          "maxTextures": 27,
+          "maxGeometries": 77
+        },
+        "hangCount": 0,
+        "hangs": [],
+        "longTaskCount": 1,
+        "longTaskMaxMs": 70,
+        "longTasksTop": [
+          {
+            "start": 16926,
+            "duration": 70,
+            "name": "self",
+            "phase": "scenario_D_start"
+          }
+        ],
+        "errorCount": 0,
+        "errors": [],
+        "audio": {
+          "audioElementsCreated": 0,
+          "audioContextsCreated": 2,
+          "audioPlayAttempts": 3,
+          "audioPlayBlocked": 0,
+          "concurrentHtmlPlaying": 1,
+          "maxConcurrentHtmlPlaying": 2,
+          "webAudioSourcesStarted": 0,
+          "concurrentWebAudioPlaying": 0,
+          "maxConcurrentWebAudioPlaying": 0,
+          "decodeCalls": 5,
+          "decodeTotalMs": 111.00000095367432,
+          "decodeMaxMs": 12.800000190734863,
+          "decodeSamples": [
+            12.5,
+            12.5,
+            12.6,
+            12.6,
+            12.8,
+            12.8,
+            8.9,
+            8.9,
+            8.7,
+            8.7
+          ],
+          "meowCalls": 0,
+          "meowDropped": 0,
+          "meowErrors": 0
+        },
+        "timeline": [
+          {
+            "t": 9.24,
+            "room": "bruno",
+            "frames": 86,
+            "renderedFrames": 69,
+            "mem": {
+              "usedMB": 171.24,
+              "totalMB": 214.92,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 78,
+              "triangles": 299992,
+              "geometries": 71,
+              "textures": 19,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 10.04,
+            "room": "bruno",
+            "frames": 178,
+            "renderedFrames": 161,
+            "mem": {
+              "usedMB": 177.37,
+              "totalMB": 215.17,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 68,
+              "triangles": 279926,
+              "geometries": 77,
+              "textures": 27,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 13.11,
+            "room": "bruno",
+            "frames": 546,
+            "renderedFrames": 529,
+            "mem": {
+              "usedMB": 159.11,
+              "totalMB": 216.54,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 68,
+              "triangles": 279926,
+              "geometries": 77,
+              "textures": 27,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 15.05,
+            "room": "bruno",
+            "frames": 813,
+            "renderedFrames": 796,
+            "mem": {
+              "usedMB": 172.58,
+              "totalMB": 216.54,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 68,
+              "triangles": 279926,
+              "geometries": 77,
+              "textures": 27,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 16.93,
+            "room": "bruno",
+            "frames": 1076,
+            "renderedFrames": 1059,
+            "mem": {
+              "usedMB": 160.2,
+              "totalMB": 216.54,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 68,
+              "triangles": 279926,
+              "geometries": 77,
+              "textures": 27,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 20.04,
+            "room": "bruno",
+            "frames": 1514,
+            "renderedFrames": 1505,
+            "mem": {
+              "usedMB": 183.47,
+              "totalMB": 217,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 68,
+              "triangles": 279926,
+              "geometries": 77,
+              "textures": 27,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 21.15,
+            "room": "bruno",
+            "frames": 1674,
+            "renderedFrames": 1667,
+            "mem": {
+              "usedMB": 166.48,
+              "totalMB": 217.12,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 68,
+              "triangles": 279926,
+              "geometries": 77,
+              "textures": 27,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          },
+          {
+            "t": 21.15,
+            "room": "bruno",
+            "frames": 1674,
+            "renderedFrames": 1667,
+            "mem": {
+              "usedMB": 166.49,
+              "totalMB": 217.12,
+              "limitMB": 4192
+            },
+            "gpu": {
+              "calls": 68,
+              "triangles": 279926,
+              "geometries": 77,
+              "textures": 27,
+              "programs": 15
+            },
+            "hangs": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageExceptionCount": 0,
+      "pageExceptions": []
+    }
+  }
+}

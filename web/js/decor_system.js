@@ -1394,7 +1394,129 @@ window.DecorSystem = (function () {
       });
     });
 
+    // v12.0 性能优化：对静态无贴图纯色程序化家具/植物做顶点色几何合批（例：多肉 93 DC -> 1 DC，桂花 88 DC -> 1 DC）
+    const MERGEABLE_TYPES = {
+      sofa_walnut: 1, sofa_cream: 1, coffee_walnut: 1, desk_oak: 1, chair_accent: 1,
+      bookshelf_oak: 1, tv_cabinet: 1, coffee_table: 1, armchair: 1,
+      plant_fiddle: 1, plant_monstera: 1, plant_pothos: 1, plant_succulent: 1,
+      plant_osmanthus: 1, plant_narcissus: 1, plant_stand: 1, pastel_desk: 1
+    };
+    if (MERGEABLE_TYPES[type] && !extraLight && !litterCtrl && !foodCtrl && !toyCtrl && !photoWallCtrl) {
+      mergeStaticOpaqueGroup(g);
+    }
+
     return { group: g, extraLight, litterCtrl, foodCtrl, toyCtrl, photoWallCtrl };
+  }
+
+  function mergeStaticOpaqueGroup(root) {
+    root.updateMatrixWorld(true);
+    const invRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const mat4 = new THREE.Matrix4();
+    const normalMat = new THREE.Matrix3();
+    const vPos = new THREE.Vector3();
+    const vNrm = new THREE.Vector3();
+
+    const toMerge = [];
+    root.traverse(function (o) {
+      if (!o.isMesh || !o.geometry || !o.material || Array.isArray(o.material)) return;
+      const m = o.material;
+      if (m.map || m.transparent || (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.01)) return;
+      if (!o.geometry.attributes || !o.geometry.attributes.position) return;
+      toMerge.push(o);
+    });
+    if (toMerge.length < 3) return;
+
+    let totalVerts = 0;
+    let totalIndices = 0;
+    let roughSum = 0, metalSum = 0;
+    for (let i = 0; i < toMerge.length; i++) {
+      const geo = toMerge[i].geometry;
+      const pos = geo.attributes.position;
+      totalVerts += pos.count;
+      totalIndices += geo.index ? geo.index.count : pos.count;
+      roughSum += (typeof toMerge[i].material.roughness === 'number' ? toMerge[i].material.roughness : 0.7);
+      metalSum += (typeof toMerge[i].material.metalness === 'number' ? toMerge[i].material.metalness : 0.05);
+    }
+
+    const outPos = new Float32Array(totalVerts * 3);
+    const outNrm = new Float32Array(totalVerts * 3);
+    const outCol = new Float32Array(totalVerts * 3);
+    const outIdx = totalVerts > 65535 ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices);
+
+    let vOff = 0;
+    let iOff = 0;
+    const oldGeos = new Set();
+    const oldMats = new Set();
+    let anyCast = false;
+
+    for (let i = 0; i < toMerge.length; i++) {
+      const mesh = toMerge[i];
+      const geo = mesh.geometry;
+      const m = mesh.material;
+      if (mesh.castShadow) anyCast = true;
+      mat4.multiplyMatrices(invRoot, mesh.matrixWorld);
+      normalMat.getNormalMatrix(mat4);
+
+      const posAttr = geo.attributes.position;
+      const nrmAttr = geo.attributes.normal;
+      const colAttr = geo.attributes.color;
+      const cr = m.color ? m.color.r : 1;
+      const cg = m.color ? m.color.g : 1;
+      const cb = m.color ? m.color.b : 1;
+
+      const baseV = vOff;
+      for (let v = 0; v < posAttr.count; v++) {
+        vPos.fromBufferAttribute(posAttr, v).applyMatrix4(mat4);
+        const o3 = vOff * 3;
+        outPos[o3] = vPos.x; outPos[o3 + 1] = vPos.y; outPos[o3 + 2] = vPos.z;
+        if (nrmAttr) {
+          vNrm.fromBufferAttribute(nrmAttr, v).applyMatrix3(normalMat).normalize();
+          outNrm[o3] = vNrm.x; outNrm[o3 + 1] = vNrm.y; outNrm[o3 + 2] = vNrm.z;
+        } else {
+          outNrm[o3] = 0; outNrm[o3 + 1] = 1; outNrm[o3 + 2] = 0;
+        }
+        if (colAttr) {
+          outCol[o3] = colAttr.getX(v) * cr;
+          outCol[o3 + 1] = colAttr.getY(v) * cg;
+          outCol[o3 + 2] = colAttr.getZ(v) * cb;
+        } else {
+          outCol[o3] = cr; outCol[o3 + 1] = cg; outCol[o3 + 2] = cb;
+        }
+        vOff++;
+      }
+
+      if (geo.index) {
+        const idxArr = geo.index.array;
+        for (let k = 0; k < idxArr.length; k++) outIdx[iOff++] = baseV + idxArr[k];
+      } else {
+        for (let k = 0; k < posAttr.count; k++) outIdx[iOff++] = baseV + k;
+      }
+
+      oldGeos.add(geo);
+      oldMats.add(m);
+      if (mesh.parent) mesh.parent.remove(mesh);
+    }
+
+    oldGeos.forEach(function (g) { g.dispose(); });
+    oldMats.forEach(function (m) { m.dispose(); });
+
+    const mergedGeo = new THREE.BufferGeometry();
+    mergedGeo.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+    mergedGeo.setAttribute('normal', new THREE.BufferAttribute(outNrm, 3));
+    mergedGeo.setAttribute('color', new THREE.BufferAttribute(outCol, 3));
+    mergedGeo.setIndex(new THREE.BufferAttribute(outIdx, 1));
+    mergedGeo.computeBoundingSphere();
+
+    const mergedMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: roughSum / toMerge.length,
+      metalness: metalSum / toMerge.length
+    });
+    mergedMat.userData = { __srgbLinear: true };
+    const mergedMesh = new THREE.Mesh(mergedGeo, mergedMat);
+    mergedMesh.castShadow = anyCast;
+    mergedMesh.receiveShadow = true;
+    root.add(mergedMesh);
   }
 
   function createSelectionRing() {
@@ -1944,13 +2066,25 @@ window.DecorSystem = (function () {
       saveToStorage();
     }
 
+    function disposeDecorItem(it) {
+      if (!it) return;
+      if (it.photoWallCtrl && it.photoWallCtrl.dispose) {
+        try { it.photoWallCtrl.dispose(); } catch (e) {}
+      }
+      if (it.group) {
+        itemsGroup.remove(it.group);
+        if (window.RoomManager && window.RoomManager.disposeObject3D) {
+          window.RoomManager.disposeObject3D(it.group);
+        }
+      }
+    }
+
     function deleteSelected() {
       if (!selectedItem) return;
       pushUndo();
       const idx = items.indexOf(selectedItem);
       if (idx >= 0) items.splice(idx, 1);
-      if (selectedItem.photoWallCtrl && selectedItem.photoWallCtrl.dispose) selectedItem.photoWallCtrl.dispose();
-      itemsGroup.remove(selectedItem.group);
+      disposeDecorItem(selectedItem);
       selectItem(null);
       syncObstacles();
       saveToStorage();
@@ -1959,7 +2093,9 @@ window.DecorSystem = (function () {
     function clearAllItems(skipUndo) {
       if (!skipUndo) pushUndo();
       selectItem(null);
-      while (items.length) { const it = items.pop(); if (it.photoWallCtrl && it.photoWallCtrl.dispose) it.photoWallCtrl.dispose(); itemsGroup.remove(it.group); }
+      while (items.length) {
+        disposeDecorItem(items.pop());
+      }
       syncObstacles();
       saveToStorage();
     }
@@ -1977,9 +2113,7 @@ window.DecorSystem = (function () {
 
     function loadLayout(list) {
       while (items.length) {
-        const it = items.pop();
-        if (it.photoWallCtrl && it.photoWallCtrl.dispose) it.photoWallCtrl.dispose();
-        itemsGroup.remove(it.group);
+        disposeDecorItem(items.pop());
       }
       selectItem(null);
       const removedNative = (window.FurnitureDecoupler && window.FurnitureDecoupler.isRemovedNative) || null;
