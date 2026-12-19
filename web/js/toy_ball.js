@@ -406,18 +406,27 @@ window.ToyBallSystem = (function () {
   }
 
   function startChase(c, st) {
+    if (hooks.isCatBusy && hooks.isCatBusy(c)) return false;
+    if (hooks.isCatFree && !hooks.isCatFree(c)) return false;
     st.mode = 'chase';
-    st.timer = 12;
+    st.timer = 8.5;
+    st.fail = 0;
+    st.stallTimer = 0;
+    st.lastX = c.root.position.x;
+    st.lastZ = c.root.position.z;
     busyCats.add(c);
     if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.add(c);
     if (hooks.clearCatTask) hooks.clearCatTask(c);
-    c.setMode('walk');
+    if (!c.state || c.state.mode !== 'walk') c.setMode('walk');
     if (hooks.showBubble) hooks.showBubble(c, 'curious', 1.8);
+    return true;
   }
 
   function endPlay(c, st, cool) {
     st.mode = 'rest';
     st.timer = 0;
+    st.fail = 0;
+    st.stallTimer = 0;
     const limit = (c && PLAY_LIMITS[catKeyOf(c)]) || 0;
     if (limit > 0 && (st.plays || 0) >= limit) {
       st.plays = 0;
@@ -429,7 +438,7 @@ window.ToyBallSystem = (function () {
     busyCats.delete(c);
     if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.delete(c);
     if (hooks.walkStop) hooks.walkStop(c);
-    if (c && c.setMode) c.setMode('idle');
+    if (c && c.setMode && (!c.state || c.state.mode === 'walk')) c.setMode('idle');
   }
 
   function updateCats(dt) {
@@ -443,7 +452,7 @@ window.ToyBallSystem = (function () {
       if (!c || !c.root) continue;
       let st = catStates.get(c);
       if (!st) {
-        st = { mode: 'rest', think: 0.4, cool: 0, timer: 0, plays: 0 };
+        st = { mode: 'rest', think: 0.4, cool: 0, timer: 0, plays: 0, stallTimer: 0, lastX: 0, lastZ: 0 };
         catStates.set(c, st);
       }
       if (st.cool > 0) st.cool = Math.max(0, st.cool - dt);
@@ -454,18 +463,36 @@ window.ToyBallSystem = (function () {
         if (busy) { endPlay(c, st, 3); continue; }
         st.timer -= dt;
         if (st.timer <= 0) { endPlay(c, st, 6); continue; }
+
+        // 防原地死追：2.2s 内位移不足 0.08m 立刻放弃追球并进入冷却
+        st.stallTimer = (st.stallTimer || 0) + dt;
+        if (st.stallTimer >= 0.6) {
+          const moved = Math.hypot(c.root.position.x - (st.lastX || 0), c.root.position.z - (st.lastZ || 0));
+          if (moved >= 0.08) {
+            st.stallTimer = 0;
+            st.lastX = c.root.position.x;
+            st.lastZ = c.root.position.z;
+          } else if (st.stallTimer >= 2.2) {
+            endPlay(c, st, 8);
+            continue;
+          }
+        }
+
         // 走 HPA 路径 + 步态动画追球（直接改坐标会变成「平移滑行」）
         const runSpeed = 0.95;
         const d = hooks.walkTo
           ? hooks.walkTo(c, bp.x, bp.z, runSpeed, dt)
           : steerCat(c, bp.x, bp.z, runSpeed, dt);
+        const realDist = Math.hypot(bp.x - c.root.position.x, bp.z - c.root.position.z);
+        const hitDist = ball.r * 2.2 + 0.38;
         if (d >= 999) {
           st.fail = (st.fail || 0) + 1;
-          if (st.fail > 20) endPlay(c, st, 4);
+          if (st.fail > 8) endPlay(c, st, 8);
           continue;
         }
         st.fail = 0;
-        if (d < ball.r * 2.2 + 0.35) {
+        // 必须用猫与球的真实世界距离判断是否可拍球，防止球卡障碍角时路径末端误判“0.05s 闪拍”
+        if (realDist < hitDist) {
           // 一爪拍飞
           const dx = bp.x - c.root.position.x, dz = bp.z - c.root.position.z;
           const n = Math.hypot(dx, dz) || 1;
@@ -476,8 +503,13 @@ window.ToyBallSystem = (function () {
           const ck = catKeyOf(c);
           const isMashu = ck === 'mashu';
           if (PLAY_LIMITS[ck]) st.plays = (st.plays || 0) + 1;
-          // 麻薯拍完马上又扑上去，七七/奶油拍两下就走
-          endPlay(c, st, isMashu ? (1.2 + Math.random() * 1.6) : (5 + Math.random() * 5));
+          // 麻薯拍完稍歇再扑，七七/奶油拍两下就走
+          endPlay(c, st, isMashu ? (2.2 + Math.random() * 2.0) : (5 + Math.random() * 5));
+          continue;
+        }
+        // 已到达最近可行走终点但仍够不着球（球滚入家具/墙角不可达区），立刻退出追球并延长冷却
+        if (d < 0.22 && realDist >= hitDist + 0.15) {
+          endPlay(c, st, 10);
           continue;
         }
         continue;
@@ -488,10 +520,16 @@ window.ToyBallSystem = (function () {
       st.think = 0.6;
       const base = interestOf(c);
       if (base <= 0) continue;                                   // coco 对球没有兴趣
+      if (hooks.isCatBusy && hooks.isCatBusy(c)) continue;       // 正在执行任务/跳跃/高台绝不打扰
       if (hooks.isCatFree && !hooks.isCatFree(c)) continue;      // 必须处于游离状态
       if (speed > 0.85) ball.lastMoveAt = simClockMs;
       const movedRecently = ball.lastMoveAt && (simClockMs - ball.lastMoveAt) < 2500;
       const d = Math.hypot(bp.x - c.root.position.x, bp.z - c.root.position.z);
+      // 球停在不可走墙角/障碍内且静止时不再重复发起无效追逐
+      if (!movedRecently && hpa && hpa.isWalkable && !hpa.isWalkable(bp.x, bp.z)) {
+        const nw = hpa.findNearestWalkable ? hpa.findNearestWalkable(bp.x, bp.z, 3) : null;
+        if (!nw || Math.hypot(nw.x - bp.x, nw.z - bp.z) > ball.r * 2.2 + 0.45) continue;
+      }
       // 球在动 → 追；球就躺在猫跟前 → 也会上去拨两下
       const near = d < 3.0;
       if (!movedRecently && !near) continue;
@@ -577,8 +615,37 @@ window.ToyBallSystem = (function () {
     window.addEventListener('pointercancel', onPointerUp, true);
   }
 
+  function resetState() {
+    clearTimeout(held.timer);
+    if (held.active && hooks.setControlsEnabled) hooks.setControlsEnabled(true);
+    held.active = false;
+    held.grabbing = false;
+    held.pointerId = null;
+    catStates.forEach((st, c) => {
+      st.mode = 'rest';
+      st.timer = 0;
+      st.fail = 0;
+      st.stallTimer = 0;
+      st.cool = 1.0;
+      if (hooks.walkStop) hooks.walkStop(c);
+    });
+    busyCats.forEach((c) => { if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.delete(c); });
+    busyCats.clear();
+  }
+
+  function releaseCat(c, cool) {
+    const st = catStates.get(c);
+    if (st && st.mode !== 'rest') {
+      endPlay(c, st, cool || 4);
+    } else {
+      busyCats.delete(c);
+      if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.delete(c);
+      if (hooks.walkStop) hooks.walkStop(c);
+    }
+  }
+
   return {
-    init, setRoom, update,
+    init, setRoom, update, resetState, releaseCat,
     getBall: function () { return ball; },
     giveImpulse: giveImpulse
   };

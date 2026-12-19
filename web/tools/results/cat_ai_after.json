@@ -1,0 +1,304 @@
+{
+  "label": "cat_ai_after",
+  "timestamp": "2026-12-19T11:49:10.248Z",
+  "seed": 123,
+  "conflictSummary": {
+    "passed": 7,
+    "total": 7
+  },
+  "conflicts": {
+    "C1_multi_cat_same_target": {
+      "pass": true,
+      "fedCats": 3,
+      "relievedCats": 3,
+      "eatCompleted": 5,
+      "litterCompleted": 4,
+      "assertions": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      }
+    },
+    "C2_cat_vs_toy_ball": {
+      "pass": true,
+      "beforeTask": {
+        "kind": "eat",
+        "phase": "approach",
+        "timer": 0,
+        "tx": 8.538281003453156,
+        "tz": -0.3657516787295436
+      },
+      "hijackedEatingCat": false,
+      "cornerAssertions": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      }
+    },
+    "C3_cat_vs_furniture_colliders": {
+      "pass": true,
+      "assertions": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      },
+      "tasksCompleted": {
+        "eat": 2,
+        "litter": 1,
+        "sleep": 0,
+        "play": 0,
+        "scratch_furniture": 0,
+        "ball": 0
+      }
+    },
+    "C4_cat_vs_rugs_and_steps": {
+      "pass": true,
+      "assertions": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      }
+    },
+    "C5_drag_to_loft_and_urgent_need": {
+      "pass": true,
+      "spot": {
+        "name": "茶几",
+        "x": 1.8,
+        "y": 0.7400000262260445,
+        "z": -2.4
+      },
+      "afterState": {
+        "mode": "idle",
+        "mood": 50,
+        "x": 3.53,
+        "y": 0.016,
+        "z": -1.833,
+        "perched": false,
+        "perchTimer": 0,
+        "jumping": false,
+        "jumpPhase": ""
+      },
+      "toiletAfter": 45,
+      "assertions": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      },
+      "assertionSample": {
+        "jitter_flicker": [],
+        "need_ignored": [],
+        "permanent_pending": [],
+        "invalid_target": []
+      }
+    },
+    "C6_room_switch_while_held": {
+      "pass": true,
+      "stateAfterSwitch": {
+        "holdState": {
+          "active": false,
+          "lifted": false,
+          "cat": null,
+          "controlsEnabled": true
+        },
+        "tasksCount": 0,
+        "ballBusyCount": 0,
+        "wantEatCount": 0,
+        "qiqiMode": "walk",
+        "qiqiHeld": false
+      },
+      "assertions": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      }
+    },
+    "C7_farewell_pause_and_pending_timeout": {
+      "pass": true,
+      "naiyouTaskAfter12s": null,
+      "assertions": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      }
+    }
+  },
+  "conflictPageExceptions": [],
+  "longRun30Min": {
+    "simSeconds": 1800,
+    "seed": 123,
+    "pass": true,
+    "summary": {
+      "simTime": 1801.7,
+      "ticks": 36000,
+      "tasksCompleted": {
+        "eat": 52,
+        "litter": 50,
+        "sleep": 22,
+        "play": 19,
+        "scratch_furniture": 22,
+        "ball": 0
+      },
+      "tasksAbandoned": 47,
+      "assertionCounts": {
+        "jitter_flicker": 0,
+        "need_ignored": 0,
+        "permanent_pending": 0,
+        "invalid_target": 0,
+        "total": 0
+      },
+      "assertions": {
+        "jitter_flicker": [],
+        "need_ignored": [],
+        "permanent_pending": [],
+        "invalid_target": []
+      },
+      "lastStates": {
+        "qiqi": {
+          "mode": "walk",
+          "task": "scratch_furniture:approach",
+          "pos": [
+            8.29,
+            0.02,
+            -4.38
+          ],
+          "target": [
+            9.124999999999998,
+            -6.275
+          ],
+          "pathLen": 2,
+          "stuckSec": 0,
+          "needs": {
+            "mood": 15,
+            "craving": 57,
+            "toilet": 6,
+            "sleepy": 46,
+            "play": 33
+          },
+          "locks": [
+            "task:scratch_furniture"
+          ],
+          "blocker": ""
+        },
+        "naiyou": {
+          "mode": "scratch",
+          "task": "play:playing",
+          "pos": [
+            -2.82,
+            0.02,
+            8.77
+          ],
+          "target": [
+            -2.8366794928969727,
+            8.770289945885086
+          ],
+          "pathLen": 0,
+          "stuckSec": 0,
+          "needs": {
+            "mood": 97,
+            "craving": 42,
+            "toilet": 75,
+            "sleepy": 15,
+            "play": 15
+          },
+          "locks": [
+            "task:play"
+          ],
+          "blocker": ""
+        },
+        "coco": {
+          "mode": "idle",
+          "task": "-",
+          "pos": [
+            -0.76,
+            0.02,
+            10.4
+          ],
+          "target": null,
+          "pathLen": 0,
+          "stuckSec": 0,
+          "needs": {
+            "mood": 51,
+            "craving": 98,
+            "toilet": 21,
+            "sleepy": 77,
+            "play": 7
+          },
+          "locks": [],
+          "blocker": ""
+        },
+        "mashu": {
+          "mode": "walk",
+          "task": "-",
+          "pos": [
+            7.64,
+            0.02,
+            4.4
+          ],
+          "target": [
+            6.3249999999999975,
+            -1.375
+          ],
+          "pathLen": 2,
+          "stuckSec": 0,
+          "needs": {
+            "mood": 45,
+            "craving": 68,
+            "toilet": 15,
+            "sleepy": 63,
+            "play": 55
+          },
+          "locks": [],
+          "blocker": ""
+        }
+      },
+      "logCount": 1159
+    },
+    "pageExceptionCount": 0,
+    "sampleJsonl": [
+      "{\"ts\":1745.15,\"type\":\"STATE\",\"cat\":\"naiyou\",\"from\":\"walk|sleep|enter_facility|\",\"to\":\"sleep|sleep|sleeping|\",\"pos\":[7.6,-7.2],\"needs\":{\"mood\":83,\"craving\":10,\"toilet\":59,\"sleepy\":90,\"play\":16}}",
+      "{\"ts\":1747.65,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"idle|||\",\"to\":\"walk|||\",\"pos\":[-0.8,-1.48],\"needs\":{\"mood\":77,\"craving\":24,\"toilet\":62,\"sleepy\":54,\"play\":33}}",
+      "{\"ts\":1755.35,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"scratch_flat|scratch_furniture|scratching_furniture|\",\"to\":\"jump|||\",\"pos\":[0,-12.4],\"needs\":{\"mood\":45,\"craving\":28,\"toilet\":66,\"sleepy\":36,\"play\":24}}",
+      "{\"ts\":1755.55,\"type\":\"STATE\",\"cat\":\"coco\",\"from\":\"idle|||\",\"to\":\"walk|play|approach|\",\"pos\":[7.72,6.27],\"needs\":{\"mood\":15,\"craving\":71,\"toilet\":8,\"sleepy\":21,\"play\":82}}",
+      "{\"ts\":1755.6,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"walk|||\",\"to\":\"walk|litter|approach|\",\"pos\":[6.3,1.03],\"needs\":{\"mood\":71,\"craving\":32,\"toilet\":65,\"sleepy\":58,\"play\":38}}",
+      "{\"ts\":1757.4,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"jump|||\",\"to\":\"idle|||\",\"pos\":[-3.48,-9.07],\"needs\":{\"mood\":44,\"craving\":29,\"toilet\":66,\"sleepy\":37,\"play\":25}}",
+      "{\"ts\":1759.65,\"type\":\"STATE\",\"cat\":\"coco\",\"from\":\"walk|play|approach|\",\"to\":\"walk|play|play_reposition|\",\"pos\":[-0.43,10.43],\"needs\":{\"mood\":15,\"craving\":74,\"toilet\":9,\"sleepy\":23,\"play\":84}}",
+      "{\"ts\":1759.95,\"type\":\"STATE\",\"cat\":\"coco\",\"from\":\"walk|play|play_reposition|\",\"to\":\"scratch|play|playing|\",\"pos\":[-0.76,10.4],\"needs\":{\"mood\":29,\"craving\":74,\"toilet\":9,\"sleepy\":23,\"play\":83}}",
+      "{\"ts\":1760.4,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"walk|litter|approach|\",\"to\":\"walk|litter|enter_facility|\",\"pos\":[8.52,8.81],\"needs\":{\"mood\":68,\"craving\":37,\"toilet\":67,\"sleepy\":60,\"play\":41}}",
+      "{\"ts\":1760.9,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"walk|litter|enter_facility|\",\"to\":\"sleep|litter|squat|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":67,\"craving\":38,\"toilet\":67,\"sleepy\":60,\"play\":42}}",
+      "{\"ts\":1763.1,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"sleep|litter|squat|\",\"to\":\"scratch_flat|litter|bury|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":66,\"craving\":39,\"toilet\":68,\"sleepy\":50,\"play\":42}}",
+      "{\"ts\":1765.35,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"scratch_flat|litter|bury|\",\"to\":\"idle|litter|bury|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":64,\"craving\":41,\"toilet\":69,\"sleepy\":52,\"play\":31}}",
+      "{\"ts\":1765.4,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"idle|litter|bury|\",\"to\":\"walk|litter|exit|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":64,\"craving\":41,\"toilet\":0,\"sleepy\":52,\"play\":31}}",
+      "{\"ts\":1766.65,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"idle|||\",\"to\":\"walk|litter|approach|\",\"pos\":[-3.48,-9.07],\"needs\":{\"mood\":37,\"craving\":34,\"toilet\":69,\"sleepy\":40,\"play\":29}}",
+      "{\"ts\":1766.65,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"walk|litter|exit|\",\"to\":\"idle|||\",\"pos\":[7.8,6.39],\"needs\":{\"mood\":63,\"craving\":42,\"toilet\":1,\"sleepy\":53,\"play\":32}}",
+      "{\"ts\":1771.55,\"type\":\"STATE\",\"cat\":\"naiyou\",\"from\":\"sleep|sleep|sleeping|\",\"to\":\"idle|||\",\"pos\":[7.96,-7.24],\"needs\":{\"mood\":100,\"craving\":21,\"toilet\":65,\"sleepy\":0,\"play\":22}}",
+      "{\"ts\":1773.75,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"idle|||\",\"to\":\"groom|||\",\"pos\":[7.8,6.39],\"needs\":{\"mood\":66,\"craving\":47,\"toilet\":3,\"sleepy\":55,\"play\":37}}",
+      "{\"ts\":1776.8,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"walk|litter|approach|\",\"to\":\"walk|litter|enter_facility|\",\"pos\":[8.69,8.68],\"needs\":{\"mood\":29,\"craving\":42,\"toilet\":72,\"sleepy\":46,\"play\":34}}",
+      "{\"ts\":1777.3,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"walk|litter|enter_facility|\",\"to\":\"sleep|litter|squat|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":29,\"craving\":42,\"toilet\":73,\"sleepy\":46,\"play\":34}}",
+      "{\"ts\":1779.5,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"sleep|litter|squat|\",\"to\":\"scratch_flat|litter|bury|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":27,\"craving\":43,\"toilet\":73,\"sleepy\":36,\"play\":34}}",
+      "{\"ts\":1780.4,\"type\":\"STATE\",\"cat\":\"coco\",\"from\":\"scratch|play|playing|\",\"to\":\"idle|play|playing|\",\"pos\":[-0.76,10.4],\"needs\":{\"mood\":67,\"craving\":88,\"toilet\":15,\"sleepy\":68,\"play\":0}}",
+      "{\"ts\":1780.45,\"type\":\"STATE\",\"cat\":\"coco\",\"from\":\"idle|play|playing|\",\"to\":\"idle|||\",\"pos\":[-0.76,10.4],\"needs\":{\"mood\":67,\"craving\":88,\"toilet\":15,\"sleepy\":68,\"play\":0}}",
+      "{\"ts\":1781.75,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"scratch_flat|litter|bury|\",\"to\":\"idle|litter|bury|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":25,\"craving\":45,\"toilet\":74,\"sleepy\":38,\"play\":24}}",
+      "{\"ts\":1781.8,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"idle|litter|bury|\",\"to\":\"walk|litter|exit|\",\"pos\":[9.2,7.6],\"needs\":{\"mood\":25,\"craving\":45,\"toilet\":0,\"sleepy\":38,\"play\":24}}",
+      "{\"ts\":1782.8,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"walk|litter|exit|\",\"to\":\"idle|||\",\"pos\":[7.55,6.65],\"needs\":{\"mood\":24,\"craving\":46,\"toilet\":0,\"sleepy\":38,\"play\":24}}",
+      "{\"ts\":1789.65,\"type\":\"STATE\",\"cat\":\"naiyou\",\"from\":\"idle|||\",\"to\":\"walk|play|approach|\",\"pos\":[8.89,-7.39],\"needs\":{\"mood\":86,\"craving\":31,\"toilet\":71,\"sleepy\":6,\"play\":33}}",
+      "{\"ts\":1796.85,\"type\":\"STATE\",\"cat\":\"qiqi\",\"from\":\"idle|||\",\"to\":\"walk|scratch_furniture|approach|\",\"pos\":[7.53,6.66],\"needs\":{\"mood\":15,\"craving\":53,\"toilet\":5,\"sleepy\":43,\"play\":31}}",
+      "{\"ts\":1797.1,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"groom|||\",\"to\":\"idle|||\",\"pos\":[8.07,6.2],\"needs\":{\"mood\":48,\"craving\":64,\"toilet\":13,\"sleepy\":62,\"play\":52}}",
+      "{\"ts\":1799.55,\"type\":\"STATE\",\"cat\":\"naiyou\",\"from\":\"walk|play|approach|\",\"to\":\"scratch|play|playing|\",\"pos\":[-2.82,8.77],\"needs\":{\"mood\":93,\"craving\":40,\"toilet\":75,\"sleepy\":11,\"play\":38}}",
+      "{\"ts\":1799.85,\"type\":\"STATE\",\"cat\":\"mashu\",\"from\":\"idle|||\",\"to\":\"walk|||\",\"pos\":[8.06,6.15],\"needs\":{\"mood\":46,\"craving\":66,\"toilet\":14,\"sleepy\":63,\"play\":54}}"
+    ]
+  }
+}

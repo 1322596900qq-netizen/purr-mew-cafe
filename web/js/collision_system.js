@@ -193,7 +193,9 @@ window.CatCollision = (function () {
           );
           const minDist = cap1.r + cap2.r;
           const pen = minDist - res.dist;
-          if (pen > 0.0005) {
+          const avgSr = Math.min(cap1.sr, cap2.sr) || 1.0;
+          const deadzone = 0.014 * avgSr;
+          if (pen > deadzone) {
             let nx, nz;
             if (res.dist > 1e-6) {
               nx = res.dx / res.dist;
@@ -210,16 +212,17 @@ window.CatCollision = (function () {
             let w1 = 0.5, w2 = 0.5;
             if (m1 && !m2)      { w1 = 0.92; w2 = 0.08; }
             else if (!m1 && m2) { w1 = 0.08; w2 = 0.92; }
-            // v9.8.5 泥鳅式圆润错身滑过：零过冲法向分离 + 柔和切向错身滑移，避免两猫迎面死顶
+            // 带穿透死区的圆润错身滑过：仅在超过死区阈值时施加渐进切向错身，杜绝停靠边缘微触引发原地抖动
+            const effPen = pen - deadzone;
             let slip = 0;
-            if ((m1 || m2) && it === 0) {
-              slip = Math.min(pen * 0.75 + 0.018, 0.065);
+            if ((m1 || m2) && it === 0 && pen > 0.024 * avgSr) {
+              slip = Math.min(effPen * 0.65, 0.055);
             }
             const tx = -nz, tz = nx;
-            c1.root.position.x += nx * pen * w1 + tx * slip * w1;
-            c1.root.position.z += nz * pen * w1 + tz * slip * w1;
-            c2.root.position.x -= nx * pen * w2 + tx * slip * w2;
-            c2.root.position.z -= nz * pen * w2 + tz * slip * w2;
+            c1.root.position.x += nx * effPen * w1 + tx * slip * w1;
+            c1.root.position.z += nz * effPen * w1 + tz * slip * w1;
+            c2.root.position.x -= nx * effPen * w2 + tx * slip * w2;
+            c2.root.position.z -= nz * effPen * w2 + tz * slip * w2;
           }
         }
       }

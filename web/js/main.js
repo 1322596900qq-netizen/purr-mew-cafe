@@ -316,13 +316,13 @@
 
   const decor = window.DecorSystem.createDecorSystem(scene, null);
 
-  // v11.6：球追球专用行走（复用 HPA 路径 + 步态动画，避免猫平移滑过去）
+  // v11.6：球追球专用行走（复用 HPA 路径 + 步态动画，基于 _simTime 与倍速一致）
   const ballWalkPaths = new Map();
   function ballWalkTo(c, tx, tz, speed, dt) {
     if (!c || !c.root) return 999;
     let wp = ballWalkPaths.get(c);
-    const now = performance.now();
-    const needRepath = !wp || (now - wp.t) > 700 || Math.hypot(tx - wp.gx, tz - wp.gz) > 0.9;
+    const nowSim = (typeof _simTime === 'number') ? _simTime : (performance.now() * 0.001);
+    const needRepath = !wp || (nowSim - wp.t) > 0.7 || Math.hypot(tx - wp.gx, tz - wp.gz) > 0.9;
     if (needRepath) {
       const path = hpa.findPath(c.root.position.x, c.root.position.z, tx, tz, { goalSnapRings: 4 });
       if (!path || !path.length) {
@@ -330,9 +330,11 @@
         if (c.state) c.state.externalWalk = false;
         return 999;
       }
-      wp = { path: path, wpIdx: 0, gx: tx, gz: tz, t: now };
+      wp = { path: path, wpIdx: 0, gx: tx, gz: tz, t: nowSim };
       ballWalkPaths.set(c, wp);
-      c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+      if (!c.state || c.state.mode !== 'walk') {
+        c.setMode('walk', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
+      }
       if (c.state) c.state.externalWalk = true;
     }
     let guard = 0;
@@ -367,16 +369,27 @@
       isCatBusy: function (c) {
         if (!c) return true;
         if (holdState.lifted && holdState.cat === c) return true;
+        if (activePetHand && activePetHand.cat === c) return true;
         if (catTasks.has(c) || activeJumps.has(c) || perchedCats.has(c)) return true;
-        // 睡觉中的猫不打扰；闲逛/揣手手/静止/舔毛都算游离状态，可以被球吸引
-        if (c.state && c.state.mode === 'sleep') return true;
+        if (c._walkCooldown > 0) return true;
+        if (c.state) {
+          const m = c.state.mode;
+          if (m === 'sleep' || m === 'eat' || m === 'pet' || m === 'held' || m === 'jump' || m === 'burp' || m === 'call' ||
+              m === 'scratch' || m === 'scratch_post' || m === 'scratch_low' || m === 'scratch_flat') {
+            return true;
+          }
+        }
         return false;
       },
       isCatFree: function (c) {
         if (!c || !c.state) return false;
+        if (holdState.lifted && holdState.cat === c) return false;
+        if (activePetHand && activePetHand.cat === c) return false;
+        if (catTasks.has(c) || activeJumps.has(c) || perchedCats.has(c)) return false;
+        if (c._walkCooldown > 0) return false;
         const m = c.state.mode;
-        // 睡觉 / 跳跃 / 被抱着 / 正在被摸 这几种不打扰，其余（闲逛、揣手、发呆、舔毛、伸懒腰）都算游离
-        return m !== 'sleep' && m !== 'jump' && m !== 'held' && m !== 'pet';
+        // 仅真正游离（idle / walk / loaf / groom / stretch 且无挂起任务）时才响应玩具球，绝不劫持进食/如厕/睡觉猫
+        return m === 'idle' || m === 'walk' || m === 'loaf' || m === 'groom' || m === 'stretch';
       },
       clearCatTask: function (c) { clearCatTask(c); wanderPaths.delete(c); },
       walkTo: function (c, tx, tz, speed, dt) { return ballWalkTo(c, tx, tz, speed, dt); },
@@ -1010,6 +1023,55 @@
   const perchedCats = new Map(); // cat -> { x, y, z, timer }
   const activeJumps = new Map(); // cat -> { sx, sy, sz, tx, ty, tz, apexY, phase, t, crouchDur, airDur, landDur }
 
+  function isPointInRoomBounds(x, z, pad) {
+    if (!room || !room.bounds) return true;
+    const p = typeof pad === 'number' ? pad : 0.35;
+    const b = room.bounds;
+    return x >= b.minX + p && x <= b.maxX - p && z >= b.minZ + p && z <= b.maxZ - p;
+  }
+
+  // 统一猫 AI 状态复位入口：切房、告别暂停/恢复、重烘焙 HPA、模式切换共用，杜绝状态残留
+  function resetAllCatAI(opts) {
+    opts = opts || {};
+    cancelHoldCat();
+    controls.enabled = true;
+    if (activePetHand) {
+      activePetHand = null;
+      if (petHandOverlay) {
+        petHandOverlay.classList.remove('active');
+        petHandOverlay.classList.add('hidden');
+      }
+    }
+    catTasks.clear();
+    wanderPaths.clear();
+    ballWalkPaths.clear();
+    wantEatAfterJump.clear();
+    wantToiletAfterJump.clear();
+    perchedCats.clear();
+    activeJumps.clear();
+    catAutoState.clear();
+    if (window.ToyBallSystem && window.ToyBallSystem.resetState) {
+      try { window.ToyBallSystem.resetState(); } catch (e) {}
+    } else if (window.__BALL_BUSY_CATS) {
+      window.__BALL_BUSY_CATS.clear();
+    }
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      if (!c) continue;
+      c._walkCooldown = 0;
+      c._facilityBackoff = 0;
+      if (c._walkWatch) c._walkWatch.length = 0;
+      if (c.state) {
+        c.state.externalWalk = false;
+        c.state.isMoving = false;
+      }
+      if (!opts.keepMode && c.setMode) {
+        c.setMode('idle');
+      }
+    }
+    if (opts.clearBubbles) clearAllBubbles();
+  }
+
   let isRoomBusy = false;
   async function switchToRoom(roomId, instantCam) {
     if (roomMgr.isSwitching()) return;
@@ -1022,12 +1084,7 @@
     if (isDecorMode) setDecorMode(false);
     if (typeof exitPhotoWallMode === 'function') exitPhotoWallMode(true);
     exitScoopMode(false);
-    cancelHoldCat();
-    catTasks.clear();
-    wanderPaths.clear();
-    perchedCats.clear();
-    activeJumps.clear();
-    clearAllBubbles();
+    resetAllCatAI({ clearBubbles: true });
 
     roomTabs.forEach((t) => t.classList.toggle('active', t.getAttribute('data-room') === roomId));
     showLoadOverlay('🐾 正在切换房间...', '准备离线解压 3D 场景模型...', 8);
@@ -1585,16 +1642,19 @@
       dimScene: dimSceneLights,
       onStart: function () {
         if (pwModal) pwModal.classList.add('hidden');
+        resetAllCatAI({ clearBubbles: false });
         if (window.MusicManager) {
           try { window.MusicManager.enterFarewell(); } catch (e) {}
         }
       },
       onCancel: function () {
+        resetAllCatAI({ clearBubbles: false });
         if (window.MusicManager) {
           try { window.MusicManager.cancelFarewell(); } catch (e) {}
         }
       },
       onFinish: function (state) {
+        resetAllCatAI({ clearBubbles: false });
         if (window.MusicManager) {
           try { window.MusicManager.finishFarewellEnter(); } catch (e) {}
         }
@@ -2352,6 +2412,9 @@
   function startCatJump(c, tx, ty, tz, explicitKind, opts) {
     if (!c) return false;
     opts = opts || {};
+    if (!opts.bypassBoundsCheck && !isPointInRoomBounds(tx, tz, 0.30)) {
+      return false;
+    }
     const sx = c.root.position.x, sy = c.root.position.y, sz = c.root.position.z;
     const dy = (ty + 0.008) - sy;
     const kind = explicitKind || (dy < -0.32 ? 'down' : (dy > 0.32 ? 'up' : 'level'));
@@ -2367,6 +2430,7 @@
     if (!opts.keepTask) clearCatTask(c);
     wanderPaths.delete(c);
     perchedCats.delete(c);
+    if (window.ToyBallSystem && window.ToyBallSystem.releaseCat) window.ToyBallSystem.releaseCat(c, 4);
 
     const sr = c.scaleRatio || 1.0;
     let edgeX = sx, edgeY = sy, edgeZ = sz;
@@ -2473,9 +2537,21 @@
       }
     });
 
-    // 2) 跳跃状态机执行
+    // 2) 跳跃状态机执行（增加 4.5s 全局超时兜底防卡空中）
     activeJumps.forEach((j, c) => {
       j.t += dt;
+      j.totalT = (j.totalT || 0) + dt;
+      if (j.totalT >= 4.5) {
+        const landX = isPointInRoomBounds(j.tx, j.tz, 0.30) ? j.tx : j.sx;
+        const landZ = isPointInRoomBounds(j.tx, j.tz, 0.30) ? j.tz : j.sz;
+        const landY = j.landOnPerch ? j.ty : (hpa.sampleHeight(landX, landZ) + 0.008);
+        c.root.position.set(landX, landY, landZ);
+        if (c.state && c.state.pos) c.state.pos.set(landX, landY, landZ);
+        activeJumps.delete(c);
+        c.setMode('idle');
+        if (j.onLand) { try { j.onLand(); } catch (e) {} }
+        return;
+      }
       const yaw = Math.atan2(j.tx - j.edgeX, j.tz - j.edgeZ);
       c.root.rotation.y = yaw;
       if (c.state) c.state.facingYaw = yaw;
@@ -3094,15 +3170,23 @@
       const speed = 1.05 * liveRatio;
 
       if (t.phase === 'approach') {
-        // 卡死检测：若连续 2.5 秒位移 < 0.08m，立刻放弃任务绝不死卡
+        // 卡死检测与硬超时兜底：总寻路超过 11.5s 或连续 3.2s 位移 < 0.08m，立刻放弃任务回到 idle 绝不永久 pending
+        t.totalApproachTimer = (t.totalApproachTimer || 0) + dt;
         t.stallTimer += dt;
+        if (t.totalApproachTimer >= 11.5) {
+          clearCatTask(c);
+          scheduleNextAutoIdle(c);
+          c._facilityBackoff = 3.0;
+          c.setMode('idle');
+          return;
+        }
         if (t.stallTimer >= 0.5) {
           const moved = Math.hypot(c.root.position.x - t.lastCheckX, c.root.position.z - t.lastCheckZ);
           if (moved >= 0.08) {
             t.stallTimer = 0;
             t.lastCheckX = c.root.position.x;
             t.lastCheckZ = c.root.position.z;
-          } else if (t.stallTimer >= 4.2) {
+          } else if (t.stallTimer >= 3.2) {
             const wpCur = t.path && t.path[t.wpIdx] ? t.path[t.wpIdx] : null;
             logHpaDiag('task_stall', c, {
               kind: t.kind,
@@ -3110,6 +3194,8 @@
               wp: wpCur ? [+wpCur.x.toFixed(2), +wpCur.z.toFixed(2)] : null
             });
             clearCatTask(c);
+            scheduleNextAutoIdle(c);
+            c._facilityBackoff = 3.0;
             c.setMode('idle');
             setStatus('🐾 ' + c.name + ' 发现前方被挡住，已自动放弃路线改去散步～');
             return;
@@ -3448,6 +3534,14 @@
             }
           }
         }
+      } else if (t.phase === 'jumping_to_bed' || t.phase === 'jumping_to_desk') {
+        // 异步跳跃衔接保护：若跳跃已中断/丢失或超过 4.5s 未落地，立刻清理回退到 idle 防永久 pending
+        t.timer = (t.timer || 0) + dt;
+        if ((!activeJumps.has(c) && t.timer >= 0.35) || t.timer >= 4.5) {
+          clearCatTask(c);
+          scheduleNextAutoIdle(c);
+          c.setMode('idle');
+        }
       } else if (t.phase === 'play_reposition') {
         t.timer += dt;
         const p = Math.min(1, t.timer / (t.repDur || 0.5));
@@ -3463,7 +3557,7 @@
         }
         c.root.position.x = nx;
         c.root.position.z = nz;
-        if (p >= 1) {
+        if (p >= 1 || t.timer >= (t.repDur || 0.5) + 1.5) {
           c.root.position.x = t.playSpotX;
           c.root.position.z = t.playSpotZ;
           beginToyPlay(c, t);
@@ -3478,7 +3572,7 @@
           c.root.rotation.y = t.enterYaw;
           if (c.state) c.state.facingYaw = t.enterYaw;
         }
-        if (p >= 1) {
+        if (p >= 1 || t.timer >= (t.enterDur || 0.48) + 1.5) {
           c.root.position.x = t.ix;
           c.root.position.z = t.iz;
           if (c.state) c.state.externalWalk = false;
@@ -3640,6 +3734,8 @@
         }
         if (d <= 0.18 || t.timer >= 1.5) {
           clearCatTask(c);
+          scheduleNextAutoIdle(c);
+          c.setMode('idle');
           setStatus('💩 ' + c.name + ' 上完厕所埋好砂啦！点「🧹 铲屎」后点击砂块手动铲走吧～');
         }
       }
@@ -3712,6 +3808,7 @@
   // v10.4: 性格驱动自主生活 AI + 馋度/时间驱动自动干饭引擎
   const catAutoState = new Map(); // cat -> { cooldown, activeKind, activeTimer, activeDur }
   const wantEatAfterJump = new Set();
+  const wantToiletAfterJump = new Set();
   let moodBubbleTimer = 7.5;
   let foodWaveActive = false;
   let foodServeTimer = 2.5;
@@ -3857,6 +3954,7 @@
     const prof = getCatProf(c);
     const maxDist = (prof && prof.key === 'mashu') ? 6.2 : 4.4;
     const t = targets[Math.floor(Math.random() * targets.length)];
+    if (!isPointInRoomBounds(t.cx, t.cz, 0.35)) return false;
     const perch = hpa.samplePerchAt(t.cx, t.cz);
     if (!perch || typeof perch.y !== 'number') return false;
     const d = Math.hypot(t.cx - c.root.position.x, t.cz - c.root.position.z);
@@ -3873,7 +3971,15 @@
   function hasFreeFullFoodBowl() {
     const bowls = findCandidateItems(['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05);
     for (let i = 0; i < bowls.length; i++) {
-      if (getUsedSlotsForItem(bowls[i], null).size < getSlotCapacity()) return true;
+      if (getUsedSlotsForItem(bowls[i], null).size < getSlotCapacity('eat')) return true;
+    }
+    return false;
+  }
+
+  function hasFreeLitterBox() {
+    const boxes = findCandidateItems(['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3);
+    for (let i = 0; i < boxes.length; i++) {
+      if (getUsedSlotsForItem(boxes[i], null).size < getSlotCapacity('litter')) return true;
     }
     return false;
   }
@@ -3908,16 +4014,29 @@
     return m === 'idle' || m === 'walk';
   }
 
-  // v10.4: 馋度驱动 & 倒粮时间驱动自动干饭引擎
+  // v10.4: 馋度/如厕统一优先级仲裁调度器（先校验可用设施与槽位，再原子切换任务，杜绝抢占空转与群众上访）
   function updateCravingAndAutoEat(dt) {
     if (isDecorMode || isScoopMode || window._qaPauseAutoLife) return;
 
-    // 1) 刚从高台跳下且准备干饭的猫立刻去吃
+    // 1) 刚从高台跳下且准备如厕/干饭的猫立刻衔接目标
+    if (wantToiletAfterJump.size) {
+      wantToiletAfterJump.forEach((c) => {
+        if (!activeJumps.has(c) && !perchedCats.has(c) && !(holdState.lifted && holdState.cat === c)) {
+          wantToiletAfterJump.delete(c);
+          if (hasFreeLitterBox()) {
+            if (window.ToyBallSystem && window.ToyBallSystem.releaseCat) window.ToyBallSystem.releaseCat(c, 5);
+            const res = assignBestFacilityTask(c, 'litter', ['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3, false);
+            if (res.ok) showCatBubble(c, 'toilet', 2.4);
+          }
+        }
+      });
+    }
     if (wantEatAfterJump.size) {
       wantEatAfterJump.forEach((c) => {
         if (!activeJumps.has(c) && !perchedCats.has(c) && !(holdState.lifted && holdState.cat === c)) {
           wantEatAfterJump.delete(c);
           if (hasFreeFullFoodBowl()) {
+            if (window.ToyBallSystem && window.ToyBallSystem.releaseCat) window.ToyBallSystem.releaseCat(c, 5);
             const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
             if (res.ok) showCatBubble(c, 'hungry', 2.4);
           }
@@ -3925,7 +4044,56 @@
       });
     }
 
-    // 2) 很饿（馋度 >= 50，即饱腹度低于一半）时，主动打断当前睡觉/抓家具/玩耍/舔毛去干饭！
+    // 2) 最高生理优先级：想上厕所度驱动（65~81 仅游离猫，>= 82 憋不住可打断低优先级/高台跳下）
+    if (hasFreeLitterBox()) {
+      const needToiletCats = cats
+        .filter((c) => {
+          if (!c.state) return false;
+          const tv = c.state.toilet || 0;
+          if (tv < 65) return false;
+          if (c._facilityBackoff > 0) return false;
+          if (holdState.lifted && holdState.cat === c) return false;
+          if (activePetHand && activePetHand.cat === c) return false;
+          if (activeJumps.has(c)) return false;
+          const t = catTasks.get(c);
+          if (t && (t.kind === 'litter' || t.kind === 'eat' || t.playerDirected)) return false;
+          if (tv < 82 && !isCatRoaming(c)) return false;
+          return true;
+        })
+        .sort((a, b) => (b.state.toilet || 0) - (a.state.toilet || 0));
+
+      for (let ti = 0; ti < needToiletCats.length; ti++) {
+        if (!hasFreeLitterBox()) break;
+        const tc = needToiletCats[ti];
+        if (perchedCats.has(tc)) {
+          const land = findJumpDownLanding(tc.root.position.x, tc.root.position.z);
+          if (land && startCatJump(tc, land.x, hpa.sampleHeight(land.x, land.z), land.z, 'down')) {
+            wantToiletAfterJump.add(tc);
+            showCatBubble(tc, 'toilet', 2.6);
+            setStatus('🚽 ' + tc.name + ' 憋不住啦，从高处跳下来直奔猫砂盆～');
+            break;
+          }
+          continue;
+        }
+        const prevTask = catTasks.get(tc);
+        const resT = assignBestFacilityTask(tc, 'litter', ['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3, false);
+        if (resT.ok) {
+          if (window.ToyBallSystem && window.ToyBallSystem.releaseCat) window.ToyBallSystem.releaseCat(tc, 6);
+          wanderPaths.delete(tc);
+          const st = catAutoState.get(tc);
+          if (st) { st.activeKind = 'idle'; st.activeTimer = 0; }
+          showCatBubble(tc, 'curious', 2.4);
+          setStatus('🚽 ' + tc.name + ' 想上厕所度达到 ' + Math.round(tc.state.toilet) + '%，小跑去猫砂盆解决一下～');
+          break;
+        } else {
+          // 分配失败时绝不破坏原任务，并设置退避计时防高频空转
+          if (prevTask && !catTasks.has(tc)) catTasks.set(tc, prevTask);
+          tc._facilityBackoff = 2.5;
+        }
+      }
+    }
+
+    // 3) 很饿（馋度 >= 50）时，在有空闲满粮碗前提下主动打断低优先级行为去干饭
     hungerInterruptCheckTimer -= dt;
     if (hungerInterruptCheckTimer <= 0) {
       hungerInterruptCheckTimer = 1.0;
@@ -3933,7 +4101,9 @@
         const hungryCats = cats
           .filter((c) => {
             if (!c.state || (c.state.craving || 0) < 50) return false;
+            if (c._facilityBackoff > 0) return false;
             if (holdState.lifted && holdState.cat === c) return false;
+            if (activePetHand && activePetHand.cat === c) return false;
             if (activeJumps.has(c)) return false;
             const t = catTasks.get(c);
             if (t && (t.kind === 'eat' || t.kind === 'litter' || t.playerDirected)) return false;
@@ -3947,31 +4117,35 @@
           const wasBusy = catTasks.has(c) || perchedCats.has(c) || (c.state && c.state.mode !== 'idle' && c.state.mode !== 'walk');
           if (perchedCats.has(c)) {
             const land = findJumpDownLanding(c.root.position.x, c.root.position.z);
-            clearCatTask(c);
             if (land && startCatJump(c, land.x, hpa.sampleHeight(land.x, land.z), land.z, 'down')) {
               wantEatAfterJump.add(c);
               showCatBubble(c, 'hungry', 2.6);
               setStatus('🐟 ' + c.name + ' 馋度达到 ' + Math.round(c.state.craving) + '%，从高处跳下来奔向猫粮盆啦～');
               break;
             }
+            continue;
           }
-          clearCatTask(c);
-          wanderPaths.delete(c);
-          const st = catAutoState.get(c);
-          if (st) { st.activeKind = 'idle'; st.activeTimer = 0; }
+          const prevTask = catTasks.get(c);
           const res = assignBestFacilityTask(c, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
           if (res.ok) {
+            if (window.ToyBallSystem && window.ToyBallSystem.releaseCat) window.ToyBallSystem.releaseCat(c, 6);
+            wanderPaths.delete(c);
+            const st = catAutoState.get(c);
+            if (st) { st.activeKind = 'idle'; st.activeTimer = 0; }
             showCatBubble(c, 'hungry', 2.6);
             if (wasBusy) {
               setStatus('🐟 ' + c.name + ' 太饿啦（馋度 ' + Math.round(c.state.craving) + '%），停下手头的事跑去干饭！');
             }
             break;
+          } else {
+            if (prevTask && !catTasks.has(c)) catTasks.set(c, prevTask);
+            c._facilityBackoff = 2.5;
           }
         }
       }
     }
 
-    // 3) 时间驱动：只要盆里有粮有空位，且四只猫不是都饱着，就抽取最饿的游离猫猫（发呆/散步）过来吃！
+    // 4) 时间驱动：只要盆里有粮有空位，且四只猫不是都饱着，就抽取最饿的游离猫猫（发呆/散步）过来吃！
     foodServeTimer -= dt;
     if (foodServeTimer <= 0) {
       foodServeTimer = foodWaveActive ? 2.6 : 4.2;
@@ -3986,51 +4160,20 @@
         return;
       }
       const roamers = cats
-        .filter((c) => isCatRoaming(c) && c.state && (c.state.craving || 0) >= (foodWaveActive ? 12 : 40))
+        .filter((c) => isCatRoaming(c) && !(c._facilityBackoff > 0) && c.state && (c.state.craving || 0) >= (foodWaveActive ? 12 : 40))
         .sort((a, b) => (b.state.craving || 0) - (a.state.craving || 0));
 
       if (roamers.length > 0) {
         const pick = roamers[0];
-        clearCatTask(pick);
-        wanderPaths.delete(pick);
-        const st = catAutoState.get(pick);
-        if (st) { st.activeKind = 'idle'; st.activeTimer = 0; }
         const res = assignBestFacilityTask(pick, 'eat', ['food_bowl'], (b) => b.foodCtrl && b.foodCtrl.foodLevel > 0.05, false);
         if (res.ok) {
+          wanderPaths.delete(pick);
+          const st = catAutoState.get(pick);
+          if (st) { st.activeKind = 'idle'; st.activeTimer = 0; }
           showCatBubble(pick, 'yummy', 2.4);
           setStatus('🍚 闻到粮香啦！最馋的游离小猫「' + pick.name + '」（馋度 ' + Math.round(pick.state.craving) + '%）主动走去干饭～');
-        }
-      }
-    }
-
-    // 4) v10.6 想上厕所度驱动：游离猫 >= 65 主动去猫砂盆；>= 82 急着打断当前行为去上厕所（每次只产 1 坨）
-    const usableBox = findCandidateItems(['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3);
-    if (usableBox.length) {
-      const needToiletCats = cats
-        .filter((c) => {
-          if (!c.state) return false;
-          const tv = c.state.toilet || 0;
-          if (tv < 65) return false;
-          if (holdState.lifted && holdState.cat === c) return false;
-          if (activeJumps.has(c)) return false;
-          const t = catTasks.get(c);
-          if (t && (t.kind === 'litter' || t.kind === 'eat')) return false;
-          // 65~81 仅游离猫主动去；>= 82 憋不住直接打断当前活动去如厕
-          if (tv < 82 && !isCatRoaming(c)) return false;
-          return true;
-        })
-        .sort((a, b) => (b.state.toilet || 0) - (a.state.toilet || 0));
-
-      if (needToiletCats.length) {
-        const tc = needToiletCats[0];
-        if (!perchedCats.has(tc)) {
-          clearCatTask(tc);
-          wanderPaths.delete(tc);
-          const resT = assignBestFacilityTask(tc, 'litter', ['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3, false);
-          if (resT.ok) {
-            showCatBubble(tc, 'curious', 2.4);
-            setStatus('🚽 ' + tc.name + ' 想上厕所度达到 ' + Math.round(tc.state.toilet) + '%，小跑去猫砂盆解决一下～');
-          }
+        } else {
+          pick._facilityBackoff = 2.5;
         }
       }
     }
@@ -4075,6 +4218,8 @@
     for (let i = 0; i < cats.length; i++) {
       const c = cats[i];
       if (catTasks.has(c) || (holdState.lifted && holdState.cat === c) || perchedCats.has(c) || activeJumps.has(c)) continue;
+      if (activePetHand && activePetHand.cat === c) continue;
+      if (window.__BALL_BUSY_CATS && window.__BALL_BUSY_CATS.has(c)) continue;
       if (c._walkCooldown > 0) continue;
 
       const prof = getCatProf(c);
@@ -4849,6 +4994,9 @@
       if (cats[i]._walkCooldown > 0) {
         cats[i]._walkCooldown = Math.max(0, cats[i]._walkCooldown - dt);
       }
+      if (cats[i]._facilityBackoff > 0) {
+        cats[i]._facilityBackoff = Math.max(0, cats[i]._facilityBackoff - dt);
+      }
     }
 
     if (!window._stressMuteRender && room && room.update) room.update(dt, elapsed, lights);
@@ -4907,8 +5055,134 @@
       updateMoodHUD(dt);
     }
     updateMeowTriggers();
+    if (window.__CatAIDebug && window.__CatAIDebug.tick) {
+      window.__CatAIDebug.tick(buildCatAISnapshot(dt));
+    }
     return true;
   }
+
+  function buildCatAISnapshot(dt) {
+    const freeFoodBowl = hasFreeFullFoodBowl();
+    const usableBoxes = findCandidateItems(['litter_box'], (b) => b.litterCtrl && b.litterCtrl.getRemainingCount() < 3);
+    let freeLitterBox = false;
+    for (let bi = 0; bi < usableBoxes.length; bi++) {
+      if (getUsedSlotsForItem(usableBoxes[bi], null).size < getSlotCapacity('litter')) {
+        freeLitterBox = true;
+        break;
+      }
+    }
+    const catList = new Array(cats.length);
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      const t = catTasks.get(c) || null;
+      const wp = wanderPaths.get(c) || null;
+      const bwp = ballWalkPaths.get(c) || null;
+      const pInfo = perchedCats.get(c) || null;
+      const jInfo = activeJumps.get(c) || null;
+      const isHeld = !!(holdState.lifted && holdState.cat === c);
+      const isBallBusy = !!(window.__BALL_BUSY_CATS && window.__BALL_BUSY_CATS.has(c));
+      const inFac = !!(t && (t.phase === 'enter_facility' || t.phase === 'sleeping' || t.phase === 'squat' || t.phase === 'bury' || t.phase === 'exit'));
+      const locks = [];
+      if (isHeld) locks.push('held');
+      if (jInfo) locks.push('jump:' + jInfo.phase);
+      if (pInfo) locks.push('perch');
+      if (t) locks.push('task:' + t.kind);
+      if (isBallBusy) locks.push('ball');
+      if (activePetHand && activePetHand.cat === c) locks.push('pet');
+      if (c._walkCooldown > 0) locks.push('walkCd:' + c._walkCooldown.toFixed(1));
+      let target = null;
+      let pathLen = 0;
+      if (t) {
+        target = [t.tx, t.tz];
+        pathLen = (t.path && t.path.length) ? Math.max(0, t.path.length - (t.wpIdx || 0)) : 0;
+      } else if (bwp) {
+        target = [bwp.gx, bwp.gz];
+        pathLen = (bwp.path && bwp.path.length) ? Math.max(0, bwp.path.length - (bwp.wpIdx || 0)) : 0;
+      } else if (wp && wp.path && wp.path.length) {
+        const last = wp.path[wp.path.length - 1];
+        target = [last.x, last.z];
+        pathLen = Math.max(0, wp.path.length - (wp.wpIdx || 0));
+      }
+      catList[i] = {
+        key: c.key || c.name,
+        name: c.name,
+        x: c.root.position.x,
+        y: c.root.position.y,
+        z: c.root.position.z,
+        yaw: (c.state && typeof c.state.facingYaw === 'number') ? c.state.facingYaw : c.root.rotation.y,
+        groundY: hpa ? hpa.sampleHeight(c.root.position.x, c.root.position.z) : 0,
+        mode: c.state ? c.state.mode : 'idle',
+        modeDuration: c.state ? (c.state.modeDuration || 0) : 0,
+        taskKind: t ? t.kind : '',
+        taskPhase: t ? t.phase : '',
+        ballMode: isBallBusy ? 'chase' : '',
+        held: isHeld,
+        jumping: !!jInfo,
+        perched: !!pInfo,
+        inFacility: inFac,
+        paused: !!window.__PURR_CATS_PAUSED,
+        target: target,
+        pathLen: pathLen,
+        locks: locks,
+        blocker: (c._walkCooldown > 0 ? 'walk_cooldown' : (isBallBusy && t ? 'BALL_TASK_CONFLICT' : '')),
+        needs: c.state ? {
+          mood: Math.round(c.state.mood || 0),
+          craving: Math.round(c.state.craving || 0),
+          toilet: Math.round(c.state.toilet || 0),
+          sleepy: Math.round(c.state.sleepy || 0),
+          play: Math.round(c.state.play || 0)
+        } : null
+      };
+    }
+    return {
+      dt: dt || 0.016,
+      simTime: _simTime,
+      roomId: room ? room.id : '',
+      bounds: room ? room.bounds : null,
+      facilities: { freeFoodBowl, freeLitterBox },
+      cats: catList
+    };
+  }
+  window._getCatAISnapshot = function () { return buildCatAISnapshot(0.016); };
+  window._catAITest = {
+    getHoldState: function () { return { active: holdState.active, lifted: holdState.lifted, cat: holdState.cat ? holdState.cat.key : null, controlsEnabled: controls.enabled }; },
+    startHold: function (catKey) {
+      const c = catByKey[catKey] || cats[0];
+      if (!c) return false;
+      holdState.active = true; holdState.lifted = true; holdState.cat = c;
+      holdState.lastValidX = c.root.position.x; holdState.lastValidZ = c.root.position.z;
+      controls.enabled = false;
+      c.setMode('held');
+      return true;
+    },
+    getTaskDetail: function (catKey) {
+      const c = catByKey[catKey] || cats[0];
+      const t = c ? catTasks.get(c) : null;
+      return t ? { kind: t.kind, phase: t.phase, timer: t.timer, tx: t.tx, tz: t.tz } : null;
+    },
+    getAllTasks: function () {
+      const out = [];
+      catTasks.forEach((t, c) => out.push({ cat: c.key, kind: t.kind, phase: t.phase, timer: +(t.timer || 0).toFixed(2), itemType: t.item ? t.item.type : '' }));
+      return out;
+    },
+    getBallBusy: function () {
+      return window.__BALL_BUSY_CATS ? Array.from(window.__BALL_BUSY_CATS).map((c) => c.key) : [];
+    },
+    getWantEatAfterJump: function () {
+      return Array.from(wantEatAfterJump).map((c) => c.key);
+    },
+    setPaused: function (on) {
+      window.__PURR_CATS_PAUSED = !!on;
+      return window.__PURR_CATS_PAUSED;
+    },
+    forceJumpToBedStuck: function (catKey) {
+      const c = catByKey[catKey] || cats[0];
+      if (!c) return false;
+      clearCatTask(c);
+      catTasks.set(c, { kind: 'sleep', phase: 'jumping_to_bed', timer: 0, stallTimer: 0, ix: 0, iz: 0, tx: 0, tz: 0, path: [], wpIdx: 0 });
+      return true;
+    }
+  };
 
   // v10.7.0 自动化压测接口
   window._isRoomReady = function () {
@@ -5054,8 +5328,9 @@
       const o = obs[i];
       const cx = typeof o.x === 'number' ? o.x : ((o.minX + o.maxX) * 0.5);
       const cz = typeof o.z === 'number' ? o.z : ((o.minZ + o.maxZ) * 0.5);
+      if (!isPointInRoomBounds(cx, cz, 0.35)) continue;
       const p = hpa.samplePerchAt(cx, cz);
-      if (p) return Object.assign({ name: o.name || '家具' }, p);
+      if (p && isPointInRoomBounds(p.x, p.z, 0.35)) return Object.assign({ name: o.name || '家具' }, p);
     }
     return null;
   };
@@ -5188,7 +5463,7 @@
     await hpa.bakeRoomAsync(room, Math.min(0.64, 0.27 * avgRatio));
     decor.rebuildFloorGrid && decor.rebuildFloorGrid();
     if (colliderOn) rebuildColliderDebug();
-    catTasks.clear(); wanderPaths.clear(); perchedCats.clear(); activeJumps.clear();
+    resetAllCatAI({ clearBubbles: false });
   }
 
   async function decoupleCurrentRoom() {
