@@ -65,7 +65,31 @@ public class MusicManager : MonoBehaviour
     public int MusicVol { get; private set; } = 80;
     public int CatVol { get; private set; } = 80;
     public bool IsUserPaused => ActiveDeck != null && ActiveDeck.userPaused;
-    public string CurrentTrackTitle => ActiveDeck != null ? ActiveDeck.currentTitle : "静音";
+    public string CurrentTrackTitle => ActiveDeck != null && !string.IsNullOrEmpty(ActiveDeck.currentTitle) ? ActiveDeck.currentTitle : "猫咖音乐";
+    public bool IsActuallyPlaying => ActiveDeck != null && ActiveDeck.source != null && ActiveDeck.source.isPlaying;
+    public float CurrentOutputVolume => ActiveDeck != null && ActiveDeck.source != null ? ActiveDeck.source.volume : 0f;
+    public int CurrentTrackIndex => ActiveDeck != null ? (ActiveDeck.index + 1) : 1;
+    public int TrackCount => ActiveDeck != null && ActiveDeck.tracks != null ? ActiveDeck.tracks.Length : 1;
+    public bool IsLocked => Mode == PlaylistMode.Farewell;
+    public string PlaylistLabel
+    {
+        get
+        {
+            if (Mode == PlaylistMode.Christmas) return "圣诞歌单";
+            if (Mode == PlaylistMode.Album) return "回忆歌单";
+            if (Mode == PlaylistMode.Farewell) return "告别歌单";
+            return "猫咖歌单";
+        }
+    }
+    public float TrackProgress01
+    {
+        get
+        {
+            var d = ActiveDeck;
+            if (d == null || d.source == null || d.source.clip == null || d.source.clip.length <= 0.01f) return 0f;
+            return Mathf.Clamp01(d.source.time / d.source.clip.length);
+        }
+    }
 
     string currentRoomId = "xmas_duplex";
     bool isChristmasRoom = true;
@@ -133,6 +157,8 @@ public class MusicManager : MonoBehaviour
 
     public void StartForCurrentRoom()
     {
+        if (Mode == PlaylistMode.Boot || Mode == PlaylistMode.Title)
+            Mode = isChristmasRoom ? PlaylistMode.Christmas : PlaylistMode.Cafe;
         SetRoom(currentRoomId, true);
     }
 
@@ -140,7 +166,9 @@ public class MusicManager : MonoBehaviour
     {
         currentRoomId = string.IsNullOrEmpty(roomId) ? "xmas_duplex" : roomId;
         isChristmasRoom = (currentRoomId == "xmas_duplex" || currentRoomId == "christmas");
-        if (!startNow || Mode == PlaylistMode.Boot || Mode == PlaylistMode.Farewell || Mode == PlaylistMode.Album) return;
+        if (!startNow || Mode == PlaylistMode.Farewell || Mode == PlaylistMode.Album) return;
+        if (Mode == PlaylistMode.Boot || Mode == PlaylistMode.Title)
+            Mode = isChristmasRoom ? PlaylistMode.Christmas : PlaylistMode.Cafe;
 
         if (isChristmasRoom)
         {
@@ -209,8 +237,14 @@ public class MusicManager : MonoBehaviour
         }
         else
         {
+            d.active = true;
             if (d.source.clip == null) PlayTrack(d, d.index, 0.8f);
-            else { if (!d.source.isPlaying) d.source.UnPause(); FadeDeck(d, 1f, 0.8f); }
+            else if (d.source.time >= d.source.clip.length - 0.05f) PlayTrack(d, d.index + 1, 0.8f);
+            else
+            {
+                if (!d.source.isPlaying) d.source.UnPause();
+                FadeDeck(d, 1f, 0.8f);
+            }
         }
     }
 
@@ -231,6 +265,11 @@ public class MusicManager : MonoBehaviour
         if (d.source.clip == null)
         {
             PlayTrack(d, d.index, fadeSec);
+        }
+        else if (d.source.time >= d.source.clip.length - 0.05f)
+        {
+            // 上一首已经播完（AudioSource 处于停止而非暂停），UnPause 无效，直接接下一首
+            PlayTrack(d, d.index + 1, fadeSec);
         }
         else
         {

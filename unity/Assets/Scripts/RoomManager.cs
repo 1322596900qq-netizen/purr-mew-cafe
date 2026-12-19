@@ -21,6 +21,8 @@ public class RoomManager : MonoBehaviour
     public bool IsNight { get; private set; }
     public float FarewellDimFactor { get; private set; } = 1.0f;
 
+    public void ToggleNight() => SetNight(!IsNight);
+
     public int CachedRoomCount => roomCache.Count;
     public event Action<RoomDefinitions.RoomSpec> OnRoomChanged;
 
@@ -112,7 +114,8 @@ public class RoomManager : MonoBehaviour
 
         if (MusicManager.Instance != null)
         {
-            MusicManager.Instance.SetRoom(spec.id);
+            bool started = GameManager.Instance != null && GameManager.Instance.GameEntered;
+            MusicManager.Instance.SetRoom(spec.id, started);
         }
 
         OnRoomChanged?.Invoke(spec);
@@ -168,7 +171,11 @@ public class RoomManager : MonoBehaviour
             fillLight.intensity = (IsNight ? ActiveSpec.fillNightIntensity : ActiveSpec.fillDayIntensity) * FarewellDimFactor;
             fillLight.color = IsNight ? ActiveSpec.fillNightColor : new Color(0.83f, 0.55f, 1.0f);
         }
-        RenderSettings.ambientLight = (IsNight ? new Color(0.22f, 0.20f, 0.32f) : new Color(0.56f, 0.54f, 0.58f)) * FarewellDimFactor;
+        float h = (IsNight ? ActiveSpec.hemiNightIntensity : ActiveSpec.hemiDayIntensity) * FarewellDimFactor;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(1.0f, 0.956f, 0.918f) * h;
+        RenderSettings.ambientEquatorColor = new Color(0.76f, 0.70f, 0.78f) * h;
+        RenderSettings.ambientGroundColor = new Color(0.478f, 0.408f, 0.510f) * h;
     }
 
     public void ClearCacheForTest()

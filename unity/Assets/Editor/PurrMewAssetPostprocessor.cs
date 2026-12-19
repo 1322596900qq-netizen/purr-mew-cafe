@@ -1,9 +1,10 @@
 using UnityEditor;
 using UnityEngine;
 
-// 自动配置移动端（Android ARM64）音频与纹理导入策略：
-// - 猫叫 WAV：DecompressOnLoad（零延迟池化播放）
-// - BGM MP3：Streaming + Vorbis（低内存占用）
+// 自动配置跨平台（Windows + Android ARM64）音频与纹理导入策略：
+// - 猫叫 WAV：DecompressOnLoad + ADPCM（零延迟池化播放）
+// - BGM MP3：CompressedInMemory + Vorbis + preloadAudioData=true（Android LZ4 APK 下 100% 稳定秒播）
+// - Bruno/AT 的 RGB 遮罩 lightMap：线性采样 (sRGB=false) 避免二次伽马压暗霓虹光效
 // - 房间烘焙纹理：Android ASTC 6x6 + 最大 1024px（控制显存峰值）
 public class PurrMewAssetPostprocessor : AssetPostprocessor
 {
@@ -25,10 +26,10 @@ public class PurrMewAssetPostprocessor : AssetPostprocessor
         else if (p.Contains("Resources/Audio/Bgm/"))
         {
             var s = ai.defaultSampleSettings;
-            s.loadType = AudioClipLoadType.Streaming;
+            s.loadType = AudioClipLoadType.CompressedInMemory;
             s.compressionFormat = AudioCompressionFormat.Vorbis;
-            s.quality = 0.68f;
-            s.preloadAudioData = false;
+            s.quality = 0.65f;
+            s.preloadAudioData = true;
             ai.defaultSampleSettings = s;
         }
     }
@@ -41,8 +42,9 @@ public class PurrMewAssetPostprocessor : AssetPostprocessor
 
         if (p.Contains("PurrMew/Rooms/") && p.Contains("/Textures/"))
         {
+            bool isLinearMask = p.Contains("/bruno/Textures/lightMap") || p.Contains("/at/Textures/lightMap");
             ti.textureType = TextureImporterType.Default;
-            ti.sRGBTexture = true;
+            ti.sRGBTexture = !isLinearMask;
             ti.mipmapEnabled = true;
             ti.wrapMode = TextureWrapMode.Clamp;
             ti.maxTextureSize = 1024;

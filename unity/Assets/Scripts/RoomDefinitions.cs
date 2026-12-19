@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// 全部 11 套 3D 房间的完整参数定义（1:1 对齐 Web 版坐标并完成 RH glTF -> LH Unity X 轴转换）
+// 全部 11 套 3D 房间的完整参数定义（100% 1:1 对齐 Web 版坐标 + RH glTF -> LH Unity X 轴翻转 + 精确墙面照片墙标定）
 public static class RoomDefinitions
 {
     public struct RectBounds
@@ -94,21 +94,27 @@ public static class RoomDefinitions
         public Color bgNight;
         public float sunDayIntensity = 0.90f;
         public float sunNightIntensity = 0.45f;
+        public float hemiDayIntensity = 0.78f;
+        public float hemiNightIntensity = 0.42f;
         public float fillDayIntensity = 0.25f;
         public float fillNightIntensity = 0.85f;
         public Color fillNightColor = new Color(0.83f, 0.55f, 1.0f);
         public bool isChristmasMusic;
+
+        // 1:1 Web ROOM_WALL_SPECS 3D 挂墙相册精确参数（Unity LH 坐标）
+        public bool hasPhotoWall = true;
+        public Vector3 photoWallPos;
+        public float photoWallRotYDeg;
+        public float photoWallScale = 1.0f;
     }
 
-    static Vector3 WebPos(float x, float y, float z) => new Vector3(-x, y, z);
-    static Vector2 WebXZ(float x, float z) => new Vector2(-x, z);
+    public static Vector3 WebPos(float x, float y, float z) => new Vector3(-x, y, z);
+    public static Vector2 WebXZ(float x, float z) => new Vector2(-x, z);
     static Color Hex(string hex)
     {
         ColorUtility.TryParseHtmlString(hex, out Color c);
         return c;
     }
-
-    static float FloorCoord(float v, float factor) => Mathf.Sign(v) * Mathf.Floor(Mathf.Abs(v) * factor * 10f) / 10f;
 
     public static readonly RoomSpec[] Catalog = BuildCatalog();
 
@@ -121,11 +127,13 @@ public static class RoomDefinitions
 
     static RoomSpec[] BuildCatalog()
     {
-        // Top4 房间统一按 Web expandRoom15x 系数标定
-        // bruno/at: F_XZ = 1.95 * 1.6 = 3.12; gpt6: F_XZ = 1.95 * 1.3 = 2.535; apt: F_XZ = 1.95
-        const float F_BRUNO = 3.12f;
+        // 与 Web rooms_top4.js expandRoom15x 完全一致的缩放系数
+        const float F_BRUNO = 3.12f;      // 1.95 * 1.6
+        const float CAM_BRUNO = 2.5116f;  // 1.95 * (1 + 0.6 * 0.48)
         const float F_AT = 3.12f;
-        const float F_GPT6 = 2.535f;
+        const float CAM_AT = 2.5116f;
+        const float F_GPT6 = 2.535f;      // 1.95 * 1.3
+        const float CAM_GPT6 = 2.2308f;   // 1.95 * (1 + 0.3 * 0.48)
         const float F_APT = 1.95f;
 
         return new[]
@@ -133,21 +141,20 @@ public static class RoomDefinitions
             // 1. xmas_duplex（默认首房）
             new RoomSpec
             {
-                id = "xmas_duplex", label = "🎅 圣诞双层小屋", shortLabel = "双层小屋",
+                id = "xmas_duplex", label = "圣诞双层小屋", shortLabel = "圣诞双层小屋",
                 introTitle = "圣诞双层小屋",
                 introSub = "欢迎回来，坤坤，2026 年圣诞快乐！这是送给你的圣诞礼物。",
-                bounds = RectBounds.FromWeb(-5.4f, 5.4f, -5.4f, 5.0f),
+                bounds = RectBounds.FromWeb(-5.6f, 5.6f, -5.6f, 5.2f),
                 camPortrait = WebPos(12.8f, 9.6f, -13.0f),
                 camLandscape = WebPos(11.2f, 8.4f, -11.4f),
-                camTarget = WebPos(0.15f, 2.2f, 0.55f),
+                camTarget = WebPos(0.15f, 2.55f, 0.55f),
                 bigCatScale = 1.70f, smallCatScale = 1.28f,
                 spawns = new[] { WebXZ(1.6f, -1.8f), WebXZ(-1.2f, -2.2f), WebXZ(2.4f, 0.6f), WebXZ(-0.4f, -3.2f) },
                 defaultDecor = new[]
                 {
                     DecorPlacement.FromWeb("food_bowl", 3.4f, -3.0f, 0.10f),
                     DecorPlacement.FromWeb("litter_box", 4.0f, -3.6f, -0.25f),
-                    DecorPlacement.FromWeb("scratch_ball", 2.2f, -3.8f, 0.0f),
-                    DecorPlacement.FromWeb("cat_bed", -2.2f, -3.4f, 0.25f)
+                    DecorPlacement.FromWeb("scratch_ball", 2.2f, -3.8f, 0.0f)
                 },
                 staticObstacles = new[]
                 {
@@ -157,30 +164,34 @@ public static class RoomDefinitions
                 },
                 rugs = Array.Empty<RugDef>(),
                 bgDay = Hex("#2a1c28"), bgNight = Hex("#0d0810"),
-                sunDayIntensity = 0.90f, sunNightIntensity = 0.50f,
-                fillDayIntensity = 0.22f, fillNightIntensity = 0.55f,
+                sunDayIntensity = 0.95f, sunNightIntensity = 0.55f,
+                hemiDayIntensity = 1.05f, hemiNightIntensity = 0.72f,
+                fillDayIntensity = 0.18f, fillNightIntensity = 0.46f,
                 fillNightColor = Hex("#ffbe82"),
-                isChristmasMusic = true
+                isChristmasMusic = true,
+                hasPhotoWall = true,
+                photoWallPos = WebPos(2.40f, 5.50f, 3.20f),
+                photoWallRotYDeg = 180f,
+                photoWallScale = 0.75f
             },
 
-            // 2. christmas
+            // 2. christmas（圣诞阁楼）—— 1:1 匹配 christmas_loft_room.js
             new RoomSpec
             {
-                id = "christmas", label = "🎄 圣诞阁楼", shortLabel = "圣诞阁楼",
+                id = "christmas", label = "圣诞阁楼", shortLabel = "圣诞阁楼",
                 introTitle = "圣诞阁楼",
                 introSub = "壁炉噼啪作响，暖光里藏着整个冬天的温柔。",
-                bounds = RectBounds.FromWeb(-3.4f, 3.4f, -3.4f, 3.4f),
-                camPortrait = WebPos(-11.8f, 8.8f, 11.8f),
-                camLandscape = WebPos(-9.2f, 7.2f, 9.2f),
-                camTarget = WebPos(0f, 1.4f, 0f),
-                bigCatScale = 1.65f, smallCatScale = 1.24f,
-                spawns = new[] { WebXZ(-0.8f, 0.4f), WebXZ(1.2f, 0.8f), WebXZ(0.2f, -1.2f), WebXZ(-1.5f, -0.8f) },
+                bounds = RectBounds.FromWeb(-3.8f, 3.8f, -3.8f, 3.8f),
+                camPortrait = WebPos(-1.2f, 5.4f, 9.8f),
+                camLandscape = WebPos(-0.6f, 4.6f, 8.2f),
+                camTarget = WebPos(0.9f, 3.9f, -0.55f),
+                bigCatScale = 1.65f, smallCatScale = 1.25f,
+                spawns = new[] { WebXZ(-0.8f, 1.8f), WebXZ(0.4f, 2.2f), WebXZ(-2.0f, 1.2f), WebXZ(1.6f, 1.6f) },
                 defaultDecor = new[]
                 {
-                    DecorPlacement.FromWeb("food_bowl", 1.8f, 1.8f, 0f),
-                    DecorPlacement.FromWeb("litter_box", 2.4f, -1.8f, -0.4f),
-                    DecorPlacement.FromWeb("scratch_ball", -1.4f, 2.0f, 0f),
-                    DecorPlacement.FromWeb("cat_bed", -2.0f, -1.8f, 0.3f)
+                    DecorPlacement.FromWeb("food_bowl", -2.6f, 2.4f, 0.15f),
+                    DecorPlacement.FromWeb("litter_box", -2.8f, 2.9f, -0.20f),
+                    DecorPlacement.FromWeb("scratch_ball", 0.2f, 2.6f, 0.0f)
                 },
                 staticObstacles = new[]
                 {
@@ -189,19 +200,25 @@ public static class RoomDefinitions
                     ObstacleDef.CircleWeb("圆茶几", 0.2f, 0.8f, 0.52f, 0.55f, true)
                 },
                 rugs = Array.Empty<RugDef>(),
-                bgDay = Hex("#3a2438"), bgNight = Hex("#120918"),
-                isChristmasMusic = true
+                bgDay = Hex("#3a2438"), bgNight = Hex("#100814"),
+                sunDayIntensity = 0.95f, sunNightIntensity = 0.52f,
+                hemiDayIntensity = 1.02f, hemiNightIntensity = 0.62f,
+                isChristmasMusic = true,
+                hasPhotoWall = true,
+                photoWallPos = WebPos(0.90f, 4.10f, -2.96f),
+                photoWallRotYDeg = 0f,
+                photoWallScale = 0.80f
             },
 
-            // 3. bruno
+            // 3. bruno（Bruno 赛博暖光房）
             new RoomSpec
             {
-                id = "bruno", label = "🔥 Bruno 暖光", shortLabel = "Bruno 暖光",
+                id = "bruno", label = "Bruno暖光", shortLabel = "Bruno暖光",
                 introTitle = "Bruno 暖光房",
                 introSub = "以前我总希望，我们两个买的小房子的客厅就是这个样子，可以一起打游戏。",
                 bounds = RectBounds.FromWeb(-4.0f * F_BRUNO, 4.3f * F_BRUNO, -4.2f * F_BRUNO, 3.8f * F_BRUNO),
-                camPortrait = WebPos(-20.5f * 2.5f, 15.2f * 2.5f, 20.5f * 2.5f),
-                camLandscape = WebPos(-14.5f * 2.5f, 11.0f * 2.5f, 14.5f * 2.5f),
+                camPortrait = WebPos(-20.5f * CAM_BRUNO, 15.2f * CAM_BRUNO, 20.5f * CAM_BRUNO),
+                camLandscape = WebPos(-14.5f * CAM_BRUNO, 11.0f * CAM_BRUNO, 14.5f * CAM_BRUNO),
                 camTarget = WebPos(0.3f * F_BRUNO, 1.8f * F_BRUNO, -0.3f * F_BRUNO),
                 bigCatScale = 2.85f, smallCatScale = 2.18f,
                 spawns = new[]
@@ -227,18 +244,23 @@ public static class RoomDefinitions
                 rugs = Array.Empty<RugDef>(),
                 bgDay = Hex("#201926"), bgNight = Hex("#09070f"),
                 sunDayIntensity = 0.85f, sunNightIntensity = 0.40f,
-                fillDayIntensity = 0.40f, fillNightIntensity = 1.25f
+                hemiDayIntensity = 0.72f, hemiNightIntensity = 0.42f,
+                fillDayIntensity = 0.40f, fillNightIntensity = 1.35f,
+                hasPhotoWall = true,
+                photoWallPos = WebPos(14.64f, 16.16f, 5.20f),
+                photoWallRotYDeg = 90f,
+                photoWallScale = 2.12f
             },
 
-            // 4. at
+            // 4. at（AT 暖木互动卧室）
             new RoomSpec
             {
-                id = "at", label = "🛏️ AT 卧室", shortLabel = "AT 互动卧",
+                id = "at", label = "AT卧室", shortLabel = "AT卧室",
                 introTitle = "AT 互动卧室",
                 introSub = "这是我曾经幻想跟你一起住的房间。",
                 bounds = RectBounds.FromWeb(-3.7f * F_AT, 3.7f * F_AT, -3.7f * F_AT, 4.4f * F_AT),
-                camPortrait = WebPos(23.5f * 2.5f, 16.8f * 2.5f, 23.5f * 2.5f),
-                camLandscape = WebPos(16.8f * 2.5f, 12.0f * 2.5f, 16.8f * 2.5f),
+                camPortrait = WebPos(23.5f * CAM_AT, 16.8f * CAM_AT, 23.5f * CAM_AT),
+                camLandscape = WebPos(16.8f * CAM_AT, 12.0f * CAM_AT, 16.8f * CAM_AT),
                 camTarget = WebPos(0.3f * F_AT, 1.6f * F_AT, 0.2f * F_AT),
                 bigCatScale = 2.35f, smallCatScale = 1.78f,
                 spawns = new[]
@@ -262,43 +284,53 @@ public static class RoomDefinitions
                     ObstacleDef.BoxWeb("电视柜", 3.05f * F_AT, 3.98f * F_AT, -0.05f * F_AT, 4.50f * F_AT, 1.28f * F_AT)
                 },
                 rugs = Array.Empty<RugDef>(),
-                bgDay = Hex("#2b1e38"), bgNight = Hex("#100a1a")
+                bgDay = Hex("#2b1e38"), bgNight = Hex("#100a1a"),
+                hasPhotoWall = true,
+                photoWallPos = WebPos(6.02f, 8.40f, -16.46f),
+                photoWallRotYDeg = 0f,
+                photoWallScale = 2.65f
             },
 
-            // 5. sakura
+            // 5. sakura（樱花庭院）—— 修复相机 X 轴正负号与天蓝背景，1:1 对齐 sakura_room.js
             new RoomSpec
             {
-                id = "sakura", label = "🌸 樱花庭院", shortLabel = "樱花庭院",
+                id = "sakura", label = "樱花庭院", shortLabel = "樱花庭院",
                 introTitle = "樱花庭院",
                 introSub = "你一直说你想要一个退休后的小院子，所以我把它做了出来。",
-                bounds = new RectBounds(-7.2f, 7.2f, -7.2f, 7.2f),
-                camPortrait = new Vector3(-21.0f, 15.8f, 22.0f),
-                camLandscape = new Vector3(-16.0f, 12.2f, 17.0f),
-                camTarget = new Vector3(0f, 1.2f, 0f),
-                bigCatScale = 1.68f, smallCatScale = 1.28f,
-                spawns = new[] { new Vector2(-1.6f, 0.9f), new Vector2(1.4f, 0.7f), new Vector2(2.6f, -1.2f), new Vector2(-0.6f, 2.8f) },
+                bounds = RectBounds.FromWeb(-8.2f, 8.2f, -8.2f, 8.2f),
+                camPortrait = WebPos(-18.5f, 16.5f, 18.5f),
+                camLandscape = WebPos(-14.0f, 12.5f, 14.0f),
+                camTarget = WebPos(0.2f, 1.2f, 0.4f),
+                bigCatScale = 1.82f, smallCatScale = 1.38f,
+                spawns = new[] { WebXZ(1.2f, 1.6f), WebXZ(-1.0f, 2.2f), WebXZ(3.2f, -0.6f), WebXZ(-3.4f, 1.0f) },
                 defaultDecor = new[]
                 {
-                    new DecorPlacement { type = "food_bowl", x = -2.2f, z = 2.4f, rotYDeg = 0f },
-                    new DecorPlacement { type = "litter_box", x = 3.2f, z = 2.8f, rotYDeg = -25f },
-                    new DecorPlacement { type = "cat_bed", x = -3.4f, z = -1.2f, rotYDeg = 15f },
-                    new DecorPlacement { type = "scratch_ball", x = 1.8f, z = 2.2f, rotYDeg = 0f }
+                    DecorPlacement.FromWeb("food_bowl", 4.6f, 3.2f, 0.20f),
+                    DecorPlacement.FromWeb("litter_box", 5.4f, 5.0f, -0.35f),
+                    DecorPlacement.FromWeb("cat_tree", -5.2f, 4.6f, 0.55f),
+                    DecorPlacement.FromWeb("cat_bed", 5.0f, -0.8f, -0.25f),
+                    DecorPlacement.FromWeb("scratch_ball", 0.6f, 3.4f, 0.00f)
                 },
                 staticObstacles = new[]
                 {
-                    new ObstacleDef { name = "日式小屋", isCircle = false, minX = -5.4f, maxX = -1.8f, minZ = -5.6f, maxZ = -2.0f, x = -3.6f, z = -3.8f, maxY = 3.2f, topY = 1.2f },
-                    new ObstacleDef { name = "锦鲤池塘", isCircle = true, x = 3.0f, z = -2.6f, r = 1.8f, maxY = 0.4f },
-                    new ObstacleDef { name = "大樱花树", isCircle = true, x = 4.6f, z = 0.6f, r = 0.75f, maxY = 4.0f }
+                    ObstacleDef.BoxWeb("日式小屋", 1.8f, 5.4f, -5.6f, -2.0f, 3.2f),
+                    ObstacleDef.CircleWeb("锦鲤池塘", -3.0f, -2.6f, 1.8f, 0.4f),
+                    ObstacleDef.CircleWeb("大樱花树", -4.6f, 0.6f, 0.75f, 4.0f)
                 },
                 rugs = Array.Empty<RugDef>(),
-                bgDay = Hex("#e9dce6"), bgNight = Hex("#120f24"),
-                sunDayIntensity = 0.86f, sunNightIntensity = 0.25f
+                bgDay = Hex("#cfe7ff"), bgNight = Hex("#0b1220"),
+                sunDayIntensity = 1.05f, sunNightIntensity = 0.50f,
+                hemiDayIntensity = 0.95f, hemiNightIntensity = 0.50f,
+                hasPhotoWall = true,
+                photoWallPos = WebPos(6.30f, 2.00f, 1.15f),
+                photoWallRotYDeg = 0f,
+                photoWallScale = 0.60f
             },
 
-            // 6. sooah
+            // 6. sooah（Sooah 紫房）
             new RoomSpec
             {
-                id = "sooah", label = "💜 Sooah 紫房", shortLabel = "Sooah 紫房",
+                id = "sooah", label = "Sooah紫房", shortLabel = "Sooah紫房",
                 introTitle = "Sooah 紫房",
                 introSub = "我觉得紫色很适合你，比想象中还好看，所以把它做出来送给你。",
                 bounds = RectBounds.FromWeb(-6.4f, 6.4f, -6.6f, 6.4f),
@@ -317,18 +349,24 @@ public static class RoomDefinitions
                 },
                 staticObstacles = new[]
                 {
-                    ObstacleDef.BoxWeb("紫房电脑桌", -6.5f, -4.2f, -3.8f, 1.8f, 1.85f, true, true),
-                    ObstacleDef.BoxWeb("电钢琴", 0.8f, 5.0f, -6.8f, -4.8f, 1.55f, true),
-                    ObstacleDef.CircleWeb("鱼缸圆凳", -1.8f, 4.15f, 0.85f, 1.20f)
+                    ObstacleDef.BoxWeb("Sooah电脑书桌", -6.40f, -4.60f, -3.40f, 2.20f, 2.65f, true, true),
+                    ObstacleDef.CircleWeb("粉紫电脑椅", -4.39f, -1.52f, 0.61f, 3.30f),
+                    ObstacleDef.CircleWeb("圆凳鱼缸", -2.00f, 4.00f, 0.65f, 1.45f),
+                    ObstacleDef.BoxWeb("粉紫电子琴", 1.50f, 4.50f, -7.40f, -6.20f, 5.20f, true),
+                    ObstacleDef.CircleWeb("卡比公仔", 3.53f, -5.25f, 0.58f, 1.05f)
                 },
                 rugs = Array.Empty<RugDef>(),
-                bgDay = Hex("#201926"), bgNight = Hex("#09070f")
+                bgDay = Hex("#201926"), bgNight = Hex("#09070f"),
+                hasPhotoWall = true,
+                photoWallPos = WebPos(-2.15f, 4.65f, -7.29f),
+                photoWallRotYDeg = 0f,
+                photoWallScale = 1.66f
             },
 
-            // 7. ivan
+            // 7. ivan（08 紫夜卧）
             new RoomSpec
             {
-                id = "ivan", label = "🌌 08 紫夜卧", shortLabel = "08紫夜卧",
+                id = "ivan", label = "08紫夜卧", shortLabel = "08紫夜卧",
                 introTitle = "08 紫夜卧",
                 introSub = "欢迎来到我梦想中的电竞房。",
                 bounds = RectBounds.FromWeb(-6.65f, 6.65f, -6.65f, 6.65f),
@@ -353,13 +391,17 @@ public static class RoomDefinitions
                     ObstacleDef.BoxWeb("双肩背包", -1.05f, 0.28f, 5.00f, 6.32f, 1.75f)
                 },
                 rugs = Array.Empty<RugDef>(),
-                bgDay = Hex("#2a223a"), bgNight = Hex("#0c0818")
+                bgDay = Hex("#2a223a"), bgNight = Hex("#0c0818"),
+                hasPhotoWall = true,
+                photoWallPos = WebPos(4.35f, 4.85f, -7.14f),
+                photoWallRotYDeg = 0f,
+                photoWallScale = 1.65f
             },
 
-            // 8. apt_living
+            // 8. apt_living（公寓客厅）
             new RoomSpec
             {
-                id = "apt_living", label = "🛋️ 公寓客厅", shortLabel = "公寓客厅",
+                id = "apt_living", label = "公寓客厅", shortLabel = "公寓客厅",
                 introTitle = "阳光公寓客厅",
                 introSub = "午后的阳光铺满整间客厅，四只小猫正懒洋洋地巡逻。",
                 bounds = RectBounds.FromWeb(-4.2f * F_APT, 5.2f * F_APT, -4.8f * F_APT, 4.2f * F_APT),
@@ -389,18 +431,23 @@ public static class RoomDefinitions
                 },
                 rugs = new[] { RugDef.FromWeb(-3.2f * F_APT, 3.4f * F_APT, -2.6f * F_APT, 2.8f * F_APT, 0.04f * F_APT) },
                 bgDay = Hex("#201926"), bgNight = Hex("#09070f"),
-                sunDayIntensity = 1.05f, sunNightIntensity = 0.28f
+                sunDayIntensity = 1.12f, sunNightIntensity = 0.28f,
+                hemiDayIntensity = 0.96f, hemiNightIntensity = 0.34f,
+                hasPhotoWall = true,
+                photoWallPos = WebPos(-9.70f, 5.28f, 2.65f),
+                photoWallRotYDeg = -90f,
+                photoWallScale = 1.42f
             },
 
-            // 9. gpt6
+            // 9. gpt6（软陶书房）
             new RoomSpec
             {
-                id = "gpt6", label = "🧸 软陶书房", shortLabel = "软陶书房",
+                id = "gpt6", label = "软陶书房", shortLabel = "软陶书房",
                 introTitle = "软陶书房",
                 introSub = "软陶书房很安静，很适合你学习。",
                 bounds = RectBounds.FromWeb(-4.1f * F_GPT6, 4.4f * F_GPT6, -3.8f * F_GPT6, 4.4f * F_GPT6),
-                camPortrait = WebPos(17.5f * 2.23f, 13.0f * 2.23f, 18.2f * 2.23f),
-                camLandscape = WebPos(12.8f * 2.23f, 9.6f * 2.23f, 13.5f * 2.23f),
+                camPortrait = WebPos(17.5f * CAM_GPT6, 13.0f * CAM_GPT6, 18.2f * CAM_GPT6),
+                camLandscape = WebPos(12.8f * CAM_GPT6, 9.6f * CAM_GPT6, 13.5f * CAM_GPT6),
                 camTarget = WebPos(0.1f * F_GPT6, 1.3f * F_GPT6, 0.1f * F_GPT6),
                 bigCatScale = 2.45f, smallCatScale = 1.86f,
                 spawns = new[]
@@ -422,13 +469,17 @@ public static class RoomDefinitions
                     ObstacleDef.CircleWeb("软陶转椅", -1.67f * F_GPT6, 0.36f * F_GPT6, 0.64f * F_GPT6, 2.10f * F_GPT6)
                 },
                 rugs = new[] { RugDef.FromWeb(-0.4f * F_GPT6, 2.6f * F_GPT6, -1.6f * F_GPT6, 1.3f * F_GPT6, 0.048f * F_GPT6) },
-                bgDay = Hex("#201926"), bgNight = Hex("#09070f")
+                bgDay = Hex("#201926"), bgNight = Hex("#09070f"),
+                hasPhotoWall = true,
+                photoWallPos = WebPos(-10.29f, 6.65f, 6.45f),
+                photoWallRotYDeg = -90f,
+                photoWallScale = 2.15f
             },
 
-            // 10. apt_kitchen
+            // 10. apt_kitchen（公寓厨房）
             new RoomSpec
             {
-                id = "apt_kitchen", label = "🍳 公寓厨房", shortLabel = "公寓厨房",
+                id = "apt_kitchen", label = "公寓厨房", shortLabel = "公寓厨房",
                 introTitle = "阳光公寓厨房",
                 introSub = "空气里飘着淡淡的烘培香气，小猫们都在期待加餐。",
                 bounds = RectBounds.FromWeb(-2.8f * F_APT, 3.4f * F_APT, -1.4f * F_APT, 2.3f * F_APT),
@@ -457,13 +508,15 @@ public static class RoomDefinitions
                 },
                 rugs = new[] { RugDef.FromWeb(-2.1f * F_APT, 1.2f * F_APT, -0.7f * F_APT, 1.3f * F_APT, 0.036f * F_APT) },
                 bgDay = Hex("#201926"), bgNight = Hex("#09070f"),
-                sunDayIntensity = 1.05f, sunNightIntensity = 0.28f
+                sunDayIntensity = 1.12f, sunNightIntensity = 0.28f,
+                hemiDayIntensity = 0.96f, hemiNightIntensity = 0.34f,
+                hasPhotoWall = false
             },
 
-            // 11. anuj
+            // 11. anuj（13 暖橘屋）
             new RoomSpec
             {
-                id = "anuj", label = "🍑 13 暖橘屋", shortLabel = "13暖橘屋",
+                id = "anuj", label = "13暖橘屋", shortLabel = "13暖橘屋",
                 introTitle = "13 暖橘屋",
                 introSub = "橘色灯光裹着小小的房间，陪着四只小猫慢慢消磨夜晚。",
                 bounds = RectBounds.FromWeb(-5.15f, 5.85f, -5.15f, 5.85f),
@@ -489,7 +542,11 @@ public static class RoomDefinitions
                     ObstacleDef.BoxWeb("暖橘单人床", 2.08f, 5.80f, -5.53f, 1.14f, 1.85f, true)
                 },
                 rugs = Array.Empty<RugDef>(),
-                bgDay = Hex("#e8d8cc"), bgNight = Hex("#120e1c")
+                bgDay = Hex("#e8d8cc"), bgNight = Hex("#120e1c"),
+                hasPhotoWall = true,
+                photoWallPos = WebPos(-5.62f, 5.75f, 2.78f),
+                photoWallRotYDeg = -90f,
+                photoWallScale = 0.90f
             }
         };
     }

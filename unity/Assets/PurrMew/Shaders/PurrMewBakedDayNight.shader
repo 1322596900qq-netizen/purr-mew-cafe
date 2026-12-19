@@ -37,11 +37,11 @@ Shader "PurrMew/BakedDayNight"
             float _HasLightMap;
             float _UseUv2;
             float _IvanMode;
-            fixed4 _LightRColor;
+            float4 _LightRColor;
             float _LightRStrength;
-            fixed4 _LightGColor;
+            float4 _LightGColor;
             float _LightGStrength;
-            fixed4 _LightBColor;
+            float4 _LightBColor;
             float _LightBStrength;
 
             struct appdata
@@ -65,7 +65,8 @@ Shader "PurrMew/BakedDayNight"
                 return o;
             }
 
-            fixed3 blendLighten(fixed3 baseCol, fixed3 blendCol, float opacity)
+            // 与 Web Three.js ShaderMaterial 完全一致：在 sRGB 空间执行 Lighten 混合再回转线性输出
+            float3 blendLighten(float3 baseCol, float3 blendCol, float opacity)
             {
                 return lerp(baseCol, max(baseCol, blendCol), saturate(opacity));
             }
@@ -74,24 +75,28 @@ Shader "PurrMew/BakedDayNight"
             {
                 if (_IvanMode > 0.5)
                 {
-                    fixed3 colPurple = tex2D(_DayTex, i.uv).rgb;
-                    fixed3 colNeutral = tex2D(_NightTex, i.uv).rgb;
-                    fixed3 dayC = lerp(colPurple, colNeutral * fixed3(1.05, 1.01, 1.08), 0.44);
-                    fixed3 nightC = colPurple * fixed3(0.98, 0.94, 1.06);
-                    return fixed4(lerp(dayC, nightC, _NightMix), 1.0);
+                    float3 colPurple = LinearToGammaSpace(tex2D(_DayTex, i.uv).rgb);
+                    float3 colNeutral = LinearToGammaSpace(tex2D(_NightTex, i.uv).rgb);
+                    float3 dayC = lerp(colPurple, colNeutral * float3(1.05, 1.01, 1.08), 0.44);
+                    float3 nightC = colPurple * float3(0.98, 0.94, 1.06);
+                    float3 outSrgb = lerp(dayC, nightC, _NightMix);
+                    return fixed4(GammaToLinearSpace(saturate(outSrgb)), 1.0);
                 }
 
-                fixed3 dayC = tex2D(_DayTex, i.uv).rgb;
-                fixed3 nightC = tex2D(_NightTex, i.uv).rgb;
-                fixed3 col = lerp(dayC, nightC, _NightMix);
+                float3 daySrgb = LinearToGammaSpace(tex2D(_DayTex, i.uv).rgb);
+                float3 nightSrgb = LinearToGammaSpace(tex2D(_NightTex, i.uv).rgb);
+                float3 col = lerp(daySrgb, nightSrgb, _NightMix);
                 if (_HasLightMap > 0.5)
                 {
-                    fixed3 lm = tex2D(_LightMap, i.uv).rgb;
-                    col = blendLighten(col, _LightRColor.rgb, lm.r * _LightRStrength);
-                    col = blendLighten(col, _LightGColor.rgb, lm.g * _LightGStrength);
-                    col = blendLighten(col, _LightBColor.rgb, lm.b * _LightBStrength);
+                    float3 lm = tex2D(_LightMap, i.uv).rgb;
+                    float3 rCol = LinearToGammaSpace(_LightRColor.rgb);
+                    float3 gCol = LinearToGammaSpace(_LightGColor.rgb);
+                    float3 bCol = LinearToGammaSpace(_LightBColor.rgb);
+                    col = blendLighten(col, rCol, lm.r * _LightRStrength);
+                    col = blendLighten(col, gCol, lm.g * _LightGStrength);
+                    col = blendLighten(col, bCol, lm.b * _LightBStrength);
                 }
-                return fixed4(col, 1.0);
+                return fixed4(GammaToLinearSpace(saturate(col)), 1.0);
             }
             ENDCG
         }

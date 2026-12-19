@@ -16,6 +16,7 @@ public static class PurrMewSetup
     public static void Run()
     {
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        ForceReimportAudioAndLightmaps();
 
         EnsureAlwaysIncludedShaders();
         ConfigureQualityAndLighting();
@@ -83,8 +84,8 @@ public static class PurrMewSetup
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.11f, 0.09f, 0.14f);
         cam.fieldOfView = 35f;
-        cam.nearClipPlane = 0.25f;
-        cam.farClipPlane = 160f;
+        cam.nearClipPlane = 0.35f;
+        cam.farClipPlane = 260f;
         cam.allowHDR = false; // 移动端省带宽且与 BakedDayNight / Linear 色彩稳定兼容
         cam.allowMSAA = true;
         camGo.AddComponent<AudioListener>();
@@ -207,6 +208,29 @@ public static class PurrMewSetup
             }
         }
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void ForceReimportAudioAndLightmaps()
+    {
+        string[] paths =
+        {
+            "Assets/PurrMew/Rooms/bruno/Textures/lightMap.jpg",
+            "Assets/PurrMew/Rooms/bruno/Textures/lightMap.png",
+            "Assets/PurrMew/Rooms/at/Textures/lightMap.jpg",
+            "Assets/PurrMew/Rooms/at/Textures/lightMap.png"
+        };
+        foreach (string p in paths)
+            if (File.Exists(p)) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+
+        if (Directory.Exists("Assets/Resources/Audio/Bgm"))
+        {
+            foreach (string f in Directory.GetFiles("Assets/Resources/Audio/Bgm"))
+            {
+                if (f.EndsWith(".meta")) continue;
+                string assetPath = f.Replace('\\', '/');
+                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            }
+        }
     }
 
     static void ConfigureQualityAndLighting()

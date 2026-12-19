@@ -77,12 +77,20 @@ public static class BuildScripts
         string outDir = Path.Combine(ProjectRoot, "Build", "Windows");
         Directory.CreateDirectory(outDir);
         string exe = Path.Combine(outDir, "PurrMewCafe.exe");
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, ScriptingImplementation.Mono2x);
+        PlayerSettings.defaultIsFullScreen = false;
+        PlayerSettings.defaultScreenWidth = 1280;
+        PlayerSettings.defaultScreenHeight = 720;
+        PlayerSettings.resizableWindow = true;
+        PlayerSettings.runInBackground = true;
+        PurrMewSetup.EnsureAlwaysIncludedShaders();
+        AssetDatabase.SaveAssets();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = Scenes,
             locationPathName = exe,
             target = BuildTarget.StandaloneWindows64,
-            options = BuildOptions.None
+            options = BuildOptions.CompressWithLz4
         });
         Finish(report, exe);
     }
