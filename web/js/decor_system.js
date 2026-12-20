@@ -83,10 +83,23 @@ window.DecorSystem = (function () {
     { id: 'coffee_table', name: '中古圆茶几', icon: '☕', cat: 'furn',  colType: 'circle', r: 0.52 },
     { id: 'armchair',     name: '碎花单人椅', icon: '🪑', cat: 'furn',  colType: 'circle', r: 0.46 },
     { id: 'floor_lamp',   name: '暖光落地灯', icon: '💡', cat: 'light', colType: 'circle', r: 0.26 },
-    { id: 'plant_fiddle', name: '复古盆绿植', icon: '🪴', cat: 'light', colType: 'circle', r: 0.32 },
+    { id: 'plant_fiddle', name: '复古盆绿植', icon: '🪴', cat: 'plant', colType: 'circle', r: 0.32 },
     { id: 'pastel_desk',  name: '紫粉电脑桌', icon: '💻', cat: 'furn',  colType: 'box',    hx: 0.66, hz: 0.36 },
     { id: 'neon_cat_lamp',name: '猫耳紫氛灯', icon: '💜', cat: 'light', colType: 'circle', r: 0.26 },
-    { id: 'photo_wall',   name: '回忆相册墙', icon: '🖼️', cat: 'furn',  colType: 'box',    hx: 1.35, hz: 0.08, wallMounted: true }
+    { id: 'photo_wall',   name: '回忆相册墙', icon: '🖼️', cat: 'furn',  colType: 'box',    hx: 1.35, hz: 0.08, wallMounted: true },
+    // v11.9 精细低模家具（与家具解耦库同 id，尺寸/碰撞体保持一致）
+    { id: 'sofa_cream',    name: '云朵布艺沙发',   icon: '🛋️', cat: 'furn',  colType: 'box',    hx: 1.12, hz: 0.46 },
+    { id: 'coffee_walnut', name: '胡桃木矮茶几',   icon: '☕', cat: 'furn',  colType: 'box',    hx: 0.62, hz: 0.34 },
+    { id: 'desk_oak',      name: '原木书桌',       icon: '🖥️', cat: 'furn',  colType: 'box',    hx: 0.78, hz: 0.36 },
+    { id: 'chair_accent',  name: '奶油休闲单椅',   icon: '🪑', cat: 'furn',  colType: 'circle', r: 0.46 },
+    { id: 'bookshelf_oak', name: '原木落地书架',   icon: '📚', cat: 'furn',  colType: 'box',    hx: 0.58, hz: 0.21 },
+    // v11.9 绿植盆栽（独立「植物」分类页签）
+    { id: 'plant_monstera', name: '龟背竹绿植盆栽', icon: '🪴', cat: 'plant', colType: 'circle', r: 0.46 },
+    { id: 'plant_pothos',   name: '绿萝垂吊盆栽',   icon: '🌿', cat: 'plant', colType: 'circle', r: 0.22 },
+    { id: 'plant_succulent',name: '多肉组合小盆栽', icon: '🌵', cat: 'plant', colType: 'circle', r: 0.17 },
+    { id: 'plant_osmanthus',name: '桂花木桶盆栽',   icon: '🌼', cat: 'plant', colType: 'circle', r: 0.30 },
+    { id: 'plant_narcissus',name: '水仙青瓷浅盆',   icon: '🏵️', cat: 'plant', colType: 'circle', r: 0.22 },
+    { id: 'plant_stand',    name: '原木植物花架',   icon: '🪜', cat: 'plant', colType: 'box',    hx: 0.44, hz: 0.19 }
   ];
 
   const DEFAULT_LAYOUT = [
@@ -1054,6 +1067,98 @@ window.DecorSystem = (function () {
         lf.rotation.set(-0.5, -a, 0);
         g.add(lf);
       }
+    } else if (type === 'desk_oak') {
+      // v11.9 原木书桌：厚实橡木桌面 + 三抽侧柜 + 细腿 + 桌面小景（台灯 / 书本 / 笔筒）
+      const oakTop  = new THREE.MeshStandardMaterial({ color: 0xcaa273, roughness: 0.58 });
+      const oakDeep = new THREE.MeshStandardMaterial({ color: 0xb08a5c, roughness: 0.62 });
+      const oakDark = new THREE.MeshStandardMaterial({ color: 0x8f6a41, roughness: 0.66 });
+      const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.055, 0.72), oakTop);
+      tTop.position.y = 0.752;
+      tTop.castShadow = tTop.receiveShadow = true;
+      const apron = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.075, 0.62), oakDeep);
+      apron.position.y = 0.690;
+      apron.castShadow = true;
+      g.add(tTop, apron);
+      // 右侧三抽柜体
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.60, 0.60), oakDeep);
+      cab.position.set(0.54, 0.36, 0);
+      cab.castShadow = cab.receiveShadow = true;
+      g.add(cab);
+      [0.19, 0.36, 0.53].forEach((dy) => {
+        const face = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.145, 0.014), oakTop);
+        face.position.set(0.54, dy, 0.303);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 8), brassMat);
+        handle.rotation.z = Math.PI / 2;
+        handle.position.set(0.54, dy, 0.318);
+        g.add(face, handle);
+      });
+      // 左侧两条细腿 + 后背横撑
+      [[-0.66, -0.28], [-0.66, 0.28], [0.14, -0.28], [0.14, 0.28]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.015, 0.66, 8), oakDark);
+        leg.position.set(lx, 0.33, lz);
+        leg.castShadow = true;
+        g.add(leg);
+      });
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.035, 0.028), oakDark);
+      rail.position.set(-0.26, 0.14, -0.26);
+      g.add(rail);
+      // 桌面小景：台灯 + 两本书 + 笔筒
+      const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.30, 8), brassMat);
+      lampPole.position.set(-0.56, 0.93, -0.16);
+      const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.016, 14), brassMat);
+      lampBase.position.set(-0.56, 0.788, -0.16);
+      const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.10, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xf6efdf, roughness: 0.85, side: THREE.DoubleSide }));
+      lampShade.position.set(-0.56, 1.10, -0.16);
+      g.add(lampPole, lampBase, lampShade);
+      const bkA = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.030, 0.16), new THREE.MeshStandardMaterial({ color: 0x6f7f63, roughness: 0.86 }));
+      bkA.position.set(-0.05, 0.795, 0.12);
+      bkA.rotation.y = 0.14;
+      const bkB = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.026, 0.15), new THREE.MeshStandardMaterial({ color: 0xbfae8e, roughness: 0.88 }));
+      bkB.position.set(-0.06, 0.823, 0.13);
+      bkB.rotation.y = -0.10;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.105, 14), new THREE.MeshStandardMaterial({ color: 0xe4dccb, roughness: 0.7 }));
+      cup.position.set(0.30, 0.832, -0.10);
+      g.add(bkA, bkB, cup);
+    } else if (type === 'chair_accent') {
+      // v11.9 奶油休闲单椅：圆弧靠背 + 厚坐垫 + 四条外撇木腿
+      const chairFab  = new THREE.MeshStandardMaterial({ color: 0xefe4d2, roughness: 0.95 });
+      const chairDeep = new THREE.MeshStandardMaterial({ color: 0xdccdb6, roughness: 0.95 });
+      const chairWood = new THREE.MeshStandardMaterial({ color: 0xb98f60, roughness: 0.62 });
+      const seat = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), chairFab);
+      seat.scale.set(0.86, 0.20, 0.86);
+      seat.position.y = 0.44;
+      seat.castShadow = seat.receiveShadow = true;
+      const seatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.36, 0.12, 20), chairDeep);
+      seatBase.position.y = 0.36;
+      seatBase.castShadow = true;
+      g.add(seat, seatBase);
+      // 圆弧靠背（半环 + 厚垫）
+      const backRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.075, 10, 26, Math.PI), chairFab);
+      backRing.rotation.x = -Math.PI / 2;
+      backRing.rotation.z = Math.PI;
+      backRing.position.set(0, 0.74, -0.02);
+      backRing.castShadow = true;
+      const backPanel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.34, 22, 1, true, Math.PI * 0.15, Math.PI * 0.7), chairDeep);
+      backPanel.material.side = THREE.DoubleSide;
+      backPanel.position.set(0, 0.60, -0.02);
+      backPanel.castShadow = true;
+      g.add(backRing, backPanel);
+      // 四条外撇木腿
+      [[-0.30, -0.28], [0.30, -0.28], [-0.30, 0.28], [0.30, 0.28]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.016, 0.34, 10), chairWood);
+        leg.position.set(lx, 0.17, lz);
+        leg.rotation.z = lx > 0 ? -0.10 : 0.10;
+        leg.rotation.x = lz > 0 ? 0.08 : -0.08;
+        leg.castShadow = true;
+        g.add(leg);
+      });
+      // 坐垫上的小抱枕
+      const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), new THREE.MeshStandardMaterial({ color: 0xa8b39a, roughness: 0.96 }));
+      cushion.scale.set(0.30, 0.30, 0.11);
+      cushion.position.set(0, 0.60, -0.14);
+      cushion.rotation.x = -0.16;
+      cushion.castShadow = true;
+      g.add(cushion);
     } else if (type === 'plant_monstera') {
       // v11.9 龟背竹：奶油陶瓷盆 + 六片开背大叶（低模镂空感）
       const potG = makePot(0.225, 0.165, 0.36, 0xf2ece1, 0xdcd2c0, 24);
@@ -1318,7 +1423,9 @@ window.DecorSystem = (function () {
       }
     }
 
-    if (!g.children.length && window.FurnitureDecoupler && (window.FurnitureDecoupler.hasExtractedModel && window.FurnitureDecoupler.hasExtractedModel(type) || window.FurnitureDecoupler.getEntry(type))) {
+    // 只有真正的原生解耦 GLB 才走解耦网格；decor_prefab 类型在上面都有程序化建模分支，
+    // 否则 createDecoupledMeshSync 会回调本函数造成无限递归（原木书桌 / 奶油休闲单椅曾直接爆栈）
+    if (!g.children.length && window.FurnitureDecoupler && window.FurnitureDecoupler.hasExtractedModel && window.FurnitureDecoupler.hasExtractedModel(type)) {
       const decMesh = window.FurnitureDecoupler.createDecoupledMeshSync(type, 1.0);
       if (decMesh && decMesh.userData && decMesh.userData._nativeWorldScale) {
         const ratio = (itemScale || 1.25) / decMesh.userData._nativeWorldScale;

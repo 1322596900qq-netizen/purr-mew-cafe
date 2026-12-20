@@ -1481,7 +1481,17 @@
   function renderDecorCards() {
     if (!decorCards) return;
     decorCards.innerHTML = '';
-    (decor.getAllPlaceableCatalog ? decor.getAllPlaceableCatalog() : decor.CATALOG).filter((it) => currentDecorCat === 'all' || it.cat === currentDecorCat).forEach((item) => {
+    const baseCatalog = decor.getAllPlaceableCatalog ? decor.getAllPlaceableCatalog() : decor.CATALOG;
+    // 家具解耦库只覆盖通用新家具，旧的可摆放件（猫抓板 / 电视柜 / 圆形茶几 / 相册墙等）仍在 decor.CATALOG 里，
+    // 这里按 id 合并，避免切到「家具 / 灯光」页签时这些老物件凭空消失。
+    const mergedCatalog = [];
+    const seenIds = Object.create(null);
+    baseCatalog.concat(decor.CATALOG || []).forEach((it) => {
+      if (!it || seenIds[it.id]) return;
+      seenIds[it.id] = 1;
+      mergedCatalog.push(it);
+    });
+    mergedCatalog.filter((it) => currentDecorCat === 'all' || it.cat === currentDecorCat).forEach((item) => {
       const btn = document.createElement('button');
       btn.className = 'decor-card';
       btn.dataset.id = item.id;
