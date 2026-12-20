@@ -117,87 +117,15 @@ public class CatOutfitSystem : MonoBehaviour
         var inst = Instantiate(prefab);
         inst.name = "OutfitInstance_" + outfitId;
 
-        // 0. 节点指令解析（本工程脚本序列化不可靠，服装资产改用名字里的指令携带元数据）
-        //    SHELL:<matIndex> / MOUNT:<boneName> / ANIM:<kind>,<side>,<axis>,<base>,<phase>,<ex>,<ey>,<ez>
+        // 1. Bind skinned garment shells directly to the cat's 22 bones + rootBone
         Transform catMeshParent = bodySmr.transform.parent != null ? bodySmr.transform.parent : cat.transform;
-
-        var allNodes = inst.GetComponentsInChildren<Transform>(true);
-
-        // 1. 服装壳层：由 MeshFilter/MeshRenderer 还原成 SkinnedMeshRenderer 绑到 22 根骨骼
-        for (int i = 0; i < allNodes.Length; i++)
-        {
-            var node = allNodes[i];
-            if (GetDirective(node.name, "SHELL:") == null) continue;
-            var mf = node.GetComponent<MeshFilter>();
-            var mr = node.GetComponent<MeshRenderer>();
-            if (mf == null || mf.sharedMesh == null) continue;
-
-            var shellGo = new GameObject(CleanNodeName(node.name));
-            shellGo.transform.SetParent(catMeshParent, false);
-            shellGo.transform.localPosition = Vector3.zero;
-            shellGo.transform.localRotation = Quaternion.identity;
-            shellGo.transform.localScale = Vector3.one;
-
-            var smr = shellGo.AddComponent<SkinnedMeshRenderer>();
-            smr.sharedMesh = mf.sharedMesh;
-            smr.bones = bodySmr.bones;
-            smr.rootBone = bodySmr.rootBone;
-            if (mr != null && mr.sharedMaterial != null) smr.sharedMaterial = mr.sharedMaterial;
-            smr.shadowCastingMode = ShadowCastingMode.On;
-            smr.receiveShadows = true;
-            smr.updateWhenOffscreen = true;
-
-            st.roots.Add(shellGo);
-            st.shells.Add(smr);
-        }
-
-        // 2. 骨骼挂件：MOUNT:<boneName> 的节点整体挂到对应骨骼（保留局部 TRS）
-        for (int i = 0; i < allNodes.Length; i++)
-        {
-            var node = allNodes[i];
-            var boneName = GetDirective(node.name, "MOUNT:");
-            if (boneName == null) continue;
-            Transform targetBone = cat.GetBone(boneName.Trim());
-            if (targetBone == null) continue;
-
-            Vector3 lp = node.localPosition;
-            Quaternion lr = node.localRotation;
-            Vector3 ls = node.localScale;
-            node.SetParent(targetBone, false);
-            node.localPosition = lp;
-            node.localRotation = lr;
-            node.localScale = ls;
-
-            st.roots.Add(node.gameObject);
-        }
-
-        // 3. 摆动枢轴：ANIM: 指令 -> 运行时添加 OutfitAnimPivot（不依赖资产序列化）
-        for (int i = 0; i < allNodes.Length; i++)
-        {
-            var node = allNodes[i];
-            var anim = GetDirective(node.name, "ANIM:");
-            if (anim == null) continue;
-            var f = anim.Split(',');
-            if (f.Length < 8) continue;
-            var ap = node.gameObject.AddComponent<OutfitAnimPivot>();
-            ap.kind = f[0];
-            ap.side = ParseF(f[1], 1f);
-            ap.axis = f[2];
-            ap.baseVal = ParseF(f[3], 0f);
-            ap.phase = ParseF(f[4], 0f);
-            ap.baseEulerThree = new Vector3(ParseF(f[5], 0f), ParseF(f[6], 0f), ParseF(f[7], 0f));
-            st.pivots.Add(ap);
-        }
-
-        // 4. 兼容旧资产：仍带 OutfitShellMarker / OutfitBoneMount 的 prefab
-        Transform catMeshParentLegacy = catMeshParent;
         var markers = inst.GetComponentsInChildren<OutfitShellMarker>(true);
         for (int i = 0; i < markers.Length; i++)
         {
             var m = markers[i];
             if (m == null || m.shellMesh == null) continue;
             var shellGo = new GameObject(m.gameObject.name);
-            shellGo.transform.SetParent(catMeshParentLegacy, false);
+            shellGo.transform.SetParent(catMeshParent, false);
             shellGo.transform.localPosition = Vector3.zero;
             shellGo.transform.localRotation = Quaternion.identity;
             shellGo.transform.localScale = Vector3.one;
@@ -215,6 +143,7 @@ public class CatOutfitSystem : MonoBehaviour
             st.shells.Add(smr);
         }
 
+        // 2. Mount bone-attached 3D props onto anatomical bones
         var mounts = inst.GetComponentsInChildren<OutfitBoneMount>(true);
         for (int i = 0; i < mounts.Length; i++)
         {
@@ -222,6 +151,8 @@ public class CatOutfitSystem : MonoBehaviour
             if (mount == null) continue;
             Transform targetBone = cat.GetBone(mount.boneName);
             if (targetBone == null) continue;
+
+            // Preserve localPosition/localRotation/localScale authored relative to bone!
             Vector3 lp = mount.transform.localPosition;
             Quaternion lr = mount.transform.localRotation;
             Vector3 ls = mount.transform.localScale;
@@ -229,36 +160,21 @@ public class CatOutfitSystem : MonoBehaviour
             mount.transform.localPosition = lp;
             mount.transform.localRotation = lr;
             mount.transform.localScale = ls;
+
             st.roots.Add(mount.gameObject);
+
+            var anims = mount.GetComponentsInChildren<OutfitAnimPivot>(true);
+            for (int a = 0; a < anims.Length; a++)
+            {
+                if (anims[a] != null) st.pivots.Add(anims[a]);
+            }
         }
 
+        // Destroy the temporary container after reparenting its active children
         Destroy(inst);
 
         // Immediately sync current pose blendshapes so there is no 1-frame pop
         SyncBlendshapes(cat, st);
-    }
-
-    // 节点名格式：<显示名>#SHELL:<matIndex>#MOUNT:<bone>#ANIM:...
-    static string CleanNodeName(string raw)
-    {
-        int k = raw.IndexOf('#');
-        return k > 0 ? raw.Substring(0, k) : raw;
-    }
-
-    static string GetDirective(string raw, string prefix)
-    {
-        int k = raw.IndexOf('#' + prefix, System.StringComparison.Ordinal);
-        if (k < 0) return null;
-        int start = k + 1 + prefix.Length;
-        int end = raw.IndexOf('#', start);
-        return end < 0 ? raw.Substring(start) : raw.Substring(start, end - start);
-    }
-
-    static float ParseF(string s, float fallback)
-    {
-        float v;
-        return float.TryParse(s, System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out v) ? v : fallback;
     }
 
     public void TriggerDizzy(RiggedCatController cat, float durationSec = 4.2f)

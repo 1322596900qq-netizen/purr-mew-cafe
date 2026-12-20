@@ -397,17 +397,11 @@ public class PurrMewOutfitImporter : ScriptedImporter
             mesh.RecalculateBounds();
             ctx.AddObjectToAsset("shell_mesh_" + si, mesh);
 
-            var shellGo = new GameObject((string.IsNullOrEmpty(sm.name) ? ("Shell_" + si) : sm.name)
-                + "#SHELL:" + sm.matIndex);
+            var shellGo = new GameObject(string.IsNullOrEmpty(sm.name) ? ("Shell_" + si) : sm.name);
             shellGo.transform.SetParent(rootGo.transform, false);
-            // 注意：不能用自定义 MonoBehaviour 做标记——本工程的脚本 GUID 与工程内序列化不一致，
-            // 存进资产的组件会变成 Missing Script。改用内置 MeshFilter/MeshRenderer + 名字里的指令。
-            var shellMf = shellGo.AddComponent<MeshFilter>();
-            shellMf.sharedMesh = mesh;
-            var shellMr = shellGo.AddComponent<MeshRenderer>();
-            if (sm.matIndex >= 0 && sm.matIndex < matCount) shellMr.sharedMaterial = materials[sm.matIndex];
-            shellMr.shadowCastingMode = ShadowCastingMode.On;
-            shellMr.receiveShadows = true;
+            var marker = shellGo.AddComponent<OutfitShellMarker>();
+            marker.shellMesh = mesh;
+            marker.shellMaterial = (sm.matIndex >= 0 && sm.matIndex < matCount) ? materials[sm.matIndex] : null;
         }
 
         // 4. Static Prop Meshes
@@ -504,15 +498,7 @@ public class PurrMewOutfitImporter : ScriptedImporter
             for (int ni = 0; ni < mount.nodes.Length; ni++)
             {
                 var nm = mount.nodes[ni];
-                string nodeName = string.IsNullOrEmpty(nm.name) ? ("Part_" + ni) : nm.name;
-                if (ni == 0) nodeName += "#MOUNT:" + mount.boneName;
-                if (nm.hasAnim)
-                {
-                    nodeName += "#ANIM:" + nm.animKind + "," + nm.animSide.ToString("R") + "," + nm.animAxis + ","
-                        + nm.animBase.ToString("R") + "," + nm.animPhase.ToString("R") + ","
-                        + nm.animEx.ToString("R") + "," + nm.animEy.ToString("R") + "," + nm.animEz.ToString("R");
-                }
-                var go = new GameObject(nodeName);
+                var go = new GameObject(string.IsNullOrEmpty(nm.name) ? ("Part_" + ni) : nm.name);
                 nodeGos[ni] = go;
                 Transform parentTr = (nm.parentIndex >= 0 && nm.parentIndex < ni)
                     ? nodeGos[nm.parentIndex].transform
@@ -523,6 +509,12 @@ public class PurrMewOutfitImporter : ScriptedImporter
                 go.transform.localRotation = (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w > 1e-6f) ? q.normalized : Quaternion.identity;
                 go.transform.localScale = new Vector3(nm.sx, nm.sy, nm.sz);
 
+                if (ni == 0)
+                {
+                    var bm = go.AddComponent<OutfitBoneMount>();
+                    bm.boneName = mount.boneName;
+                }
+
                 if (nm.meshIndex >= 0 && nm.meshIndex < pmCount && propUnityMeshes[nm.meshIndex] != null)
                 {
                     var mf = go.AddComponent<MeshFilter>();
@@ -532,6 +524,17 @@ public class PurrMewOutfitImporter : ScriptedImporter
                     if (mIdx >= 0 && mIdx < matCount) mr.sharedMaterial = materials[mIdx];
                     mr.shadowCastingMode = ShadowCastingMode.On;
                     mr.receiveShadows = true;
+                }
+
+                if (nm.hasAnim)
+                {
+                    var ap = go.AddComponent<OutfitAnimPivot>();
+                    ap.kind = nm.animKind;
+                    ap.side = nm.animSide;
+                    ap.axis = nm.animAxis;
+                    ap.baseVal = nm.animBase;
+                    ap.phase = nm.animPhase;
+                    ap.baseEulerThree = new Vector3(nm.animEx, nm.animEy, nm.animEz);
                 }
             }
         }
