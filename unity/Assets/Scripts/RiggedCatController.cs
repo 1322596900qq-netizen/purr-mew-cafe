@@ -23,7 +23,8 @@ public class RiggedCatController : MonoBehaviour
         Tease,
         Burp,
         Jump,
-        Held
+        Held,
+        Pounce
     }
 
     [Header("Identity & Personality")]
@@ -320,6 +321,7 @@ public class RiggedCatController : MonoBehaviour
             case CatMode.Burp: return "吃饱打嗝";
             case CatMode.Jump: return "轻盈跃起";
             case CatMode.Held: return "被稳稳抱起";
+            case CatMode.Pounce: return "扑球玩耍";
             default: return "惬意发呆";
         }
     }
@@ -423,6 +425,11 @@ public class RiggedCatController : MonoBehaviour
             case CatMode.Burp:
                 if (!silent) PlayClip(CatAudioSynth.GetBurp(), 0.65f);
                 if (modeDuration <= 0f) modeDuration = 1.0f;
+                break;
+
+            case CatMode.Pounce:
+                if (!silent) PlayClip(CatAudioSynth.GetMeow(), 0.5f);
+                if (modeDuration <= 0f) modeDuration = 1.2f;
                 break;
 
             default:
@@ -973,6 +980,48 @@ public class RiggedCatController : MonoBehaviour
             }
             ApplyMoodTail(t, t * 2.0f, false);
             if (modeTimer >= 1.0f) SetMode(CatMode.Idle, 0f, silent: true);
+        }
+        else if (mode == CatMode.Pounce)
+        {
+            // 扑球：压低蓄力+屁股左右晃 → 前爪扑出 → 落地甩尾
+            float dur = modeDuration > 0f ? modeDuration : 1.2f;
+            float p = Mathf.Clamp01(modeTimer / dur);
+            float crouch = p < 0.48f ? Mathf.Clamp01(p / 0.20f) : Mathf.Clamp01(1f - (p - 0.48f) / 0.12f);
+            float strike = (p >= 0.42f && p < 0.84f) ? Mathf.Sin((p - 0.42f) / 0.42f * Mathf.PI) : 0f;
+            float sway = Mathf.Sin(modeTimer * 15f) * crouch;
+            float land = p >= 0.74f ? Mathf.Sin(Mathf.Clamp01((p - 0.74f) / 0.26f) * Mathf.PI) : 0f;
+
+            rootYOffset = -0.055f * crouch + 0.10f * strike + 0.012f * land;
+            rootZOffset = 0.03f * crouch - 0.04f * strike;
+
+            targetEulerThree[B_ROOT] = new Vector3(-0.10f * crouch + 0.18f * strike, sway * 0.06f, sway * 0.10f);
+            targetEulerThree[B_SPINE_MID] = new Vector3(0.10f * crouch - 0.06f * strike, sway * 0.05f, sway * 0.08f);
+            targetEulerThree[B_SPINE_CHEST] = new Vector3(0.12f * crouch - 0.08f * strike, sway * 0.04f, sway * 0.06f);
+            targetEulerThree[B_NECK] = new Vector3(0.10f * crouch - 0.22f * strike, 0f, 0f);
+            targetEulerThree[B_HEAD] = new Vector3(0.08f * crouch - 0.28f * strike + 0.06f * land, Mathf.Sin(t * 3f) * 0.10f, 0f);
+
+            // 前腿：蓄力折叠 → 扑出伸直
+            targetEulerThree[B_FL_UP] = new Vector3(0.52f * crouch - 1.10f * strike, 0f, 0.06f);
+            targetEulerThree[B_FL_LO] = new Vector3(-0.92f * crouch + 0.45f * strike, 0f, 0f);
+            targetEulerThree[B_FL_PAW] = new Vector3(0.28f * crouch + 0.20f * strike, 0f, 0f);
+            targetEulerThree[B_FR_UP] = new Vector3(0.52f * crouch - 1.10f * strike, 0f, -0.06f);
+            targetEulerThree[B_FR_LO] = new Vector3(-0.92f * crouch + 0.45f * strike, 0f, 0f);
+            targetEulerThree[B_FR_PAW] = new Vector3(0.28f * crouch + 0.20f * strike, 0f, 0f);
+
+            // 后腿：深蹲蓄力，扑击时略微蹬直
+            targetEulerThree[B_BL_UP] = new Vector3(-0.62f * crouch + 0.10f * strike, 0f, 0.06f);
+            targetEulerThree[B_BL_LO] = new Vector3(0.92f * crouch, 0f, 0f);
+            targetEulerThree[B_BL_PAW] = new Vector3(-0.16f * crouch, 0f, 0f);
+            targetEulerThree[B_BR_UP] = new Vector3(-0.62f * crouch + 0.10f * strike, 0f, -0.06f);
+            targetEulerThree[B_BR_LO] = new Vector3(0.92f * crouch, 0f, 0f);
+            targetEulerThree[B_BR_PAW] = new Vector3(-0.16f * crouch, 0f, 0f);
+
+            // 尾巴甩动（蓄力时抖、扑击时甩）
+            targetEulerThree[B_TAIL_1] = new Vector3(-0.10f - 0.40f * strike, Mathf.Sin(t * 9f) * (0.16f + 0.22f * strike), 0f);
+            targetEulerThree[B_TAIL_2] = new Vector3(-0.06f - 0.34f * strike, Mathf.Sin(t * 9f - 0.7f) * (0.20f + 0.28f * strike), 0f);
+            targetEulerThree[B_TAIL_3] = new Vector3(-0.02f - 0.24f * strike, Mathf.Sin(t * 9f - 1.4f) * (0.24f + 0.34f * strike), 0f);
+
+            if (modeDuration > 0f && modeTimer >= modeDuration) SetMode(CatMode.Idle, 0f, silent: true);
         }
         else // Idle
         {

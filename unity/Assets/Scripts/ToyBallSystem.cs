@@ -593,9 +593,10 @@ public class ToyBallSystem : MonoBehaviour
                     {
                         st.chasing = false;
                         st.pausingHit = true;
-                        st.pauseHitTimer = Random.Range(0.45f, 0.75f);
+                        // 拍完球先播一段扑球动作（1.2s），停顿要盖住它，避免立刻被下一轮追球打断
+                        st.pauseHitTimer = Random.Range(1.05f, 1.30f);
                         c.externalWalk = false;
-                        if (c.mode == RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Idle, 0f, true);
+                        if (c.mode == RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Pounce, 1.2f, true);
                     }
                     else
                     {
