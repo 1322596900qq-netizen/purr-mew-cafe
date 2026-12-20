@@ -292,11 +292,141 @@ window.SakuraRoom = (function () {
 
     cachedDecoupledLayout = decoupledLayout;
 
-    // Soft outdoor lighting helpers (day/night tint via ambient-like meshes not needed; use scene lights)
+    // v12.1: 程序化大气天球（蓝天白云 + 柔和太阳 + 暮色过渡 + 繁星弯月夜空，彻底告别扎眼纯蓝/纯黑！）
+    const skyUniforms = {
+      uNightMix: { value: 0.0 },
+      uTime: { value: 0.0 }
+    };
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vLocalDir;
+        void main() {
+          vLocalDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uNightMix;
+        uniform float uTime;
+        varying vec3 vLocalDir;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float noise2(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbm(vec2 p) {
+          float v = 0.0, amp = 0.5;
+          mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += amp * noise2(p);
+            p = rot * p * 2.04 + vec2(17.1, 31.7);
+            amp *= 0.5;
+          }
+          return v;
+        }
+        void main() {
+          vec3 rawDir = normalize(vLocalDir);
+          vec3 dir = normalize(vec3(rawDir.x, rawDir.y + 0.68, rawDir.z));
+          float h = clamp(dir.y * 1.15, 0.0, 1.0);
+          float nm = clamp(uNightMix, 0.0, 1.0);
+          float sunset = sin(nm * 3.14159265);
+
+          vec3 daySky = mix(vec3(0.66, 0.85, 0.99), vec3(0.34, 0.68, 0.97), smoothstep(0.0, 0.42, h));
+          daySky = mix(daySky, vec3(0.16, 0.46, 0.88), smoothstep(0.35, 0.92, h));
+
+          vec3 nightSky = mix(vec3(0.13, 0.17, 0.35), vec3(0.06, 0.10, 0.26), smoothstep(0.0, 0.40, h));
+          nightSky = mix(nightSky, vec3(0.025, 0.04, 0.14), smoothstep(0.35, 0.95, h));
+
+          vec3 sky = mix(daySky, nightSky, nm);
+
+          float horizonBand = exp(-abs(dir.y - 0.14) * 5.0);
+          vec3 sunsetCol = mix(vec3(0.99, 0.62, 0.42), vec3(0.84, 0.44, 0.62), smoothstep(0.08, 0.45, h));
+          sky = mix(sky, sunsetCol, sunset * horizonBand * 0.68);
+
+          vec3 sunDir = normalize(vec3(0.84, 0.44, -0.32));
+          vec3 moonDir = normalize(vec3(0.40, 0.44, -0.80));
+
+          float sunVis = clamp(1.0 - nm * 1.45, 0.0, 1.0);
+          if (sunVis > 0.001) {
+            float sd = max(0.0, dot(dir, sunDir));
+            float sunHalo = pow(sd, 7.0) * 0.42 + pow(sd, 42.0) * 0.62;
+            float sunDisc = smoothstep(0.9950, 0.9984, sd);
+            sky += vec3(1.0, 0.92, 0.72) * sunHalo * sunVis;
+            sky = mix(sky, vec3(1.0, 0.99, 0.92), sunDisc * sunVis * 0.98);
+          }
+
+          float moonVis = smoothstep(0.32, 0.92, nm);
+          if (moonVis > 0.001) {
+            float md = max(0.0, dot(dir, moonDir));
+            float moonGlow = pow(md, 14.0) * 0.30 + pow(md, 80.0) * 0.50;
+            sky += vec3(0.72, 0.84, 1.0) * moonGlow * moonVis;
+            float moonMask = smoothstep(0.9955, 0.9978, md);
+            vec3 moonOff = normalize(moonDir + vec3(-0.036, 0.022, 0.0));
+            float shadowMask = smoothstep(0.9952, 0.9976, dot(dir, moonOff));
+            float crescent = clamp(moonMask - shadowMask * 0.90, 0.0, 1.0);
+            sky = mix(sky, vec3(0.99, 0.97, 0.86), clamp(crescent + moonMask * 0.18, 0.0, 1.0) * moonVis);
+          }
+
+          if (moonVis > 0.01 && dir.y > 0.04) {
+            vec2 starUV = vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0)));
+            vec2 cell = floor(starUV * 62.0);
+            vec2 local = fract(starUV * 62.0) - 0.5;
+            float rnd = hash21(cell);
+            if (rnd > 0.935) {
+              float dStar = length(local);
+              float twinkle = 0.60 + 0.40 * sin(uTime * (1.8 + fract(rnd * 97.3) * 3.0) + rnd * 62.8);
+              float starB = smoothstep(0.28, 0.02, dStar) * twinkle * smoothstep(0.04, 0.24, dir.y);
+              vec3 starCol = mix(vec3(0.84, 0.92, 1.0), vec3(1.0, 0.95, 0.80), fract(rnd * 19.7));
+              sky += starCol * starB * moonVis * 1.15;
+            }
+          }
+
+          if (dir.y > 0.01) {
+            vec2 cloudUV = dir.xz / (dir.y + 0.36);
+            vec2 drift1 = vec2(uTime * 0.014, uTime * 0.005);
+            vec2 drift2 = vec2(-uTime * 0.008, uTime * 0.010);
+            float c1 = fbm(cloudUV * 0.92 + drift1);
+            float c2 = fbm(cloudUV * 2.05 + drift2 + vec2(4.2, 1.7));
+            float cloudMask = smoothstep(0.43, 0.69, c1 * 0.70 + c2 * 0.30);
+            cloudMask *= smoothstep(0.02, 0.20, dir.y) * smoothstep(0.98, 0.45, dir.y);
+            float shade = smoothstep(0.35, 0.70, fbm(cloudUV * 0.92 + drift1 + vec2(0.09, -0.06)));
+            vec3 dayCloud = mix(vec3(0.65, 0.79, 0.94), vec3(1.00, 0.99, 0.97), shade);
+            dayCloud = mix(dayCloud, vec3(1.0, 0.80, 0.68), sunset * 0.68);
+            vec3 nightCloud = mix(vec3(0.11, 0.15, 0.30), vec3(0.28, 0.35, 0.56), shade);
+            sky = mix(sky, mix(dayCloud, nightCloud, nm), cloudMask * mix(0.92, 0.42, nm));
+          }
+          gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
+        }
+      `
+    });
+    // Radius 68 stays cleanly inside camera.far (130) from isometric orbit distance!
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(68, 32, 20), skyMat);
+    skyDome.name = 'SakuraAtmosphericSkyDome';
+    skyDome.renderOrder = -100;
+    skyDome.frustumCulled = false;
+    skyDome.userData._isHelper = true;
+    skyDome.userData.hpaIgnore = true;
+    group.add(skyDome);
+
     let nightTarget = 0;
     let nightCurr = 0;
-    const dayBg = new THREE.Color('#cfe7ff');
-    const nightBg = new THREE.Color('#0b1220');
+    const dayBg = new THREE.Color('#8cc4f2');
+    const nightBg = new THREE.Color('#131b38');
 
     const room = {
       id: ROOM_ID,
@@ -323,21 +453,30 @@ window.SakuraRoom = (function () {
         { type: 'cat_bed',      x:  5.0, z: -0.8, rotY: -0.25 },
         { type: 'scratch_ball', x:  0.6, z:  3.4, rotY:  0.00 }
       ],
-      bgDay: '#cfe7ff',
-      bgNight: '#0b1220',
+      bgDay: '#8cc4f2',
+      bgNight: '#131b38',
       setDayNight(isNight) {
         nightTarget = isNight ? 1.0 : 0.0;
       },
       update(dt, t, lights) {
-        nightCurr += (nightTarget - nightCurr) * Math.min(1, dt * 5);
+        // 平滑 1.3s 暮色自然过渡
+        const step = Math.min(1, dt * 0.78);
+        if (Math.abs(nightTarget - nightCurr) <= step) nightCurr = nightTarget;
+        else nightCurr += Math.sign(nightTarget - nightCurr) * step;
+        skyUniforms.uNightMix.value = nightCurr;
+        skyUniforms.uTime.value = t || 0;
         if (scene.background && scene.background.isColor) {
           scene.background.copy(dayBg).lerp(nightBg, nightCurr);
         }
         if (lights) {
-          if (lights.hemi) lights.hemi.intensity = 0.95 - 0.45 * nightCurr;
+          if (lights.hemi) lights.hemi.intensity = 1.02 - 0.42 * nightCurr;
           if (lights.sun) {
-            lights.sun.intensity = 1.05 - 0.55 * nightCurr;
-            lights.sun.color.setHex(nightCurr > 0.5 ? 0xb0c4ff : 0xfff2dd);
+            lights.sun.intensity = 1.12 - 0.52 * nightCurr;
+            const dusk = Math.sin(nightCurr * Math.PI);
+            const cDay = new THREE.Color(0xfff5e4);
+            const cDusk = new THREE.Color(0xffb482);
+            const cNight = new THREE.Color(0x9cb8ff);
+            lights.sun.color.copy(cDay).lerp(cNight, nightCurr).lerp(cDusk, dusk * 0.55);
           }
           if (lights.purple) lights.purple.intensity = 0.15 + 0.55 * nightCurr;
         }

@@ -9,6 +9,68 @@ window.DecorSystem = (function () {
 
   const STORAGE_PREFIX = 'cat_house_v1020_layout_';
 
+  // v12.1: Sculta 0.4.7 精细建模猫用品预解码缓存（双碗猫粮盆 / 双层猫砂盆 / 奶油软猫窝 / 剑麻猫抓球 / 瓦楞猫抓板）
+  const SCULTA_TYPES = ['scratch_ball', 'scratch_board', 'litter_box', 'food_bowl', 'cat_bed'];
+  const scultaCache = Object.create(null);
+  const scultaWaiters = Object.create(null);
+  let scultaPreloadStarted = false;
+
+  function cloneScultaModel(type) {
+    const src = scultaCache[type];
+    if (!src) return null;
+    const cl = src.clone(true);
+    cl.traverse(function (o) {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(function (m) {
+        if (!m) return;
+        m.userData = m.userData || {};
+        m.userData.__srgbLinear = true;
+      });
+    });
+    return cl;
+  }
+
+  function attachScultaVisual(type, holder, onMounted) {
+    ensureScultaPreload();
+    const applyNow = function () {
+      const cl = cloneScultaModel(type);
+      if (!cl) return false;
+      while (holder.children.length) holder.remove(holder.children[0]);
+      holder.add(cl);
+      if (onMounted) onMounted(cl);
+      return true;
+    };
+    if (applyNow()) return true;
+    if (!scultaWaiters[type]) scultaWaiters[type] = [];
+    scultaWaiters[type].push(applyNow);
+    return false;
+  }
+
+  function ensureScultaPreload() {
+    if (scultaPreloadStarted) return;
+    if (!window.PACK_CAT_PROPS || !window.RoomManager || !window.RoomManager.parseGzipGlb) return;
+    scultaPreloadStarted = true;
+    SCULTA_TYPES.forEach(function (t) {
+      const b64 = window.PACK_CAT_PROPS[t];
+      if (!b64) return;
+      window.RoomManager.parseGzipGlb(b64).then(function (gltf) {
+        if (!gltf || !gltf.scene) return;
+        scultaCache[t] = gltf.scene;
+        const ws = scultaWaiters[t];
+        if (ws && ws.length) {
+          delete scultaWaiters[t];
+          for (let i = 0; i < ws.length; i++) {
+            try { ws[i](); } catch (e) {}
+          }
+        }
+      }).catch(function () {});
+    });
+  }
+  setTimeout(ensureScultaPreload, 0);
+
   const CATALOG = [
     { id: 'food_bowl',    name: '双碗猫粮盆', icon: '🥣', cat: 'cat',   colType: 'box',    hx: 0.30, hz: 0.18 },
     { id: 'litter_box',   name: '双层猫砂盆', icon: '🚽', cat: 'cat',   colType: 'box',    hx: 0.36, hz: 0.28 },
@@ -281,87 +343,59 @@ window.DecorSystem = (function () {
       topRim.castShadow = true;
       g.add(base, post1, post2, midPlat, topRim);
     } else if (type === 'cat_bed') {
-      // v9.8.3 真实蓬松织物猫窝：深棕防滑底垫 + 焦糖燕麦前开口软包靠垫圈 + 滚边缝线 + 羊羔绒凹陷内垫
-      const bedBaseMat   = new THREE.MeshStandardMaterial({ color: 0x4e3a2b, roughness: 0.96, metalness: 0.0 });
-      const bolsterMat   = new THREE.MeshStandardMaterial({ color: 0xb07248, roughness: 0.94, metalness: 0.0 });
-      const pipingMat    = new THREE.MeshStandardMaterial({ color: 0x7a4b2c, roughness: 0.90, metalness: 0.0 });
-      const sherpaMat    = new THREE.MeshStandardMaterial({ color: 0xead5ba, roughness: 0.98, metalness: 0.0 });
-      const tuftMat      = new THREE.MeshStandardMaterial({ color: 0xcfb08b, roughness: 0.95, metalness: 0.0 });
-
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.345, 0.026, 28), bedBaseMat);
-      base.position.y = 0.013;
-      base.scale.set(1.06, 1.0, 0.98);
-      base.receiveShadow = true;
-
-      // 开口朝前 (+Z) 的 U 型环抱靠垫围栏（圆弧 275°），留出低矮前入口方便猫猫钻窝
-      const bolsterArc = Math.PI * 1.54;
-      const bolster = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.092, 16, 32, bolsterArc), bolsterMat);
-      bolster.rotation.x = Math.PI / 2;
-      bolster.rotation.z = Math.PI * 0.5 + (Math.PI * 2 - bolsterArc) * 0.5;
-      bolster.scale.set(1.06, 0.98, 0.90);
-      bolster.position.y = 0.095;
-      bolster.castShadow = bolster.receiveShadow = true;
-
-      // 两端圆润收口枕头帽，消除切口生硬感
-      const halfGap = (Math.PI * 2 - bolsterArc) * 0.5;
-      [-1, 1].forEach((side) => {
-        const a = Math.PI * 0.5 + side * halfGap;
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.090, 14, 12), bolsterMat);
-        cap.scale.set(1.0, 0.90, 1.0);
-        cap.position.set(Math.cos(a) * 0.270, 0.095, Math.sin(a) * 0.250);
-        cap.castShadow = cap.receiveShadow = true;
-        g.add(cap);
-      });
-
-      // 上沿深色滚边缝线增加布艺层次感
-      const piping = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.014, 8, 28, bolsterArc), pipingMat);
-      piping.rotation.x = Math.PI / 2;
-      piping.rotation.z = bolster.rotation.z;
-      piping.scale.set(1.06, 0.98, 1.0);
-      piping.position.y = 0.168;
-
-      // 蓬松羊羔绒内垫 + 中心绗缝压扣
-      const innerPad = new THREE.Mesh(new THREE.SphereGeometry(0.235, 22, 14), sherpaMat);
-      innerPad.scale.set(1.04, 0.26, 0.96);
-      innerPad.position.set(0, 0.056, 0.01);
-      innerPad.receiveShadow = true;
-
-      const tuft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 12), tuftMat);
-      tuft.position.set(0, 0.112, 0.01);
-
-      // 前入口软垫门槛 + 织唛小标签
-      const lip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), sherpaMat);
-      lip.scale.set(1.45, 0.34, 0.72);
-      lip.position.set(0, 0.042, 0.205);
-      lip.receiveShadow = true;
-
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.024, 0.008), pipingMat);
-      tag.position.set(0, 0.030, 0.335);
-
-      g.add(base, bolster, piping, innerPad, tuft, lip, tag);
+      const bedHolder = new THREE.Group();
+      g.add(bedHolder);
+      if (!attachScultaVisual('cat_bed', bedHolder)) {
+        const sherpaMat = new THREE.MeshStandardMaterial({ color: 0xead5ba, roughness: 0.98 });
+        const bolsterMat = new THREE.MeshStandardMaterial({ color: 0xb07248, roughness: 0.94 });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.345, 0.026, 24), bolsterMat);
+        base.position.y = 0.013;
+        const innerPad = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 12), sherpaMat);
+        innerPad.scale.set(1.04, 0.26, 0.96);
+        innerPad.position.set(0, 0.056, 0.01);
+        bedHolder.add(base, innerPad);
+      }
     } else if (type === 'scratch_ball') {
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.34), oakMat);
-      frame.position.y = 0.02;
-      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.06), oakMat);
-      pL.position.set(-0.18, 0.19, 0);
-      const pR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.06), oakMat);
-      pR.position.set(0.18, 0.19, 0);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 16), sisalMat);
-      ball.position.set(0, 0.22, 0);
-      ball.castShadow = true;
-      const stripe = new THREE.Mesh(
-        new THREE.TorusGeometry(0.148, 0.012, 8, 20),
-        new THREE.MeshStandardMaterial({ color: 0xb08452, roughness: 0.9 })
-      );
-      ball.add(stripe);
-      g.add(frame, pL, pR, ball);
+      const sbHolder = new THREE.Group();
+      g.add(sbHolder);
+      let spinPivot = null;
+      const setupSpinPivot = function (rootModel) {
+        const spinMeshes = [];
+        rootModel.traverse(function (o) {
+          if (!o.isMesh) return;
+          const nm = (o.name || '').toLowerCase();
+          if (nm.indexOf('sisal_ball') >= 0 || nm.indexOf('sisal_accent') >= 0) spinMeshes.push(o);
+        });
+        if (spinMeshes.length) {
+          rootModel.updateMatrixWorld(true);
+          const box = new THREE.Box3();
+          spinMeshes.forEach(function (m) { box.expandByObject(m); });
+          const ctr = new THREE.Vector3();
+          box.getCenter(ctr);
+          rootModel.worldToLocal(ctr);
+          const piv = new THREE.Group();
+          piv.position.copy(ctr);
+          rootModel.add(piv);
+          spinMeshes.forEach(function (m) {
+            if (m.parent) m.parent.remove(m);
+            m.position.sub(ctr);
+            piv.add(m);
+          });
+          spinPivot = piv;
+        }
+      };
+      if (!attachScultaVisual('scratch_ball', sbHolder, setupSpinPivot)) {
+        const fallbackBall = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 14), sisalMat);
+        fallbackBall.position.set(0, 0.22, 0);
+        sbHolder.add(fallbackBall);
+        spinPivot = fallbackBall;
+      }
       toyCtrl = {
         spinVel: 0,
         spin: function (v) { this.spinVel = Math.max(this.spinVel, v || 7.5); },
         update: function (dt) {
           if (this.spinVel > 0.02) {
-            ball.rotation.x += this.spinVel * dt;
-            ball.rotation.z += this.spinVel * 0.35 * dt;
+            if (spinPivot) spinPivot.rotation.x += this.spinVel * dt;
             this.spinVel *= Math.max(0, 1 - dt * 2.2);
           }
         }
@@ -428,30 +462,16 @@ window.DecorSystem = (function () {
       extraLight = { light: glow, shadeMat: neonMat };
       g.add(base, pole, head, earL, earR, glow);
     } else if (type === 'litter_box') {
-      // 精致奶油原木高围挡双层猫砂盆
-      const trayMat = new THREE.MeshStandardMaterial({ color: 0xdfd3c2, roughness: 0.68 });
-      const rimMat  = new THREE.MeshStandardMaterial({ color: 0x8d6240, roughness: 0.60 });
+      // v12.1: Sculta 0.4.7 北欧半开放加高防溅双层猫砂盆 + 3 块独立结块 + 绿圈 + 3D 猫砂铲
       const sandMat = new THREE.MeshStandardMaterial({ color: 0xcab898, roughness: 0.96 });
-
-      const bottom = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.52), trayMat);
-      bottom.position.y = 0.03;
-      bottom.castShadow = bottom.receiveShadow = true;
-      // 三面高围挡 + 正面低入口
-      const wBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 0.045), trayMat);
-      wBack.position.set(0, 0.16, -0.238);
-      wBack.castShadow = true;
-      const wLeft = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.24, 0.52), trayMat);
-      wLeft.position.set(-0.318, 0.15, 0);
-      wLeft.castShadow = true;
-      const wRight = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.24, 0.52), trayMat);
-      wRight.position.set(0.318, 0.15, 0);
-      wRight.castShadow = true;
-      const wFront = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.10, 0.045), rimMat);
-      wFront.position.set(0, 0.08, 0.238);
-      // 砂面
-      const sand = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.04, 0.43), sandMat);
-      sand.position.set(0, 0.075, 0);
-      sand.receiveShadow = true;
+      const lbHolder = new THREE.Group();
+      g.add(lbHolder);
+      if (!attachScultaVisual('litter_box', lbHolder)) {
+        const trayMat = new THREE.MeshStandardMaterial({ color: 0xdfd3c2, roughness: 0.68 });
+        const bottom = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.52), trayMat);
+        bottom.position.y = 0.03;
+        lbHolder.add(bottom);
+      }
 
       // v9.5: 3 块可独立点击清理的猫砂便便结块 + 3D 交互猫砂铲
       const poopGroup = new THREE.Group();
@@ -548,7 +568,7 @@ window.DecorSystem = (function () {
         sandParticles.push({ mesh: sp, vx: 0, vy: 0, vz: 0, life: 0 });
       }
 
-      g.add(bottom, wBack, wLeft, wRight, wFront, sand, poopGroup, mound, dirtyBadge);
+      g.add(poopGroup, mound, dirtyBadge);
 
       let scoopAnim = null; // { idx, t, dur, startPos, onDone }
       let scoopHighlight = false;
@@ -711,28 +731,18 @@ window.DecorSystem = (function () {
         }
       };
     } else if (type === 'food_bowl') {
-      // 原木双碗猫粮盆（左碗猫粮堆 + 右碗清水 + 缺粮红点提示 + 倒猫粮下落粒子）
-      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.30), oakMat);
-      stand.position.y = 0.04;
-      stand.castShadow = stand.receiveShadow = true;
-
-      const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: 0.32 });
-      const bowlL = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.07, 20), ceramicMat);
-      bowlL.position.set(-0.14, 0.095, 0);
-      bowlL.castShadow = true;
-      const bowlR = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.07, 20), ceramicMat);
-      bowlR.position.set(0.14, 0.095, 0);
-      bowlR.castShadow = true;
-
-      const water = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.095, 0.095, 0.014, 18),
-        new THREE.MeshStandardMaterial({ color: 0x7fd2f5, roughness: 0.15, metalness: 0.1 })
-      );
-      water.position.set(0.14, 0.118, 0);
+      // v12.1: Sculta 0.4.7 实木架高护颈双碗猫粮盆（左碗猫粮堆 + 右碗清水 + 缺粮气泡 + 下落颗粒）
+      const fbHolder = new THREE.Group();
+      g.add(fbHolder);
+      if (!attachScultaVisual('food_bowl', fbHolder)) {
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.30), oakMat);
+        stand.position.y = 0.04;
+        fbHolder.add(stand);
+      }
 
       const kibbleMat = new THREE.MeshStandardMaterial({ color: 0x8b5628, roughness: 0.85 });
-      const kibbleMound = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), kibbleMat);
-      kibbleMound.scale.set(1.0, 0.52, 1.0);
+      const kibbleMound = new THREE.Mesh(new THREE.SphereGeometry(0.086, 14, 10), kibbleMat);
+      kibbleMound.scale.set(1.0, 0.48, 1.0);
       kibbleMound.position.set(-0.14, 0.112, 0);
 
       // 空碗提示小气泡 🥣
@@ -759,7 +769,7 @@ window.DecorSystem = (function () {
         kibbleDrops.push({ mesh: pm, vx: 0, vy: 0, vz: 0, life: 0 });
       }
 
-      g.add(stand, bowlL, bowlR, water, kibbleMound, emptyBadge);
+      g.add(kibbleMound, emptyBadge);
 
       foodCtrl = {
         foodLevel: 1.0, // 0..1
@@ -1319,53 +1329,14 @@ window.DecorSystem = (function () {
     }
 
     if (type === 'scratch_board') {
-      // v10.2.1: 波浪形高密度瓦楞纸猫抓板（带瓦楞纹理、原木侧挡板与猫薄荷碎屑）
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 128;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#c89963';
-      ctx.fillRect(0, 0, 256, 128);
-      for (let x = 0; x < 256; x += 6) {
-        ctx.fillStyle = (x % 12 === 0) ? '#a67642' : '#d8ad78';
-        ctx.fillRect(x, 0, 3, 128);
+      // v12.1: Sculta 0.4.7 波浪弧形木框瓦楞猫抓板
+      const brdHolder = new THREE.Group();
+      g.add(brdHolder);
+      if (!attachScultaVisual('scratch_board', brdHolder)) {
+        const fallback = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.075, 0.32), oakMat);
+        fallback.position.y = 0.038;
+        brdHolder.add(fallback);
       }
-      // 少许淡绿色猫薄荷碎屑
-      ctx.fillStyle = '#6f8f54';
-      for (let k = 0; k < 28; k++) {
-        ctx.fillRect((k * 37) % 244 + 6, (k * 53) % 116 + 6, 3, 2);
-      }
-      const corrTex = new THREE.CanvasTexture(c);
-      corrTex.wrapS = THREE.RepeatWrapping;
-      corrTex.wrapT = THREE.RepeatWrapping;
-      corrTex.repeat.set(2, 1);
-      const corrMat = new THREE.MeshStandardMaterial({ map: corrTex, roughness: 0.94 });
-      const kraftSideMat = new THREE.MeshStandardMaterial({ color: 0xebd7bd, roughness: 0.78 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0xb88450, roughness: 0.85 });
-
-      // 波浪曲面主体（由 7 段微拱瓦楞块平滑衔接）
-      const segs = 7;
-      const totalL = 0.64;
-      const segL = totalL / segs;
-      for (let s = 0; s < segs; s++) {
-        const u = (s + 0.5) / segs; // 0..1
-        const waveH = 0.055 + 0.032 * Math.sin(u * Math.PI * 2.0 - Math.PI * 0.5) + (u > 0.72 ? 0.028 * ((u - 0.72) / 0.28) : 0);
-        const segMesh = new THREE.Mesh(new THREE.BoxGeometry(segL + 0.008, waveH, 0.30), corrMat);
-        segMesh.position.set(-totalL * 0.5 + (s + 0.5) * segL, waveH * 0.5, 0);
-        segMesh.castShadow = true;
-        segMesh.receiveShadow = true;
-        g.add(segMesh);
-      }
-      // 前后两条奶油木纹侧护板 + 爪印装饰圆点
-      [-0.158, 0.158].forEach((sz) => {
-        const side = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.072, 0.018), kraftSideMat);
-        side.position.set(0, 0.036, sz);
-        side.castShadow = true;
-        side.receiveShadow = true;
-        g.add(side);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.67, 0.012, 0.022), trimMat);
-        cap.position.set(0, 0.074, sz);
-        g.add(cap);
-      });
     }
 
     let photoWallCtrl = null;

@@ -687,9 +687,9 @@ window.RiggedCatController = (function () {
     const skeleton = new THREE.Skeleton(bones);
     mesh.bind(skeleton);
 
-    // 3. Plan B 精修短实绒毛：单次 Draw Call 实体绒毛 SkinnedMesh（12,000 簇，零半透明、正脸与爪垫零遮挡）
+    // v12.1: 永久关闭刺猬状实体绒毛壳层（Web 与 Unity 均取消不可选，手机运行更流畅平滑）
     const furShells = [];
-    if (window.CAT_FUR_DATA && window.CAT_FUR_DATA.count > 0) {
+    if (false && window.CAT_FUR_DATA && window.CAT_FUR_DATA.count > 0) {
       const fd = window.CAT_FUR_DATA;
       const NF = fd.count;
       const fScale = fd.scale;
@@ -1061,7 +1061,7 @@ window.RiggedCatController = (function () {
       ),
       facingYaw: (typeof opts.startYaw === 'number') ? opts.startYaw : 0.24,
       skeletonVisible: false,
-      furEnabled: true,
+      furEnabled: false,
       heartCooldown: 0,
       zzzCooldown: 0,
       munchCooldown: 0,
@@ -1090,7 +1090,7 @@ window.RiggedCatController = (function () {
     }
 
     function setFurEnabled(enabled) {
-      state.furEnabled = !!enabled;
+      state.furEnabled = false;
       applyVisualFlags();
     }
 
@@ -1482,19 +1482,20 @@ window.RiggedCatController = (function () {
             steerZ = st.z;
           }
           const desiredYaw = Math.atan2(steerX, steerZ);
-          state.facingYaw = dampAngle(state.facingYaw, desiredYaw, state.mode === 'call' ? 6.5 : 4.8, safeDt);
+          state.facingYaw = dampAngle(state.facingYaw, desiredYaw, state.mode === 'call' ? 9.0 : 8.0, safeDt);
           catRoot.rotation.y = state.facingYaw;
 
           let yawErr = Math.abs(((desiredYaw - state.facingYaw + Math.PI) % (Math.PI * 2)) - Math.PI);
           if (yawErr > Math.PI) yawErr = Math.PI * 2 - yawErr;
-          const turnFactor = THREE.MathUtils.clamp(1.0 - yawErr / 1.4, 0.25, 1.0);
+          // 先原地转向对准目标方向，再向前迈步（杜绝侧向平移或倒退走路）
+          const turnFactor = yawErr > 0.78 ? 0.0 : Math.cos(yawErr);
           const liveRatio = Math.max(0.7, catRoot.scale.x / 1.25);
           const moveSpeed = (state.mode === 'call' ? 0.86 : 0.52) * liveRatio * turnFactor;
           const step = Math.min(moveSpeed * safeDt, dist);
           const prevX = catRoot.position.x, prevZ = catRoot.position.z;
           catRoot.position.x += Math.sin(state.facingYaw) * step;
           catRoot.position.z += Math.cos(state.facingYaw) * step;
-          state.walkPhase += safeDt * (state.mode === 'call' ? 1.55 : 1.05);
+          state.walkPhase += safeDt * (state.mode === 'call' ? 1.55 : 1.05) * (0.35 + 0.65 * turnFactor);
           if (Math.hypot(catRoot.position.x - prevX, catRoot.position.z - prevZ) < 0.002) {
             state.stuckTimer += safeDt;
           } else {

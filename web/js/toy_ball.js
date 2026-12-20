@@ -361,11 +361,13 @@ window.ToyBallSystem = (function () {
       const vx = Math.max(-5.5, Math.min(5.5, held.vx * 0.42));
       const vz = Math.max(-5.5, Math.min(5.5, held.vz * 0.42));
       ball.vel.set(vx, 0.9, vz);
-      ball.lastBlow = performance.now();
-      ball.lastMoveAt = ball.lastBlow;
+      ball.lastBlow = simClockMs;
+      ball.lastMoveAt = simClockMs;
+      ball.playerTossedAt = simClockMs;
       if (hooks.setControlsEnabled) hooks.setControlsEnabled(true);
       if (hooks.setStatus) hooks.setStatus('🏐 把大皮球丢出去啦～看看哪只猫会冲上去');
       if (window.CatAudio && window.CatAudio.setMuted) { /* 保持菜单静音状态 */ }
+      triggerNearbyFreeCats(true);
     }
     held.grabbing = false;
     held.active = false;
@@ -383,6 +385,17 @@ window.ToyBallSystem = (function () {
     return (typeof INTEREST[k] === 'number') ? INTEREST[k] : 0;
   }
 
+  const PLAY_COST_PER_HIT = 6;
+
+  function canCatPlayBall(c) {
+    if (!c || !c.root) return false;
+    if (catKeyOf(c) === 'coco') return false;
+    if (hooks.isCatBusy && hooks.isCatBusy(c)) return false;
+    if (hooks.isCatFree && !hooks.isCatFree(c)) return false;
+    const playVal = c.state && typeof c.state.play === 'number' ? c.state.play : 40;
+    return playVal >= PLAY_COST_PER_HIT;
+  }
+
   function steerCat(c, tx, tz, speed, dt) {
     const pos = c.root.position;
     const dx = tx - pos.x, dz = tz - pos.z;
@@ -393,25 +406,39 @@ window.ToyBallSystem = (function () {
     const offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9];
     for (let i = 0; i < offsets.length; i++) {
       const a = base + offsets[i];
-      const nx = pos.x + Math.sin(a) * step;
-      const nz = pos.z + Math.cos(a) * step;
-      if (hpa && hpa.isWalkable && !hpa.isWalkable(nx, nz)) continue;
+      const curYaw = (c.state && typeof c.state.facingYaw === 'number') ? c.state.facingYaw : c.root.rotation.y;
+      let diff = ((a - curYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      const maxYaw = 8.2 * dt;
+      const newYaw = Math.abs(diff) <= maxYaw ? a : (curYaw + Math.sign(diff) * maxYaw);
+      let rem = Math.abs(((a - newYaw + Math.PI) % (Math.PI * 2)) - Math.PI);
+      if (rem > Math.PI) rem = Math.PI * 2 - rem;
+      const align = rem > 0.78 ? 0 : Math.cos(rem);
+      const nx = pos.x + Math.sin(newYaw) * step * align;
+      const nz = pos.z + Math.cos(newYaw) * step * align;
+      if (align > 0.01 && hpa && hpa.isWalkable && !hpa.isWalkable(nx, nz)) continue;
       pos.x = nx;
       pos.z = nz;
       pos.y = supportY(nx, nz) + 0.008;
-      c.root.rotation.y = a;
+      c.root.rotation.y = newYaw;
+      if (c.state) c.state.facingYaw = newYaw;
       return d;
     }
     return d;
   }
 
-  function startChase(c, st) {
-    if (hooks.isCatBusy && hooks.isCatBusy(c)) return false;
-    if (hooks.isCatFree && !hooks.isCatFree(c)) return false;
+  function startChase(c, st, hitsCount) {
+    if (!canCatPlayBall(c)) return false;
     st.mode = 'chase';
-    st.timer = 8.5;
+    st.timer = 9.0;
     st.fail = 0;
     st.stallTimer = 0;
+    st.pauseHitTimer = 0;
+    if (typeof hitsCount === 'number' && hitsCount > 0) {
+      st.hitsLeft = hitsCount;
+    } else if (!st.hitsLeft || st.hitsLeft <= 0) {
+      st.hitsLeft = 5 + (Math.random() < 0.5 ? 1 : 0); // 连续玩 5~6 下
+    }
     st.lastX = c.root.position.x;
     st.lastZ = c.root.position.z;
     busyCats.add(c);
@@ -422,18 +449,39 @@ window.ToyBallSystem = (function () {
     return true;
   }
 
+  function triggerNearbyFreeCats(fromToss) {
+    if (!ball) return false;
+    const cats = (hooks.getCats && hooks.getCats()) || [];
+    const bp = ball.group.position;
+    let bestCat = null, bestDist = fromToss ? 5.2 : 3.6;
+    for (let i = 0; i < cats.length; i++) {
+      const c = cats[i];
+      if (!canCatPlayBall(c)) continue;
+      let st = catStates.get(c);
+      if (st && st.mode !== 'rest') continue;
+      const d = Math.hypot(bp.x - c.root.position.x, bp.z - c.root.position.z);
+      if (d < bestDist) {
+        bestDist = d;
+        bestCat = c;
+      }
+    }
+    if (!bestCat) return false;
+    let st = catStates.get(bestCat);
+    if (!st) {
+      st = { mode: 'rest', think: 0.4, cool: 0, timer: 0, plays: 0, hitsLeft: 0, pauseHitTimer: 0, stallTimer: 0, lastX: 0, lastZ: 0 };
+      catStates.set(bestCat, st);
+    }
+    st.cool = 0;
+    return startChase(bestCat, st, 5 + (Math.random() < 0.5 ? 1 : 0));
+  }
+
   function endPlay(c, st, cool) {
     st.mode = 'rest';
     st.timer = 0;
     st.fail = 0;
     st.stallTimer = 0;
-    const limit = (c && PLAY_LIMITS[catKeyOf(c)]) || 0;
-    if (limit > 0 && (st.plays || 0) >= limit) {
-      st.plays = 0;
-      cool = 90;                     // 玩够了，长时间不再理会
-    } else if (limit > 0) {
-      cool = Math.max(cool, 10);
-    }
+    st.hitsLeft = 0;
+    st.pauseHitTimer = 0;
     st.cool = cool;
     busyCats.delete(c);
     if (window.__BALL_BUSY_CATS) window.__BALL_BUSY_CATS.delete(c);
@@ -452,19 +500,38 @@ window.ToyBallSystem = (function () {
       if (!c || !c.root) continue;
       let st = catStates.get(c);
       if (!st) {
-        st = { mode: 'rest', think: 0.4, cool: 0, timer: 0, plays: 0, stallTimer: 0, lastX: 0, lastZ: 0 };
+        st = { mode: 'rest', think: 0.4, cool: 0, timer: 0, plays: 0, hitsLeft: 0, pauseHitTimer: 0, stallTimer: 0, lastX: 0, lastZ: 0 };
         catStates.set(c, st);
       }
       if (st.cool > 0) st.cool = Math.max(0, st.cool - dt);
 
+      // 连续拍球间隔小停顿（0.45~0.75s），紧接着继续追下一拍！
+      if (st.mode === 'pause_hit') {
+        if (held.active || (hooks.isCatBusy && hooks.isCatBusy(c))) { endPlay(c, st, 2); continue; }
+        st.pauseHitTimer -= dt;
+        if (st.pauseHitTimer <= 0) {
+          const playVal = c.state && typeof c.state.play === 'number' ? c.state.play : 0;
+          if (st.hitsLeft > 0 && playVal >= PLAY_COST_PER_HIT) {
+            st.mode = 'chase';
+            st.timer = 9.0;
+            st.stallTimer = 0;
+            st.lastX = c.root.position.x;
+            st.lastZ = c.root.position.z;
+            if (!c.state || c.state.mode !== 'walk') c.setMode('walk');
+          } else {
+            endPlay(c, st, 12 + Math.random() * 6);
+          }
+        }
+        continue;
+      }
+
       if (st.mode !== 'rest') {
-        if (held.active) { endPlay(c, st, 2); continue; }   // 玩家把球拎起来了，猫先停下
+        if (held.active) { endPlay(c, st, 2); continue; }
         const busy = hooks.isCatBusy && hooks.isCatBusy(c);
         if (busy) { endPlay(c, st, 3); continue; }
         st.timer -= dt;
         if (st.timer <= 0) { endPlay(c, st, 6); continue; }
 
-        // 防原地死追：2.2s 内位移不足 0.08m 立刻放弃追球并进入冷却
         st.stallTimer = (st.stallTimer || 0) + dt;
         if (st.stallTimer >= 0.6) {
           const moved = Math.hypot(c.root.position.x - (st.lastX || 0), c.root.position.z - (st.lastZ || 0));
@@ -473,13 +540,12 @@ window.ToyBallSystem = (function () {
             st.lastX = c.root.position.x;
             st.lastZ = c.root.position.z;
           } else if (st.stallTimer >= 2.2) {
-            endPlay(c, st, 8);
+            endPlay(c, st, 6);
             continue;
           }
         }
 
-        // 走 HPA 路径 + 步态动画追球（直接改坐标会变成「平移滑行」）
-        const runSpeed = 0.95;
+        const runSpeed = 0.98;
         const d = hooks.walkTo
           ? hooks.walkTo(c, bp.x, bp.z, runSpeed, dt)
           : steerCat(c, bp.x, bp.z, runSpeed, dt);
@@ -487,29 +553,42 @@ window.ToyBallSystem = (function () {
         const hitDist = ball.r * 2.2 + 0.38;
         if (d >= 999) {
           st.fail = (st.fail || 0) + 1;
-          if (st.fail > 8) endPlay(c, st, 8);
+          if (st.fail > 8) endPlay(c, st, 6);
           continue;
         }
         st.fail = 0;
-        // 必须用猫与球的真实世界距离判断是否可拍球，防止球卡障碍角时路径末端误判“0.05s 闪拍”
         if (realDist < hitDist) {
-          // 一爪拍飞
           const dx = bp.x - c.root.position.x, dz = bp.z - c.root.position.z;
           const n = Math.hypot(dx, dz) || 1;
-          const power = 1.25 * (c.scaleRatio || 1);
-          giveImpulse((dx / n) * power, 0.85, (dz / n) * power);
+          // 适度随机偏角，让球在空地弹滚，方便猫猫连续追拍 5~6 下
+          const jitter = (Math.random() - 0.5) * 0.7;
+          const ca = Math.cos(jitter), sa = Math.sin(jitter);
+          const bx = (dx / n) * ca - (dz / n) * sa;
+          const bz = (dx / n) * sa + (dz / n) * ca;
+          const power = (1.35 + Math.random() * 0.45) * (c.scaleRatio || 1);
+          giveImpulse(bx * power, 0.85, bz * power);
           if (c.playMeow) c.playMeow();
           if (hooks.showBubble) hooks.showBubble(c, 'happy', 1.6);
-          const ck = catKeyOf(c);
-          const isMashu = ck === 'mashu';
-          if (PLAY_LIMITS[ck]) st.plays = (st.plays || 0) + 1;
-          // 麻薯拍完稍歇再扑，七七/奶油拍两下就走
-          endPlay(c, st, isMashu ? (2.2 + Math.random() * 2.0) : (5 + Math.random() * 5));
+
+          // 每次拍球消耗 6 点想玩，心情略升
+          if (c.state) {
+            c.state.play = Math.max(0, (c.state.play || 0) - PLAY_COST_PER_HIT);
+            c.state.mood = Math.min(100, (c.state.mood || 60) + 3.5);
+          }
+          st.hitsLeft = Math.max(0, (st.hitsLeft || 1) - 1);
+          const remPlay = c.state && typeof c.state.play === 'number' ? c.state.play : 0;
+          if (st.hitsLeft > 0 && remPlay >= PLAY_COST_PER_HIT) {
+            st.mode = 'pause_hit';
+            st.pauseHitTimer = 0.45 + Math.random() * 0.35;
+            if (hooks.walkStop) hooks.walkStop(c);
+            if (c.setMode) c.setMode('idle');
+          } else {
+            endPlay(c, st, 12 + Math.random() * 6);
+          }
           continue;
         }
-        // 已到达最近可行走终点但仍够不着球（球滚入家具/墙角不可达区），立刻退出追球并延长冷却
         if (d < 0.22 && realDist >= hitDist + 0.15) {
-          endPlay(c, st, 10);
+          endPlay(c, st, 8);
           continue;
         }
         continue;
@@ -517,24 +596,26 @@ window.ToyBallSystem = (function () {
 
       st.think -= dt;
       if (st.think > 0 || st.cool > 0) continue;
-      st.think = 0.6;
-      const base = interestOf(c);
-      if (base <= 0) continue;                                   // coco 对球没有兴趣
-      if (hooks.isCatBusy && hooks.isCatBusy(c)) continue;       // 正在执行任务/跳跃/高台绝不打扰
-      if (hooks.isCatFree && !hooks.isCatFree(c)) continue;      // 必须处于游离状态
+      st.think = 0.45;
+      if (!canCatPlayBall(c)) continue;
+
       if (speed > 0.85) ball.lastMoveAt = simClockMs;
-      const movedRecently = ball.lastMoveAt && (simClockMs - ball.lastMoveAt) < 2500;
+      const movedRecently = ball.lastMoveAt && (simClockMs - ball.lastMoveAt) < 3500;
+      const tossedRecently = ball.playerTossedAt && (simClockMs - ball.playerTossedAt) < 5000;
       const d = Math.hypot(bp.x - c.root.position.x, bp.z - c.root.position.z);
-      // 球停在不可走墙角/障碍内且静止时不再重复发起无效追逐
       if (!movedRecently && hpa && hpa.isWalkable && !hpa.isWalkable(bp.x, bp.z)) {
         const nw = hpa.findNearestWalkable ? hpa.findNearestWalkable(bp.x, bp.z, 3) : null;
         if (!nw || Math.hypot(nw.x - bp.x, nw.z - bp.z) > ball.r * 2.2 + 0.45) continue;
       }
-      // 球在动 → 追；球就躺在猫跟前 → 也会上去拨两下
-      const near = d < 3.0;
-      if (!movedRecently && !near) continue;
-      if (d > 10) continue;
-      if (Math.random() < (movedRecently ? base * 0.8 : base * 0.55)) startChase(c, st);
+      // 玩家把球丢到游离猫面前（<3.8m）立刻触发连续玩 5~6 下！
+      if ((tossedRecently && d < 4.4) || (movedRecently && d < 3.6)) {
+        startChase(c, st, 5 + (Math.random() < 0.5 ? 1 : 0));
+        continue;
+      }
+      const playVal = c.state && typeof c.state.play === 'number' ? c.state.play : 40;
+      if (d < 2.8 && playVal >= 25 && Math.random() < 0.55) {
+        startChase(c, st, 5 + (Math.random() < 0.5 ? 1 : 0));
+      }
     }
   }
 
@@ -556,7 +637,7 @@ window.ToyBallSystem = (function () {
     const sy = supportY(p.x, p.z) + 0.02;
     ringMesh.position.set(p.x, sy, p.z);
     const speed = Math.hypot(ball.vel.x, ball.vel.z);
-    const hot = held.active || held.grabbing || speed > 0.35;
+    const hot = held.active || held.grabbing || speed > 0.35 || busyCats.size > 0;
     ringMesh.material.color.setHex(hot ? 0x38bdf8 : 0xc3c8cf);
     ringMesh.material.opacity = held.active ? 0.95 : (hot ? 0.82 : 0.60 + 0.10 * Math.sin(elapsed * 2.0));
     ringMesh.visible = true;
@@ -644,8 +725,19 @@ window.ToyBallSystem = (function () {
     }
   }
 
+  function startPlaySession(c, hits) {
+    if (!ball || !canCatPlayBall(c)) return false;
+    let st = catStates.get(c);
+    if (!st) {
+      st = { mode: 'rest', think: 0.4, cool: 0, timer: 0, plays: 0, hitsLeft: 0, pauseHitTimer: 0, stallTimer: 0, lastX: 0, lastZ: 0 };
+      catStates.set(c, st);
+    }
+    st.cool = 0;
+    return startChase(c, st, hits || (5 + (Math.random() < 0.5 ? 1 : 0)));
+  }
+
   return {
-    init, setRoom, update, resetState, releaseCat,
+    init, setRoom, update, resetState, releaseCat, startPlaySession,
     getBall: function () { return ball; },
     giveImpulse: giveImpulse
   };

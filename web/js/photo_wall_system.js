@@ -998,11 +998,18 @@ window.PhotoWallSystem = (function () {
 
     activeControllers.add(ctrl);
 
+    // v12.1: 整本相册拉通为统一列表 (baseIndex 恒为 0)，默认跳到当前房间对应的 (k-1)*2 页，允许自由向前/向后翻遍全站相册！
+    if (window.PhotoAlbumData && window.PhotoAlbumData.getRoomStartPage) {
+      page = window.PhotoAlbumData.getRoomStartPage(window.__ACTIVE_ROOM || '');
+    }
+
     // 异步从 IndexedDB 载入用户已导入的照片与背面文字
     if (window.PhotoAlbumData && window.PhotoAlbumData.loadAll) {
       window.PhotoAlbumData.loadAll().then(function () {
         refreshAll();
       });
+    } else {
+      refreshAll();
     }
 
     return {

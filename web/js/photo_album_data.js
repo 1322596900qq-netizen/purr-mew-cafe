@@ -485,6 +485,17 @@ window.PhotoAlbumData = (function () {
     return 0;
   }
 
+  // v12.1: 整本相册统一为一个全局 list，房间 k (1-based) 的默认起始页数组索引 = (k - 1) * 2
+  // 房间1 -> 0(第1页), 房间2 -> 2(第3页), 房间3 -> 4(第5页)... 且可自由往回翻看前面所有页！
+  function getRoomStartPage(roomId) {
+    if (!isMemoryMode()) return 0;
+    const order = roomOrderList();
+    const idx = order.indexOf(roomId);
+    if (idx <= 0) return 0;
+    const totalPages = Math.max(1, Math.ceil(getAlbumTotal() / PER_PAGE));
+    return Math.min(idx * 2, totalPages - 1);
+  }
+
   // 当前模式下的照片总格数（始终是 PER_PAGE 的整数倍）
   function getTotal() {
     if (!isMemoryMode()) return TOTAL_PHOTOS;
@@ -651,6 +662,7 @@ window.PhotoAlbumData = (function () {
     getAlbumPhoto,
     getAlbumSequence,
     getRoomStartIndex,
+    getRoomStartPage,
     getPhoto,
     getWallMessage,
     saveWallMessage

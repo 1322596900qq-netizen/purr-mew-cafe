@@ -1692,11 +1692,13 @@
     isPhotoWallMode = true;
     activePhotoWallCtrl = ctrl;
     focusedPhotoIdx = -1;
-    // 188 张拉通成一本相册：每间房只改变「起始指针」，翻页可以越界看到别房间的照片
-    if (ctrl.setBaseIndex && window.PhotoAlbumData && window.PhotoAlbumData.getRoomStartIndex) {
-      ctrl.setBaseIndex(window.PhotoAlbumData.getRoomStartIndex(window.__ACTIVE_ROOM || ''));
-    } else if (ctrl.setPage) {
-      ctrl.setPage(0);
+    // v12.1: 整本相册统一为一个全局列表 (baseIndex 恒为 0)，房间 k 默认打开数组索引 (k-1)*2 页，且支持往回翻看前面的页！
+    if (ctrl.setBaseIndex) ctrl.setBaseIndex(0);
+    if (ctrl.setPage) {
+      const startPage = (window.PhotoAlbumData && window.PhotoAlbumData.getRoomStartPage)
+        ? window.PhotoAlbumData.getRoomStartPage(window.__ACTIVE_ROOM || '')
+        : 0;
+      ctrl.setPage(startPage);
     }
     ctrl.setFocusedCard(-1);
     photoWallPrevCam = camera.position.clone();
@@ -3072,18 +3074,25 @@
       moveZ = sl.dz;
     }
 
-    const desiredYaw = Math.atan2(moveX, moveZ);
+    const moveLen = Math.hypot(moveX, moveZ);
+    const desiredYaw = moveLen > 1e-4 ? Math.atan2(moveX, moveZ) : Math.atan2(dx, dz);
     const curYaw = (c.state && typeof c.state.facingYaw === 'number') ? c.state.facingYaw : c.root.rotation.y;
     let diff = ((desiredYaw - curYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (diff < -Math.PI) diff += Math.PI * 2;
-    // v10.7.0: 角速度限幅 <= 4.2 * dt，彻底消除转向抽搐
-    const maxYawStep = 4.2 * dt;
-    const newYaw = curYaw + THREE.MathUtils.clamp(diff, -maxYawStep, maxYawStep);
+    // v12.1: 先原地快速顺滑转向对准前进方向，再严格沿猫身朝向前进，彻底消除侧向平移与倒退走路！
+    const maxYawStep = 8.2 * dt;
+    const newYaw = Math.abs(diff) <= maxYawStep ? desiredYaw : (curYaw + Math.sign(diff) * maxYawStep);
     c.root.rotation.y = newYaw;
     if (c.state) c.state.facingYaw = newYaw;
 
-    c.root.position.x += moveX;
-    c.root.position.z += moveZ;
+    let remErr = Math.abs(((desiredYaw - newYaw + Math.PI) % (Math.PI * 2)) - Math.PI);
+    if (remErr > Math.PI) remErr = Math.PI * 2 - remErr;
+    const align = remErr > 0.78 ? 0.0 : Math.cos(remErr);
+    if (align > 0.01 && moveLen > 1e-5) {
+      const fwdStep = Math.min(dist, moveLen) * align;
+      c.root.position.x += Math.sin(newYaw) * fwdStep;
+      c.root.position.z += Math.cos(newYaw) * fwdStep;
+    }
     return { reachedWp: false, dx, dz, dist };
   }
 
@@ -4257,12 +4266,27 @@
           continue;
         }
       }
-      if (c.state && (c.state.play || 0) >= 75) {
+      if (c.state && (c.state.play || 0) >= 60) {
+        // v12.1: 想玩较高(>=60)时，非 coco 猫咪随机二选一去玩滚动玩具球或去抓固定猫抓球/猫抓板
+        const isCoco = prof.key === 'coco';
+        const tryBallFirst = !isCoco && window.ToyBallSystem && window.ToyBallSystem.startPlaySession && Math.random() < 0.5;
+        if (tryBallFirst) {
+          const hits = 5 + (Math.random() < 0.5 ? 1 : 0);
+          if (window.ToyBallSystem.startPlaySession(c, hits)) {
+            continue;
+          }
+        }
         const toyTypesP = hasScratchBoard ? ['scratch_ball', 'scratch_board', 'cat_tree'] : ['scratch_ball', 'cat_tree'];
         const resPl = assignBestFacilityTask(c, 'play', toyTypesP, null, false);
         if (resPl && resPl.ok) {
           showCatBubble(c, 'scratch', 2.6);
           continue;
+        }
+        if (!isCoco && !tryBallFirst && window.ToyBallSystem && window.ToyBallSystem.startPlaySession) {
+          const hits = 5 + (Math.random() < 0.5 ? 1 : 0);
+          if (window.ToyBallSystem.startPlaySession(c, hits)) {
+            continue;
+          }
         }
       }
 
@@ -5987,15 +6011,19 @@
     };
   })();
 
-  // 进入房间时的场景提示卡（类似进入地图后的地名牌）
+  // 进入房间时的场景提示卡（v12.1: 全 11 间房与 Unity 100% 同步）
   const ROOM_INTRO_TEXTS = {
     xmas_duplex: { title: '圣诞双层小屋', sub: '欢迎回来，坤坤，2026 年圣诞快乐！这是送给你的圣诞礼物。' },
+    christmas:   { title: '圣诞阁楼',     sub: '壁炉噼啪作响，暖光里藏着整个冬天的温柔。' },
     bruno:       { title: 'Bruno 暖光房', sub: '以前我总希望，我们两个买的小房子的客厅就是这个样子，可以一起打游戏。' },
-    at:          { title: 'AT 互动卧室', sub: '这是我曾经幻想跟你一起住的房间。' },
-    sakura:      { title: '樱花庭院', sub: '你一直说你想要一个退休后的小院子，所以我把它做了出来。' },
-    sooah:       { title: 'Sooah 紫房', sub: '我觉得紫色很适合你，比想象中还好看，所以把它做出来送给你。' },
-    gpt6:        { title: '软陶书房', sub: '软陶书房很安静，很适合你学习。' },
-    ivan:        { title: '08 紫夜卧', sub: '欢迎来到我梦想中的电竞房。' }
+    at:          { title: 'AT 互动卧室',  sub: '这是我曾经幻想跟你一起住的房间。' },
+    sakura:      { title: '樱花庭院',     sub: '你一直说你想要一个退休后的小院子，所以我把它做了出来。' },
+    sooah:       { title: 'Sooah 紫房',   sub: '我觉得紫色很适合你，比想象中还好看，所以把它做出来送给你。' },
+    ivan:        { title: '08 紫夜卧',    sub: '欢迎来到我梦想中的电竞房。' },
+    apt_living:  { title: '阳光公寓客厅', sub: '午后的阳光铺满整间客厅，四只小猫正懒洋洋地巡逻。' },
+    gpt6:        { title: '软陶书房',     sub: '软陶书房很安静，很适合你学习。' },
+    apt_kitchen: { title: '阳光公寓厨房', sub: '你做饭很好吃，我也很爱吃，谢谢你' },
+    anuj:        { title: '13 暖橘屋',    sub: '橘色灯光裹着小小的房间，陪着四只小猫慢慢消磨夜晚。' }
   };
   let roomIntroTimer = null;
   function hideRoomIntro() {
