@@ -71,3 +71,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Unity 构建产物（本地打包输出，不入库）
+unity/Build/
