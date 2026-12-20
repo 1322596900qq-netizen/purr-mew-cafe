@@ -260,7 +260,7 @@ public class RiggedCatController : MonoBehaviour
         if (string.IsNullOrEmpty(boneName)) return null;
         for (int i = 0; i < BoneNames.Length; i++)
         {
-            if (BoneNames[i] == boneName) return bones[i];
+            if (BoneNames[i] == boneName && bones[i] != null) return bones[i];
         }
         // fallback: search children by name
         var tr = transform.Find(boneName);
