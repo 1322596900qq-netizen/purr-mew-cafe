@@ -69,6 +69,27 @@ public class PurrMewAssetPostprocessor : AssetPostprocessor
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
             }
         }
+        else if (p.Contains("PurrMew/Cats/Textures/"))
+        {
+            // 猫脸五官图集：必须保持原图清晰度，禁压缩、禁 mipmap、各向异性过滤拉满
+            ti.textureType = TextureImporterType.Default;
+            ti.sRGBTexture = true;
+            ti.alphaIsTransparency = false;
+            ti.mipmapEnabled = false;
+            ti.npotScale = TextureImporterNPOTScale.None;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.filterMode = FilterMode.Bilinear;
+            ti.anisoLevel = 9;
+            ti.maxTextureSize = 2048;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+
+            var and = ti.GetPlatformTextureSettings("Android");
+            and.overridden = true;
+            and.maxTextureSize = 2048;
+            and.format = TextureImporterFormat.RGBA32;
+            and.textureCompression = TextureImporterCompression.Uncompressed;
+            ti.SetPlatformTextureSettings(and);
+        }
         else if (p.Contains("Assets/Icons/"))
         {
             ti.textureType = TextureImporterType.Default;
