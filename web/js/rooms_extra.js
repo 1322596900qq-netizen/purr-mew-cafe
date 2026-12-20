@@ -251,7 +251,7 @@ window.ExtraRooms = (function () {
     const shaderMats = [];
 
     const mainScreenTex = window.RoomManager.createDynamicScreenTex('Purr & Mew OS', '✨ 08 紫夜代码屋', '#1c1538', '#7d4cdb');
-    const auxScreenTex = window.RoomManager.createDynamicScreenTex('Lo-Fi Radio', '🐾 四猫夜间巡逻中', '#231942', '#9f68e8');
+    const auxScreenTex = window.RoomManager.createDynamicScreenTex('Lo-Fi Radio', '🐾 猫猫夜间巡逻中', '#231942', '#9f68e8');
     const phoneScreenTex = window.RoomManager.createDynamicScreenTex('98%', '⚡ Charging', '#162436', '#46d1a4');
     const danaTex = window.RoomManager.loadDataTexture(pack.tex.dana, false);
 

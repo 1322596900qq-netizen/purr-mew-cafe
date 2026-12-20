@@ -101,7 +101,7 @@ window.Top4Rooms = (function () {
     });
 
     const pcTex = window.RoomManager.createDynamicScreenTex('Bruno × Cat House', '🐾 四猫暖光工作室', '#2b1055', '#ff115e');
-    const macTex = window.RoomManager.createDynamicScreenTex('Three.js v9.0', '七七 · 奶油 · coco · 麻薯', '#0f2027', '#2c5364');
+    const macTex = window.RoomManager.createDynamicScreenTex('Three.js v9.0', '猫猫 · 猫咖小屋', '#0f2027', '#2c5364');
     pcG.scene.traverse((c) => { if (c.isMesh) c.material = new THREE.MeshBasicMaterial({ map: pcTex }); });
     macG.scene.traverse((c) => { if (c.isMesh) c.material = new THREE.MeshBasicMaterial({ map: macTex }); });
 

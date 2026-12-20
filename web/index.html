@@ -37,22 +37,15 @@
   </script>
   <!-- v10.9.2 静态首页：HTML 一解析就直接显示主页面，不等 52MB 脚本加载完，避免先闪出游戏界面/加载 -->
   <div id="fw-boot" class="fw-root fw-white-mode fw-cover-mode" data-step="boot_title" data-cover="before">
-    <!-- v10.9.9 封面，共四张，按屏幕方向 + 分手状态选一张，cover 铺满：
-         横屏分手前 = 横版有麻薯；横屏分手后 = 横版没有麻薯；竖屏分手前 = 竖版有麻薯；竖屏分手后 = 竖版没有麻薯。
-         横屏只用横图，竖屏只用竖图。下面的内联脚本在首屏绘制前按告别状态切换 data-cover，方向由 CSS 媒体查询决定。 -->
-    <div class="fw-cover" aria-hidden="true">
-      <img class="fw-cover-img fw-cover-bl" alt="" src="assets/cover_before_mashu_landscape.webp" />
-      <img class="fw-cover-img fw-cover-bp" alt="" src="assets/cover_before_mashu_portrait.webp" />
-      <img class="fw-cover-img fw-cover-al" alt="" src="assets/cover_after_no_mashu_landscape.webp" />
-      <img class="fw-cover-img fw-cover-ap" alt="" src="assets/cover_after_no_mashu_portrait.webp" />
-    </div>
+    <!-- 对外分支：原四张双人合影封面已移除，这里改用占位渐变。
+         新封面 / LOGO 到位后，直接替换 .fw-cover 的背景图与 .fw-title-logo 即可。 -->
+    <div class="fw-cover" aria-hidden="true" style="background:radial-gradient(120% 90% at 50% 18%, #f6e7d6 0%, #e9cdb4 38%, #c99a76 72%, #8a5a3c 100%);"></div>
     <div class="fw-epilogue-stage fw-epi-show" id="fw-boot-stage">
-      <img class="fw-title-logo" src="assets/logo.png" alt="呼噜喵语馆" />
+      <div class="fw-title-logo" style="display:flex;align-items:center;justify-content:center;font-size:34px;border-radius:22px;background:rgba(255,248,239,0.9);color:#7c583c;box-shadow:0 8px 24px rgba(58,34,16,0.18)">🐾</div>
       <h1 class="fw-title-name">呼噜喵语馆</h1>
-      <p class="fw-title-sub">温暖的小屋与猫咪，一直在这里等你</p>
+      <p class="fw-title-sub">温暖的小屋，一直在这里等你</p>
       <div class="fw-title-actions">
         <button type="button" class="fw-enter-btn" id="fw-boot-enter">进入</button>
-        <button type="button" class="fw-album-btn" id="fw-boot-album">📷 相册</button>
       </div>
     </div>
   </div>
@@ -74,25 +67,6 @@
   </div>
 
   <script>
-    // v10.9.9 封面首屏：脚本（约 50MB）加载完之前就要显示正确的封面，所以这里直接读告别状态
-    (function () {
-      var boot = document.getElementById('fw-boot');
-      if (!boot) return;
-      var after = false;
-      try {
-        var test = window.__PURR_MEW_TEST_BUILD__ === true || /[?&]test=1(?:&|$)/.test(location.search || '') ||
-          /_test\.html?(?:$|[?#])/i.test(decodeURIComponent(location.pathname || ''));
-        if (!test) {
-          var raw = localStorage.getItem('purr_mew_farewell_v1');
-          var st = raw ? JSON.parse(raw) : null;
-          after = !!(st && st.done);
-        }
-      } catch (e) {}
-      if (!after) return;
-      boot.setAttribute('data-cover', 'after');
-    })();
-  </script>
-  <script>
     // 脚本尚未加载完时的点击先记下来，首页脚本就绪后立即执行
     window.__fwBootPending = [];
     (function () {
@@ -101,7 +75,7 @@
       boot.addEventListener('click', function (e) {
         var b = e.target && e.target.closest ? e.target.closest('button') : null;
         if (!b) return;
-        window.__fwBootPending.push(b.id === 'fw-boot-album' ? 'album' : (b.id === 'fw-boot-enter' ? 'enter' : ''));
+        window.__fwBootPending.push(b.id === 'fw-boot-enter' ? 'enter' : '');
       });
     })();
   </script>
@@ -136,11 +110,7 @@
       <button class="room-tab" data-room="anuj">🍑 13暖橘屋</button>
     </div>
     <div class="cat-switcher" id="cat-switcher">
-      <button class="cat-tab" data-cat="qiqi">🟠 七七</button>
-      <button class="cat-tab" data-cat="naiyou">🤍 奶油</button>
-      <button class="cat-tab" data-cat="coco">🔵 coco</button>
-      <button class="cat-tab" data-cat="mashu">🤎 麻薯</button>
-      <button class="cat-tab active" data-cat="all">🐾 四猫</button>
+      <button class="cat-tab active" data-cat="all">🐾 猫猫</button>
     </div>
     <div class="top-tools">
       <button id="btn-home" class="icon-btn" title="返回游戏主页">🏠 主页</button>
@@ -154,12 +124,12 @@
 
   <!-- 收起后的极简猫猫状态唤醒按钮 -->
   <button type="button" class="mood-hud-reopen hidden" id="btn-mood-hud-open" title="展开猫猫状态面板">🐾 状态</button>
-  <!-- 猫猫性格 & 心情 / 馋度 HUD（点击展开四猫性格面板） -->
-  <div class="mood-hud" id="mood-hud" title="点击展开/收起四猫性格档案面板">
+  <!-- 猫猫性格 & 心情 / 馋度 HUD（点击展开性格面板） -->
+  <div class="mood-hud" id="mood-hud" title="点击展开/收起猫猫性格档案面板">
     <img class="hud-avatar" id="mood-avatar" alt="猫猫头像" />
     <div class="mood-meta">
       <div class="mood-row mood-title-row">
-        <span class="mood-label" id="mood-label">麻薯</span>
+        <span class="mood-label" id="mood-label">猫猫</span>
         <span class="mbti-badge" id="mood-mbti">ENTP</span>
         <span class="trait-tag" id="mood-trait">活泼好动</span>
         <span class="hud-chevron" id="mood-chevron">▾</span>
@@ -204,7 +174,7 @@
     <div class="outfit-head">
       <div class="outfit-title-wrap">
         <span class="outfit-title">👕 猫咪衣橱</span>
-        <span class="outfit-target-badge" id="outfit-target-badge">当前：四猫</span>
+        <span class="outfit-target-badge" id="outfit-target-badge">当前：猫猫</span>
       </div>
       <button type="button" class="outfit-close" id="btn-outfit-close" title="关闭">✕</button>
     </div>
@@ -226,19 +196,19 @@
       </button>
     </div>
     <div class="outfit-foot">
-      <button type="button" class="outfit-quick-btn" id="btn-outfit-mix">✨ 四猫混搭试穿</button>
+      <button type="button" class="outfit-quick-btn" id="btn-outfit-mix">✨ 猫猫试穿</button>
       <button type="button" class="outfit-quick-btn ghost" id="btn-outfit-clear">全部脱下</button>
     </div>
   </div>
 
-  <!-- 猫咪性格档案面板（v10.9.1 默认单猫，底部按钮展开全部四猫） -->
+  <!-- 猫咪性格档案面板（对外分支：单只占位猫） -->
   <div class="personality-panel hidden" id="personality-panel">
     <div class="pp-header">
       <span class="pp-title" id="pp-title">🐾 猫咪档案</span>
       <button class="pp-close" id="btn-pp-close" title="收起">✕</button>
     </div>
     <div class="pp-list" id="personality-list"></div>
-    <button class="pp-expand-btn" id="btn-pp-expand-all">展开全部四猫 ▼</button>
+    <button class="pp-expand-btn" id="btn-pp-expand-all">展开全部猫猫 ▼</button>
   </div>
 
   <!-- 装修模式：选中家具就地浮出 ✓ / ↻ / ✕ -->
@@ -326,12 +296,12 @@
   <div id="photo-wall-hud" class="photo-wall-hud hidden">
     <div class="pw-top-bar">
       <div class="pw-title-wrap">
-        <span class="pw-title" id="pw-title">🖼️ 回忆相册（每页 10 张）</span>
+        <span class="pw-title" id="pw-title">🖼️ 相册（每页 10 张）</span>
         <span class="pw-sub" id="pw-sub">轻点照片放大，再点一下看背面留言</span>
       </div>
       <button id="btn-pw-exit" class="pw-exit-btn">✕ 返回房间</button>
     </div>
-    <div id="pw-easter-egg" class="pw-easter-egg hidden">曾经有个叫小陈的人带着麻薯来过</div>
+    <div id="pw-easter-egg" class="pw-easter-egg hidden"></div>
     <div class="pw-bottom-bar" id="pw-bar-wall">
       <div class="pw-pager" id="pw-pager" style="flex-basis:100%">
         <button id="btn-pw-page-prev" class="pw-btn">‹ 上一页</button>
@@ -342,7 +312,7 @@
       <button id="btn-pw-wall-note" class="pw-btn">✍️ 写留言条</button>
       <button id="btn-pw-focus-first" class="pw-btn">🔍 逐张浏览</button>
       <button id="btn-pw-reset-flips" class="pw-btn">🔄 全部翻正面</button>
-      <button id="btn-farewell" class="pw-farewell-btn hidden" style="flex-basis:100%">只想要猫咖？不想要与小陈的回忆？</button>
+      <button id="btn-farewell" class="pw-farewell-btn hidden" style="flex-basis:100%;display:none">只想要猫咖？</button>
     </div>
     <div class="pw-bottom-bar hidden" id="pw-bar-card">
       <button id="btn-pw-prev" class="pw-btn">‹ 上张</button>
@@ -397,7 +367,7 @@
 
   <!-- 互动模式底栏（v10.9.1 精简为 3 个人类可控动作按钮） -->
   <div class="bottom-dock" id="play-dock">
-    <div id="status-text" class="status-pill">🐾 正在加载四猫多场景互动小屋 v10.9.1...</div>
+    <div id="status-text" class="status-pill">🐾 正在加载猫咖小屋...</div>
     <div class="action-bar">
       <button class="action-btn" data-action="pour_food">🥣 倒猫粮</button>
       <button class="action-btn" data-action="scoop">🧹 铲屎</button>
@@ -524,11 +494,7 @@
   <script src="js/catalog_ui.js"></script>
   <script src="js/cat_mesh_data.js"></script>
   <script src="js/cat_fur_data.js"></script>
-  <script src="js/coco_skin_data.js"></script>
-  <script src="js/naiyou_skin_data.js"></script>
-  <script src="js/mashu_skin_data.js"></script>
   <script src="js/collision_system.js"></script>
-  <script src="js/assets/cat_avatars.js"></script>
   <script src="js/cat_personality.js"></script>
   <script src="js/rigged_cat_controller.js"></script>
   <script src="js/music_manager.js"></script>

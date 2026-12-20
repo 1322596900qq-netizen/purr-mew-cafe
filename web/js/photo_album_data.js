@@ -436,7 +436,10 @@ window.PhotoAlbumData = (function () {
   function getAlbumTotal() {
     const shots = snapshotShots().length;
     if (!isMemoryMode()) return TOTAL_PHOTOS + shots;
-    return getAllMemoryPhotos().length + SNAP_PAD_SLOTS + shots;
+    const mem = getAllMemoryPhotos();
+    // 对外分支相册为空时不再保留第 19 页的留白格
+    const pad = mem.length ? SNAP_PAD_SLOTS : 0;
+    return mem.length + pad + shots;
   }
 
   function getAlbumPhoto(i) {
@@ -453,8 +456,9 @@ window.PhotoAlbumData = (function () {
     }
     const mem = getAllMemoryPhotos();
     if (i < mem.length) return mem[i];
-    if (i < mem.length + SNAP_PAD_SLOTS) return getMemoryPhoto(i); // 第 19 页的留白
-    const shot = shots[i - mem.length - SNAP_PAD_SLOTS];
+    const pad = mem.length ? SNAP_PAD_SLOTS : 0;
+    if (i < mem.length + pad) return getMemoryPhoto(i); // 第 19 页的留白
+    const shot = shots[i - mem.length - pad];
     return shot ? shotToPhoto(shot, i) : null;
   }
 

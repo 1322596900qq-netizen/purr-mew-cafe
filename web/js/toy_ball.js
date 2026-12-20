@@ -21,9 +21,10 @@ window.ToyBallSystem = (function () {
   const GRAVITY = 24;
 
   // 对球的兴趣概率（每 0.6s 思考一次）：麻薯最爱玩，七七和奶油偶尔玩两下，coco 不玩
-  const INTEREST = { mashu: 0.95, qiqi: 0.45, naiyou: 0.4 };
+  // 对球的兴趣概率（每 0.6s 思考一次）：对外分支只有 cat01 一只占位猫
+  const INTEREST = { cat01: 0.6 };
   // 一轮最多玩几下，玩够就长时间不理会；麻薯不限次数（不在表里）
-  const PLAY_LIMITS = { qiqi: 2, naiyou: 2 };
+  const PLAY_LIMITS = {};
 
   const catStates = new Map();
   const busyCats = new Set();

@@ -659,7 +659,7 @@ window.PhotoWallSystem = (function () {
     // 6. 底部可点击 3D 墙面留言条（带左右黄铜图钉）
     const initWallMsg = (window.PhotoAlbumData && window.PhotoAlbumData.getWallMessage)
       ? window.PhotoAlbumData.getWallMessage()
-      : { text: '欢迎来到四猫暖光小屋，点这里写下你的专属留言条～', author: '铲屎官' };
+      : { text: '点这里写下你的专属留言条～', author: '铲屎官' };
     const noteStripTex = makeCanvasTexture(renderNoteStripCanvas(initWallMsg));
     const noteStripMat = new THREE.MeshStandardMaterial({
       map: noteStripTex,

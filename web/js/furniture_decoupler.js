@@ -28,11 +28,7 @@ window.FurnitureDecoupler = (function () {
   };
 
   const ENTRIES = [
-    // 4 只猫咪
-    { id: 'cat_qiqi',   name: '七七（金渐层长毛）', icon: '🧡', group: 'cat', category: 'cat', room: 'all', catKey: 'qiqi',   decoupleType: 'rigged_cat', collider: { shape: 'circle', r: 0.24, h: 0.42 }, perchY: null, desc: '温柔蓬松的金渐层长毛小猫，喜欢晒暖光与趴在沙发高处。' },
-    { id: 'cat_naiyou', name: '奶油（雪白布偶）',   icon: '🤍', group: 'cat', category: 'cat', room: 'all', catKey: 'naiyou', decoupleType: 'rigged_cat', collider: { shape: 'circle', r: 0.24, h: 0.42 }, perchY: null, desc: '蓝眼雪白长毛小猫，喜欢在软猫窝和地毯上打盹。' },
-    { id: 'cat_coco',   name: 'coco（烟灰蓝猫）',   icon: '💙', group: 'cat', category: 'cat', room: 'all', catKey: 'coco',   decoupleType: 'rigged_cat', collider: { shape: 'circle', r: 0.24, h: 0.42 }, perchY: null, desc: '机灵好奇的深灰蓝猫，最爱跳上电脑桌和茶几巡视。' },
-    { id: 'cat_mashu',  name: '麻薯（软糯三花）',   icon: '🤎', group: 'cat', category: 'cat', room: 'all', catKey: 'mashu',  decoupleType: 'rigged_cat', collider: { shape: 'circle', r: 0.24, h: 0.42 }, perchY: null, desc: '食欲旺盛的软糯小猫，常在猫粮盆与猫爬架间溜达。' },
+    // 对外分支：原四只猫（七七 / 奶油 / coco / 麻薯）的「取出猫咪」条目已移除
 
     // 5 件猫咪互动道具
     { id: 'food_bowl',   name: '双碗猫粮盆', icon: '🥣', group: 'pet_decor', category: 'pet_decor', decorTab: 'cat', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 0.84, d: 0.46, h: 0.22, hx: 0.42, hz: 0.23 }, perchY: null, desc: '干粮与清水双碗实木架，支持点击倒粮与猫咪干饭互动。' },

@@ -111,7 +111,7 @@ window.RoomManager = (function () {
     ctx.fillText(title || 'Cat House v9.0', 128, 74);
     ctx.font = '14px sans-serif';
     ctx.fillStyle = 'rgba(255,245,255,0.92)';
-    ctx.fillText(subtitle || '🐾 七七 · 奶油 · coco · 麻薯', 128, 108);
+    ctx.fillText(subtitle || '🐾 猫猫', 128, 108);
     const tex = new THREE.CanvasTexture(cv);
     tex.encoding = THREE.sRGBEncoding;
     tex.flipY = false;

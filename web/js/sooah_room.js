@@ -132,7 +132,7 @@ window.SooahRoom = (function () {
     ctx.fillText('~ Sooah Airy Room ~', 128, 76);
     ctx.font = '14px sans-serif';
     ctx.fillStyle = '#9c6bc4';
-    ctx.fillText('🐾 七七 · 奶油 · coco · 麻薯', 128, 108);
+    ctx.fillText('🐾 猫猫', 128, 108);
     const tex = new THREE.CanvasTexture(cv);
     tex.encoding = THREE.sRGBEncoding;
     tex.flipY = false;

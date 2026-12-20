@@ -581,61 +581,46 @@
     return (window.CatPersonality && window.CatPersonality.getProfile) ? window.CatPersonality.getProfile(k) : {};
   }
 
-  // 四只独立小猫（保持原有 22 骨骼解剖拓扑与 21006 顶点零改动）
-  const qiqi = window.RiggedCatController.createRiggedCat(scene, {
-    key: 'qiqi', name: '七七', bowlLabel: '七七', scale: 1.25,
-    initCraving: getCatProf('qiqi').initCraving, cravingRate: getCatProf('qiqi').cravingRate,
-    initToilet: getCatProf('qiqi').initToilet, toiletRate: getCatProf('qiqi').toiletRate,
-    initSleepy: getCatProf('qiqi').initSleepy, sleepyRate: getCatProf('qiqi').sleepyRate,
-    initPlay: getCatProf('qiqi').initPlay, playRate: getCatProf('qiqi').playRate,
-    startPos: { x: -0.6, z: -0.5 }, startYaw: 0.52
+  // 对外分支：原有四只猫（七七 / 奶油 / coco / 麻薯）已移除，只保留「猫猫系统」本身。
+  // 这里生成 1 只中性占位猫（无个人皮肤数据），用于验证需求 / 寻路 / 玩具球 / 换装 / 拍照全部可用。
+  // 接入新猫：把模型放进 cat_mesh_data.js，再往 CAT_ROSTER 里加一项即可；
+  // 若想一只猫都不要，把 CAT_ROSTER 设为 []（HUD 与交互会自动降级）。
+  const CAT_ROSTER = [
+    { key: 'cat01', name: '猫猫', scale: 1.1, startPos: { x: 0.2, z: 0.6 }, startYaw: 0.4 }
+  ];
+  const cats = [];
+  const catByKey = {};
+  CAT_ROSTER.forEach(function (def) {
+    const prof = getCatProf(def.key);
+    const c = window.RiggedCatController.createRiggedCat(scene, {
+      key: def.key,
+      name: def.name,
+      bowlLabel: def.name,
+      scale: def.scale,
+      initCraving: prof.initCraving,
+      cravingRate: prof.cravingRate,
+      initToilet: prof.initToilet,
+      toiletRate: prof.toiletRate,
+      initSleepy: prof.initSleepy,
+      sleepyRate: prof.sleepyRate,
+      initPlay: prof.initPlay,
+      playRate: prof.playRate,
+      startPos: def.startPos,
+      startYaw: def.startYaw
+    });
+    cats.push(c);
+    catByKey[def.key] = c;
   });
-  const naiyou = window.RiggedCatController.createRiggedCat(scene, {
-    key: 'naiyou', name: '奶油', bowlLabel: '奶油', scale: 1.25,
-    initCraving: getCatProf('naiyou').initCraving, cravingRate: getCatProf('naiyou').cravingRate,
-    initToilet: getCatProf('naiyou').initToilet, toiletRate: getCatProf('naiyou').toiletRate,
-    initSleepy: getCatProf('naiyou').initSleepy, sleepyRate: getCatProf('naiyou').sleepyRate,
-    initPlay: getCatProf('naiyou').initPlay, playRate: getCatProf('naiyou').playRate,
-    skin: window.NAIYOU_SKIN_DATA || null,
-    startPos: { x:  1.1, z: -1.1 }, startYaw: 0.36
-  });
-  const coco = window.RiggedCatController.createRiggedCat(scene, {
-    key: 'coco', name: 'coco', bowlLabel: 'coco', scale: 1.25,
-    initCraving: getCatProf('coco').initCraving, cravingRate: getCatProf('coco').cravingRate,
-    initToilet: getCatProf('coco').initToilet, toiletRate: getCatProf('coco').toiletRate,
-    initSleepy: getCatProf('coco').initSleepy, sleepyRate: getCatProf('coco').sleepyRate,
-    initPlay: getCatProf('coco').initPlay, playRate: getCatProf('coco').playRate,
-    skin: window.COCO_SKIN_DATA || null,
-    startPos: { x:  1.2, z:  1.2 }, startYaw: 0.25
-  });
-  // v10.9.0：告别流程选择「好的，分开吧...」或分支 B 后，麻薯被小陈带走 —— 永久不再创建
-  const FAREWELL_STATE = (window.PhotoAlbumData && window.PhotoAlbumData.getFarewellState)
-    ? window.PhotoAlbumData.getFarewellState() : { done: false, deleteMochi: false };
-  const MOCHI_GONE = !!(FAREWELL_STATE.done && FAREWELL_STATE.deleteMochi);
-  let mashu = MOCHI_GONE ? null : window.RiggedCatController.createRiggedCat(scene, {
-    key: 'mashu', name: '麻薯', bowlLabel: '麻薯', scale: 0.95,
-    initCraving: getCatProf('mashu').initCraving, cravingRate: getCatProf('mashu').cravingRate,
-    initToilet: getCatProf('mashu').initToilet, toiletRate: getCatProf('mashu').toiletRate,
-    initSleepy: getCatProf('mashu').initSleepy, sleepyRate: getCatProf('mashu').sleepyRate,
-    initPlay: getCatProf('mashu').initPlay, playRate: getCatProf('mashu').playRate,
-    skin: window.MASHU_SKIN_DATA || null,
-    startPos: { x: -0.5, z:  1.4 }, startYaw: 0.45
-  });
-
-  const cats = mashu ? [qiqi, naiyou, coco, mashu] : [qiqi, naiyou, coco];
-  const catByKey = mashu ? { qiqi, naiyou, coco, mashu } : { qiqi, naiyou, coco };
-  if (!mashu) {
-    const mashuTab = document.querySelector('.cat-tab[data-cat="mashu"]');
-    if (mashuTab && mashuTab.parentNode) mashuTab.parentNode.removeChild(mashuTab);
-    const allTab = document.querySelector('.cat-tab[data-cat="all"]');
-    if (allTab) allTab.textContent = '🐾 三猫';
-    const moodLabelEl0 = document.getElementById('mood-label');
-    if (moodLabelEl0) moodLabelEl0.textContent = '七七';
-  }
+  // 旧代码里仍会引用这几个名字（特殊行为分支），对外分支统一置空/指向占位猫
+  const qiqi = cats[0] || null;
+  const naiyou = null;
+  const coco = null;
+  let mashu = null;
+  const MOCHI_GONE = true;
   let colliderDebug = null;
 
   let selectedTarget = 'all';
-  let hudCat = mashu || qiqi;
+  let hudCat = cats[0] || null;
   let camGlide = null;
   let isCloseup = false;
   let isDecorMode = false;
@@ -680,7 +665,7 @@
   controls.addEventListener('start', function () { camGlide = null; });
 
   function getActiveCats() { return catByKey[selectedTarget] ? [catByKey[selectedTarget]] : cats; }
-  function getTargetLabel() { return catByKey[selectedTarget] ? catByKey[selectedTarget].name : (mashu ? '七七、奶油、coco 和麻薯' : '七七、奶油和 coco'); }
+  function getTargetLabel() { return catByKey[selectedTarget] ? catByKey[selectedTarget].name : (cats.length ? cats[0].name : '猫猫'); }
 
   function getOpenCornerDir() {
     const v = DEFAULT_CAM.clone().sub(DEFAULT_TGT);
@@ -1152,7 +1137,7 @@
         wanderPaths.delete(qiqi);
         qiqi.setMode('call', { obstacles: room.obstacles || [], bounds: room.bounds || null, cameraPos: camera.position, allCats: cats });
         showCatBubble(qiqi, 'curious', 2.8);
-        setStatus('🖐️ 正在慢慢撸「' + c.name + '」～ 黏人的七七吃醋争宠，小跑过来求贴贴啦！');
+        setStatus('🖐️ 正在慢慢撸「' + c.name + '」～ 它舒服得眯起了眼睛');
       }
     }
     return true;
@@ -2099,7 +2084,7 @@
   function openWallNoteModal() {
     if (!pwModal || !window.PhotoAlbumData) return;
     if (isAlbumReadOnly()) {
-      if (pwSubEl) pwSubEl.textContent = '💌 这是小陈留在相册上的话';
+      if (pwSubEl) pwSubEl.textContent = '💌 这是相册上的留言';
       return;
     }
     pwModalMode = 'wall';
@@ -4873,11 +4858,11 @@
     const displayCats = isPersonalityShowAll ? cats : (focusCat ? [focusCat] : cats);
     if (ppTitleEl) {
       ppTitleEl.textContent = isPersonalityShowAll
-        ? (mashu ? '🐾 四猫性格档案' : '🐾 三猫性格档案')
+        ? '🐾 猫猫性格档案'
         : ('🐾 猫咪档案 · ' + (focusCat ? focusCat.name : ''));
     }
     if (btnPpExpandAll) {
-      btnPpExpandAll.textContent = isPersonalityShowAll ? '收起只看当前 ▲' : (mashu ? '展开全部四猫 ▼' : '展开全部三猫 ▼');
+      btnPpExpandAll.textContent = isPersonalityShowAll ? '收起只看当前 ▲' : '展开全部猫猫 ▼';
     }
     const parts = [isPersonalityShowAll ? 'ALL' : 'ONE'];
     for (let i = 0; i < displayCats.length; i++) {

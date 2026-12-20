@@ -1,111 +1,47 @@
 /**
- * 四只猫猫性格档案、MBTI、馋度/饱食度评级与行为权重配置（v10.4）
- * - 七七 (INFJ)：黏人争宠
- * - 奶油 (ISTP)：到处抓抓（抓沙发/键盘/床概率 2×）
- * - coco (ISFP)：乖乖安静（偏爱窝在猫窝/沙发/床上舔毛休息）
- * - 麻薯 (ENTP)：活泼好动（静止发呆减半 0.5×，跳来跳去概率翻倍 2×）
+ * 对外分支 · 猫猫性格档案（单只中性占位猫）
+ * ------------------------------------------------------------------
+ * 原有四只猫（七七 / 奶油 / coco / 麻薯）的档案已全部移除。
+ * 这里只保留 1 只中性占位猫 cat01（默认毛色 / 无个人皮肤数据），
+ * 用来验证需求系统、寻路、玩具球、换装与 HUD 都能正常工作。
+ *
+ * 接入新猫时：在 PROFILES 里加一条（key 任意），再在 main.js 的 CAT_ROSTER 里加一项即可。
  */
 window.CatPersonality = (function () {
   'use strict';
 
   const PROFILES = {
-    qiqi: {
-      key: 'qiqi',
-      name: '七七',
-      mbti: 'INFJ',
-      trait: '黏人争宠',
-      accent: '#f5a642',
-      desc: '温柔敏感爱贴贴，见你摸别的猫会吃醋跑来蹭蹭求关注。',
-      idleScale: 0.95,
+    cat01: {
+      key: 'cat01',
+      name: '猫猫',
+      mbti: 'ISFP',
+      trait: '安静乖巧',
+      accent: '#d9a066',
+      desc: '中性占位猫：性情温和，正常吃、睡、玩、抓抓。等待接入新猫模型。',
+      idleScale: 1.0,
       jumpMult: 1.0,
-      scratchMult: 0.9,
+      scratchMult: 1.0,
       cozyGroomMult: 1.0,
-      clingyMult: 2.2,
-      initCraving: 34,
+      clingyMult: 1.0,
+      initCraving: 36,
       cravingRate: 0.95,
-      initToilet: 26,
-      toiletRate: 0.88,
+      initToilet: 28,
+      toiletRate: 0.90,
       initSleepy: 38,
       sleepyRate: 1.00,
-      initPlay: 42,
+      initPlay: 46,
       playRate: 1.00
-    },
-    naiyou: {
-      key: 'naiyou',
-      name: '奶油',
-      mbti: 'ISTP',
-      trait: '到处抓抓',
-      accent: '#f0d3b0',
-      desc: '极度手痒磨爪狂魔，一半行为都在抓沙发、床、键盘和猫抓板！',
-      idleScale: 0.80,
-      jumpMult: 1.0,
-      scratchMult: 2.0,
-      cozyGroomMult: 0.85,
-      clingyMult: 1.0,
-      initCraving: 44,
-      cravingRate: 1.02,
-      initToilet: 32,
-      toiletRate: 0.96,
-      initSleepy: 30,
-      sleepyRate: 0.90,
-      initPlay: 58,
-      playRate: 1.25
-    },
-    coco: {
-      key: 'coco',
-      name: 'coco',
-      mbti: 'ISFP',
-      trait: '乖乖安静',
-      accent: '#7aa7e8',
-      desc: '温顺慢节奏，一半时间都在沙发、床、猫窝或桌上乖乖揣手手，偶尔安静舔毛打盹。',
-      idleScale: 1.25,
-      jumpMult: 0.65,
-      scratchMult: 0.45,
-      cozyGroomMult: 2.35,
-      clingyMult: 0.9,
-      initCraving: 24,
-      cravingRate: 0.82,
-      initToilet: 22,
-      toiletRate: 0.80,
-      initSleepy: 54,
-      sleepyRate: 1.25,
-      initPlay: 28,
-      playRate: 0.72
-    },
-    mashu: {
-      key: 'mashu',
-      name: '麻薯',
-      mbti: 'ENTP',
-      trait: '活泼好动',
-      accent: '#d89a6c',
-      desc: '精力爆棚小马达，几乎停不下来（发呆极短），跳来跳去概率翻倍。',
-      idleScale: 0.25,
-      jumpMult: 2.0,
-      scratchMult: 1.1,
-      cozyGroomMult: 0.72,
-      clingyMult: 1.1,
-      initCraving: 52,
-      cravingRate: 1.22,
-      initToilet: 38,
-      toiletRate: 1.15,
-      initSleepy: 26,
-      sleepyRate: 0.85,
-      initPlay: 64,
-      playRate: 1.35
     }
   };
 
   const NAME_TO_KEY = {
-    '七七': 'qiqi',
-    '奶油': 'naiyou',
-    'coco': 'coco',
-    '麻薯': 'mashu'
+    '猫猫': 'cat01'
   };
 
   function resolveKey(keyOrCat) {
-    if (!keyOrCat) return 'qiqi';
+    if (!keyOrCat) return 'cat01';
     if (typeof keyOrCat === 'string') {
-      return PROFILES[keyOrCat] ? keyOrCat : (NAME_TO_KEY[keyOrCat] || 'qiqi');
+      return PROFILES[keyOrCat] ? keyOrCat : (NAME_TO_KEY[keyOrCat] || 'cat01');
     }
     if (keyOrCat.state && keyOrCat.state.catKey && PROFILES[keyOrCat.state.catKey]) {
       return keyOrCat.state.catKey;
@@ -113,12 +49,12 @@ window.CatPersonality = (function () {
     if (keyOrCat.name && NAME_TO_KEY[keyOrCat.name]) {
       return NAME_TO_KEY[keyOrCat.name];
     }
-    return 'qiqi';
+    return 'cat01';
   }
 
   function getProfile(keyOrCat) {
     const k = resolveKey(keyOrCat);
-    const p = PROFILES[k] || PROFILES.qiqi;
+    const p = PROFILES[k] || PROFILES.cat01;
     const avatar = (window.CAT_AVATARS && window.CAT_AVATARS[k]) || '';
     return Object.assign({ avatar }, p);
   }
@@ -184,7 +120,7 @@ window.CatPersonality = (function () {
 
   return {
     PROFILES,
-    ORDER: ['qiqi', 'naiyou', 'coco', 'mashu'],
+    ORDER: ['cat01'],
     resolveKey,
     getProfile,
     getCravingInfo,
