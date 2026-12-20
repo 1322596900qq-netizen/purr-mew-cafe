@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -9,6 +10,48 @@ public static class BuildScripts
     static readonly string[] Scenes = { "Assets/Scenes/Sample.unity" };
 
     static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+
+    static void ConfigureBrandingAndSplash()
+    {
+        PlayerSettings.companyName = "PurrMew";
+        PlayerSettings.productName = "呼噜喵语馆";
+
+        // 1. 替换全部平台应用图标为新 Logo（Assets/Icons/app_icon_512.png）
+        const string iconPath = "Assets/Icons/app_icon_512.png";
+        AssetDatabase.ImportAsset(iconPath, ImportAssetOptions.ForceUpdate);
+        var iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>(iconPath);
+        if (iconTex != null)
+        {
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { iconTex }, IconKind.Any);
+
+            int[] standSizes = PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Application);
+            if (standSizes != null && standSizes.Length > 0)
+            {
+                var arr = new Texture2D[standSizes.Length];
+                for (int i = 0; i < arr.Length; i++) arr[i] = iconTex;
+                PlayerSettings.SetIcons(NamedBuildTarget.Standalone, arr, IconKind.Application);
+            }
+
+            int[] androidSizes = PlayerSettings.GetIconSizes(NamedBuildTarget.Android, IconKind.Application);
+            if (androidSizes != null && androidSizes.Length > 0)
+            {
+                var arr = new Texture2D[androidSizes.Length];
+                for (int i = 0; i < arr.Length; i++) arr[i] = iconTex;
+                PlayerSettings.SetIcons(NamedBuildTarget.Android, arr, IconKind.Application);
+            }
+            Debug.Log("[BuildScripts] Applied custom app icon: " + iconPath);
+        }
+
+        // 2. 配置引擎启动页：关闭默认引擎 Logo，统一底色为 Logo 暖奶油色 #f3dec4（若引擎个人版强制展示原生启动页则用同色暖背景衔接）
+        PlayerSettings.SplashScreen.show = false;
+        PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.SplashScreen.backgroundColor = new Color(0.953f, 0.871f, 0.769f, 1f);
+        PlayerSettings.SplashScreen.overlayOpacity = 0f;
+
+        // 强制重新导入新 UI 资源（pet_hand.png & app_logo.png）
+        AssetDatabase.ImportAsset("Assets/Resources/UI/pet_hand.png", ImportAssetOptions.ForceUpdate);
+        AssetDatabase.ImportAsset("Assets/Resources/UI/app_logo.png", ImportAssetOptions.ForceUpdate);
+    }
 
     static void Finish(BuildReport report, string outPath)
     {
@@ -23,8 +66,7 @@ public static class BuildScripts
         Directory.CreateDirectory(outDir);
         string apk = Path.Combine(outDir, "PurrMewCafe.apk");
 
-        PlayerSettings.companyName = "PurrMew";
-        PlayerSettings.productName = "呼噜喵语馆";
+        ConfigureBrandingAndSplash();
         PlayerSettings.bundleVersion = "1.0.0";
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.purrmew.cafe");
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
@@ -77,6 +119,7 @@ public static class BuildScripts
         string outDir = Path.Combine(ProjectRoot, "Build", "Windows");
         Directory.CreateDirectory(outDir);
         string exe = Path.Combine(outDir, "PurrMewCafe.exe");
+        ConfigureBrandingAndSplash();
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.defaultIsFullScreen = false;
         PlayerSettings.defaultScreenWidth = 1280;

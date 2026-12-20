@@ -1,9 +1,9 @@
 {
   "cell": 64,
   "cols": 12,
-  "rows": 8,
+  "rows": 9,
   "width": 768,
-  "height": 512,
+  "height": 576,
   "entries": [
     {
       "glyph": "🎅",
@@ -484,6 +484,56 @@
       "glyph": "🐉",
       "col": 11,
       "row": 7
+    },
+    {
+      "glyph": "🏠",
+      "col": 0,
+      "row": 8
+    },
+    {
+      "glyph": "💾",
+      "col": 1,
+      "row": 8
+    },
+    {
+      "glyph": "💭",
+      "col": 2,
+      "row": 8
+    },
+    {
+      "glyph": "💕",
+      "col": 3,
+      "row": 8
+    },
+    {
+      "glyph": "😳",
+      "col": 4,
+      "row": 8
+    },
+    {
+      "glyph": "🍚",
+      "col": 5,
+      "row": 8
+    },
+    {
+      "glyph": "🦘",
+      "col": 6,
+      "row": 8
+    },
+    {
+      "glyph": "🚶",
+      "col": 7,
+      "row": 8
+    },
+    {
+      "glyph": "🚨",
+      "col": 8,
+      "row": 8
+    },
+    {
+      "glyph": "💧",
+      "col": 9,
+      "row": 8
     }
   ]
 }

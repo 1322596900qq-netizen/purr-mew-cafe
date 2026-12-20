@@ -118,6 +118,13 @@ public class FarewellUiController
     // Full-screen White Curtain transition
     Image whiteCurtainImg;
 
+    // Floating Toast inside Farewell overlay (e.g. "请先看完留言吧....")
+    GameObject fwToastObj;
+    CanvasGroup fwToastCg;
+    Text fwToastTxt;
+    float fwToastTimer;
+    bool subscribedTagHint;
+
     // Cached procedural textures
     static Sprite s_vignetteSprite;
     static Texture2D s_scanlineTex;
@@ -161,7 +168,31 @@ public class FarewellUiController
         UiSpriteFactory.StretchFill(whiteCurtainImg.rectTransform);
         whiteCurtainImg.gameObject.SetActive(false);
 
+        // 7. Topmost Farewell Toast (shown when clicking A2 breakup button before finishing all 60 tags)
+        var tBg = UiSpriteFactory.CreateImage("FwToast", rootRt, UiSpriteFactory.PillSprite, new Color(0.11f, 0.08f, 0.14f, 0.94f), false);
+        tBg.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+        tBg.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        tBg.rectTransform.pivot = new Vector2(0.5f, 0f);
+        tBg.rectTransform.anchoredPosition = new Vector2(0f, 54f);
+        tBg.rectTransform.sizeDelta = new Vector2(248f, 38f);
+        fwToastCg = tBg.gameObject.AddComponent<CanvasGroup>();
+        fwToastCg.alpha = 0f;
+        fwToastCg.blocksRaycasts = false;
+        fwToastTxt = UiSpriteFactory.CreateText("Txt", tBg.transform, "请先看完留言吧....", 14, UiSpriteFactory.Hex("#ffebd2"), TextAnchor.MiddleCenter, FontStyle.Bold);
+        UiSpriteFactory.StretchFill(fwToastTxt.rectTransform, 16f, 4f, 16f, 4f);
+        fwToastObj = tBg.gameObject;
+        fwToastObj.SetActive(false);
+
         rootObj.SetActive(false);
+    }
+
+    void ShowFwToast(string msg)
+    {
+        if (fwToastObj == null || fwToastTxt == null) return;
+        fwToastTxt.text = string.IsNullOrEmpty(msg) ? "请先看完留言吧...." : msg;
+        fwToastTimer = 2.4f;
+        fwToastObj.SetActive(true);
+        if (fwToastCg != null) fwToastCg.alpha = 1f;
     }
 
     static void EnsureProceduralAssets()
@@ -991,9 +1022,17 @@ public class FarewellUiController
         bool running = fw != null && fw.IsRunning;
         if (rootObj == null) return;
 
+        if (!subscribedTagHint && fw != null)
+        {
+            fw.OnTagBlockedHint += ShowFwToast;
+            subscribedTagHint = true;
+        }
+
         if (!running)
         {
             if (rootObj.activeSelf) rootObj.SetActive(false);
+            if (fwToastObj != null) fwToastObj.SetActive(false);
+            fwToastTimer = 0f;
             lastStep = FarewellFlow.Step.None;
             return;
         }
@@ -1048,6 +1087,20 @@ public class FarewellUiController
 
         TickDialogCard(fw, dt, port);
         TickSparks(dt);
+        if (fwToastTimer > 0f && fwToastObj != null && fwToastCg != null)
+        {
+            fwToastTimer -= dt;
+            if (fwToastTimer <= 0f)
+            {
+                fwToastTimer = 0f;
+                fwToastCg.alpha = 0f;
+                fwToastObj.SetActive(false);
+            }
+            else
+            {
+                fwToastCg.alpha = fwToastTimer < 0.35f ? Mathf.Clamp01(fwToastTimer / 0.35f) : 1f;
+            }
+        }
     }
 
     void UpdateDimAndBackdrop(FarewellFlow fw, float dt)
@@ -1097,13 +1150,13 @@ public class FarewellUiController
             TickSobGlitch(spec.sobGlitch, Time.unscaledTime);
         }
 
-        // Buttons fade-in + interactability + A2 tag wait gray-out + double-confirm label
+        // Buttons fade-in + interactability + A2 tag wait gray-out (still clickable to trigger "请先看完留言吧...." toast!) + double-confirm label
         bool btnsVis = fw.AreButtonsVisible();
         bool waitBlocked = spec.hasTagCloud && !fw.AreAllTagsClicked;
-        bool canClick = fw.AreButtonsInteractable();
+        bool canReceiveClick = btnsVis && !fw.IsTransitioning;
         btnsCg.alpha = btnsVis ? fw.ButtonsFadeAlpha : 0f;
-        btnsCg.interactable = canClick;
-        btnsCg.blocksRaycasts = canClick;
+        btnsCg.interactable = canReceiveClick;
+        btnsCg.blocksRaycasts = canReceiveClick;
 
         for (int i = 0; i < stepBtns.Count; i++)
         {
@@ -1122,7 +1175,7 @@ public class FarewellUiController
             sb.bg.color = bgCol;
             sb.mainTxt.color = txtCol;
             if (sb.rt.GetComponent<Image>() != null) sb.rt.GetComponent<Image>().color = borderCol;
-            sb.btn.interactable = canClick;
+            sb.btn.interactable = canReceiveClick;
         }
 
         // A2 60 peripheral tags + progressively glowing gold Cancel button

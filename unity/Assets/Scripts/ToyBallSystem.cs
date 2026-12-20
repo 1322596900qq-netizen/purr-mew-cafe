@@ -191,11 +191,14 @@ public class ToyBallSystem : MonoBehaviour
     {
         if (!IsHeld || BallTransform == null || currentSpec == null) return;
         var b = currentSpec.bounds;
-        float pad = BallRadius * 0.9f;
+        float pad = BallRadius + 0.14f;
         wx = Mathf.Clamp(wx, b.minX + pad, b.maxX - pad);
         wz = Mathf.Clamp(wz, b.minZ + pad, b.maxZ - pad);
         float y = (HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(wx, wz) : 0f) + BallRadius + 0.35f;
-        BallTransform.position = new Vector3(wx, y, wz);
+        Vector3 p = new Vector3(wx, y, wz);
+        Vector3 dummyVel = Vector3.zero;
+        ResolveBallObstacles(ref p, ref dummyVel, checkWalkable: false);
+        BallTransform.position = p;
     }
 
     public void ReleaseThrow(Vector3 throwVel)
@@ -305,33 +308,151 @@ public class ToyBallSystem : MonoBehaviour
         }
     }
 
+    void ResolveBallObstacles(ref Vector3 pos, ref Vector3 vel, bool checkWalkable)
+    {
+        if (currentSpec != null)
+        {
+            var b = currentSpec.bounds;
+            float pad = BallRadius + 0.14f;
+            if (pos.x < b.minX + pad) { pos.x = b.minX + pad; vel.x = Mathf.Abs(vel.x) * 0.45f; }
+            if (pos.x > b.maxX - pad) { pos.x = b.maxX - pad; vel.x = -Mathf.Abs(vel.x) * 0.45f; }
+            if (pos.z < b.minZ + pad) { pos.z = b.minZ + pad; vel.z = Mathf.Abs(vel.z) * 0.45f; }
+            if (pos.z > b.maxZ - pad) { pos.z = b.maxZ - pad; vel.z = -Mathf.Abs(vel.z) * 0.45f; }
+        }
+
+        var hpa = HpaPathfinder.Instance;
+        if (hpa != null && hpa.ActiveObstacles != null)
+        {
+            var obs = hpa.ActiveObstacles;
+            float rad = BallRadius + 0.03f;
+            float bottom = pos.y - BallRadius;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int i = 0; i < obs.Count; i++)
+                {
+                    var o = obs[i];
+                    float blockTop = Mathf.Max(o.maxY, o.topY);
+                    if (blockTop < 0.08f) continue; // 忽略薄地毯/猫抓板
+                    if (bottom > blockTop + 0.06f) continue;
+
+                    if (o.isCircle)
+                    {
+                        float dx = pos.x - o.x, dz = pos.z - o.z;
+                        float d = Mathf.Sqrt(dx * dx + dz * dz);
+                        float need = o.r + rad;
+                        if (d < need)
+                        {
+                            float nx = d > 0.0001f ? dx / d : 1f;
+                            float nz = d > 0.0001f ? dz / d : 0f;
+                            pos.x = o.x + nx * need;
+                            pos.z = o.z + nz * need;
+                            float vd = vel.x * nx + vel.z * nz;
+                            if (vd < 0f)
+                            {
+                                vel.x -= 1.45f * vd * nx;
+                                vel.z -= 1.45f * vd * nz;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        float cx = Mathf.Clamp(pos.x, o.minX, o.maxX);
+                        float cz = Mathf.Clamp(pos.z, o.minZ, o.maxZ);
+                        float dx = pos.x - cx, dz = pos.z - cz;
+                        float d = Mathf.Sqrt(dx * dx + dz * dz);
+                        if (d < rad)
+                        {
+                            if (d > 0.0001f)
+                            {
+                                float nx = dx / d, nz = dz / d;
+                                pos.x = cx + nx * rad;
+                                pos.z = cz + nz * rad;
+                                float vd = vel.x * nx + vel.z * nz;
+                                if (vd < 0f)
+                                {
+                                    vel.x -= 1.45f * vd * nx;
+                                    vel.z -= 1.45f * vd * nz;
+                                }
+                            }
+                            else
+                            {
+                                float dl = pos.x - o.minX, dr = o.maxX - pos.x;
+                                float dn = pos.z - o.minZ, df = o.maxZ - pos.z;
+                                float m = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(dn, df));
+                                if (m == dl) { pos.x = o.minX - rad; vel.x = -Mathf.Abs(vel.x) * 0.55f; }
+                                else if (m == dr) { pos.x = o.maxX + rad; vel.x = Mathf.Abs(vel.x) * 0.55f; }
+                                else if (m == dn) { pos.z = o.minZ - rad; vel.z = -Mathf.Abs(vel.z) * 0.55f; }
+                                else { pos.z = o.maxZ + rad; vel.z = Mathf.Abs(vel.z) * 0.55f; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 额外兜底：确保落地滚动的大皮球永远不会滚进床底/墙外等猫猫无法到达的死角！
+        if (checkWalkable && hpa != null)
+        {
+            float floorY = hpa.SampleHeight(pos.x, pos.z);
+            if (pos.y - BallRadius <= floorY + 0.16f && !hpa.IsWalkable(pos.x, pos.z))
+            {
+                if (hpa.FindNearestWalkable(pos.x, pos.z, 6, out Vector2 ok))
+                {
+                    float dx = ok.x - pos.x, dz = ok.y - pos.z;
+                    float len = Mathf.Sqrt(dx * dx + dz * dz);
+                    pos.x = ok.x;
+                    pos.z = ok.y;
+                    if (len > 0.001f)
+                    {
+                        float nx = dx / len, nz = dz / len;
+                        float vd = vel.x * nx + vel.z * nz;
+                        if (vd < 0f)
+                        {
+                            vel.x -= 1.55f * vd * nx;
+                            vel.z -= 1.55f * vd * nz;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (currentSpec != null)
+        {
+            var b = currentSpec.bounds;
+            float pad = BallRadius + 0.14f;
+            pos.x = Mathf.Clamp(pos.x, b.minX + pad, b.maxX - pad);
+            pos.z = Mathf.Clamp(pos.z, b.minZ + pad, b.maxZ - pad);
+        }
+    }
+
     void IntegrateBall(float dt)
     {
         Vector3 pos = BallTransform.position;
         Vector3 vel = Velocity;
-        vel.y -= 13.5f * dt;
-        pos += vel * dt;
+        float horizSp = Mathf.Sqrt(vel.x * vel.x + vel.z * vel.z);
+        int subSteps = Mathf.Clamp(Mathf.CeilToInt((horizSp * dt) / Mathf.Max(0.08f, BallRadius * 0.42f)), 1, 6);
+        float subDt = dt / subSteps;
 
-        var b = currentSpec.bounds;
-        float pad = BallRadius * 0.9f;
-        if (pos.x < b.minX + pad) { pos.x = b.minX + pad; vel.x = Mathf.Abs(vel.x) * 0.35f; }
-        if (pos.x > b.maxX - pad) { pos.x = b.maxX - pad; vel.x = -Mathf.Abs(vel.x) * 0.35f; }
-        if (pos.z < b.minZ + pad) { pos.z = b.minZ + pad; vel.z = Mathf.Abs(vel.z) * 0.35f; }
-        if (pos.z > b.maxZ - pad) { pos.z = b.maxZ - pad; vel.z = -Mathf.Abs(vel.z) * 0.35f; }
+        for (int s = 0; s < subSteps; s++)
+        {
+            vel.y -= 13.5f * subDt;
+            pos += vel * subDt;
+            ResolveBallObstacles(ref pos, ref vel, checkWalkable: true);
 
-        float floorY = (HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(pos.x, pos.z) : 0f) + BallRadius;
-        if (pos.y <= floorY)
-        {
-            pos.y = floorY;
-            vel.y = Mathf.Abs(vel.y) > 2.8f ? -vel.y * 0.24f : 0f;
-            float damp = Mathf.Exp(-2.8f * dt);
-            vel.x *= damp; vel.z *= damp;
-            if (Mathf.Sqrt(vel.x * vel.x + vel.z * vel.z) < 0.24f && Mathf.Abs(vel.y) < 0.35f) vel = Vector3.zero;
-        }
-        else
-        {
-            float damp = Mathf.Exp(-0.5f * dt);
-            vel.x *= damp; vel.z *= damp;
+            float floorY = (HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(pos.x, pos.z) : 0f) + BallRadius;
+            if (pos.y <= floorY)
+            {
+                pos.y = floorY;
+                vel.y = Mathf.Abs(vel.y) > 2.8f ? -vel.y * 0.24f : 0f;
+                float damp = Mathf.Exp(-2.8f * subDt);
+                vel.x *= damp; vel.z *= damp;
+                if (Mathf.Sqrt(vel.x * vel.x + vel.z * vel.z) < 0.24f && Mathf.Abs(vel.y) < 0.35f) vel = Vector3.zero;
+            }
+            else
+            {
+                float damp = Mathf.Exp(-0.5f * subDt);
+                vel.x *= damp; vel.z *= damp;
+            }
         }
 
         BallTransform.position = pos;

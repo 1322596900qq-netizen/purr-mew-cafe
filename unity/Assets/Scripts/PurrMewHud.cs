@@ -48,9 +48,11 @@ public class PurrMewHud : MonoBehaviour
     readonly List<string> catTabKeys = new List<string>();
     GameObject mashuTabGo;
 
-    Image utilOutfitBg, utilDecorBg, utilQualityBg, utilColliderBg, utilDayNightBg;
+    Image utilHomeBg, utilOutfitBg, utilDecorBg, utilQualityBg, utilColliderBg, utilDayNightBg;
     Image utilDayNightIcon;
     Text utilQualityTxt;
+    Text outfitMixBtnTxt;
+    RectTransform utilRowRt;
 
     // Mood HUD refs
     GameObject moodCardObj, moodReopenObj;
@@ -227,6 +229,14 @@ public class PurrMewHud : MonoBehaviour
         {
             case "personality":
                 personalityOpen = true;
+                personalityExpandedAll = false;
+                UpdatePersonalityPanelSize();
+                RebuildPersonalityBody();
+                break;
+            case "personality_all":
+                personalityOpen = true;
+                personalityExpandedAll = true;
+                UpdatePersonalityPanelSize();
                 RebuildPersonalityBody();
                 break;
             case "outfit":
@@ -373,18 +383,28 @@ public class PurrMewHud : MonoBehaviour
             catTabKeys.Add(k);
         }
 
-        // Row 3: 右侧 5 枚紧凑工具胶囊（换装 / 装修 / 画质 / 碰撞 / 昼夜 — 已按需求彻底移除绒毛开关！）
+        // Row 3: 右侧 6 枚紧凑工具胶囊（主页 / 换装 / 装修 / 画质 / 碰撞 / 昼夜 — 已按需求彻底移除绒毛开关！）
         var row3 = UiSpriteFactory.CreateRect("UtilRow", parent);
+        utilRowRt = row3;
         row3.anchorMin = new Vector2(1f, 1f);
         row3.anchorMax = new Vector2(1f, 1f);
         row3.pivot = new Vector2(1f, 1f);
         row3.anchoredPosition = new Vector2(-10f, -84f);
-        row3.sizeDelta = new Vector2(390f, 32f);
+        row3.sizeDelta = new Vector2(460f, 32f);
         var uHlg = row3.gameObject.AddComponent<HorizontalLayoutGroup>();
-        uHlg.spacing = 6f;
+        uHlg.spacing = 5f;
         uHlg.childAlignment = TextAnchor.MiddleRight;
         uHlg.childControlWidth = false;
         uHlg.childControlHeight = false;
+
+        UiSpriteFactory.CreateEmojiPillButton("BtnHome", row3, "🏠", 13f, "主页", 12, ColDarkBar, Color.white, () =>
+        {
+            outfitOpen = false;
+            personalityOpen = false;
+            musicSettingsOpen = false;
+            GameManager.Instance?.ReturnToHomeCover();
+        }, out utilHomeBg, out _, out _);
+        utilHomeBg.rectTransform.sizeDelta = new Vector2(64f, 28f);
 
         UiSpriteFactory.CreateEmojiPillButton("BtnOutfit", row3, "👕", 14f, "换装", 12, ColDarkBar, Color.white, () =>
         {
@@ -397,7 +417,7 @@ public class PurrMewHud : MonoBehaviour
                 RefreshOutfitCards();
             }
         }, out utilOutfitBg, out _, out _);
-        utilOutfitBg.rectTransform.sizeDelta = new Vector2(72f, 28f);
+        utilOutfitBg.rectTransform.sizeDelta = new Vector2(66f, 28f);
 
         UiSpriteFactory.CreateEmojiPillButton("BtnDecor", row3, "🛋️", 14f, "装修", 12, ColDarkBar, Color.white, () =>
         {
@@ -412,9 +432,9 @@ public class PurrMewHud : MonoBehaviour
                 RebuildDecorItems();
             }
         }, out utilDecorBg, out _, out _);
-        utilDecorBg.rectTransform.sizeDelta = new Vector2(72f, 28f);
+        utilDecorBg.rectTransform.sizeDelta = new Vector2(66f, 28f);
 
-        UiSpriteFactory.CreatePillButton("BtnQuality", row3, "画质:高", 12, ColDarkBar, Color.white, () =>
+        UiSpriteFactory.CreatePillButton("BtnQuality", row3, "画质:高", 11, ColDarkBar, Color.white, () =>
         {
             if (QualityManager.Instance != null)
             {
@@ -422,7 +442,7 @@ public class PurrMewHud : MonoBehaviour
                 ShowToast("已切换至画质：" + QualityManager.TierLabel(QualityManager.Instance.CurrentTier));
             }
         }, out utilQualityBg, out utilQualityTxt);
-        utilQualityBg.rectTransform.sizeDelta = new Vector2(68f, 28f);
+        utilQualityBg.rectTransform.sizeDelta = new Vector2(62f, 28f);
 
         UiSpriteFactory.CreateEmojiPillButton("BtnCollider", row3, "🛡️", 14f, "", 12, ColDarkBar, Color.white, () =>
         {
@@ -430,13 +450,18 @@ public class PurrMewHud : MonoBehaviour
             RefreshColliderDebugVisual(force: true);
             ShowToast(colliderDebugOn ? "已开启碰撞体轮廓可视化" : "已隐藏碰撞体轮廓");
         }, out utilColliderBg, out _, out _);
-        utilColliderBg.rectTransform.sizeDelta = new Vector2(32f, 28f);
+        utilColliderBg.rectTransform.sizeDelta = new Vector2(30f, 28f);
 
         UiSpriteFactory.CreateEmojiPillButton("BtnDayNight", row3, "☀️", 15f, "", 12, ColDarkBar, Color.white, () =>
         {
             RoomManager.Instance?.ToggleNight();
         }, out utilDayNightBg, out utilDayNightIcon, out _);
-        utilDayNightBg.rectTransform.sizeDelta = new Vector2(32f, 28f);
+        utilDayNightBg.rectTransform.sizeDelta = new Vector2(30f, 28f);
+    }
+
+    bool IsMochiGone()
+    {
+        return FarewellFlow.Instance != null && FarewellFlow.Instance.IsDone && FarewellFlow.Instance.State.deleteMochi;
     }
 
     void OnCatTabClicked(string key)
@@ -445,7 +470,7 @@ public class PurrMewHud : MonoBehaviour
         if (key == "all")
         {
             OrbitCameraTouch.Instance?.ApplyDefaultOverview(false);
-            CatAiCoordinator.Instance?.SetStatusMessage("已切回四猫全览视角～");
+            CatAiCoordinator.Instance?.SetStatusMessage(IsMochiGone() ? "已切回三猫全览视角～" : "已切回四猫全览视角～");
         }
         else
         {
@@ -583,14 +608,14 @@ public class PurrMewHud : MonoBehaviour
         moodReopenObj.SetActive(false);
     }
 
-    // ---------- Mode Banner (摸头 / 倒猫粮 / 铲屎 / 跟随) ----------
+    // ---------- Mode Banner (摸头 / 倒猫粮 / 铲屎 / 跟随 — 1:1 Web 位于底栏上方居中，绝不遮挡顶部工具栏与状态卡！) ----------
     void BuildModeBanner(Transform parent)
     {
         var bg = UiSpriteFactory.CreateImage("ModeBanner", parent, UiSpriteFactory.PillSprite, UiSpriteFactory.Hex("#2e213d", 0.94f), true);
-        bg.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-        bg.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-        bg.rectTransform.pivot = new Vector2(0.5f, 1f);
-        bg.rectTransform.anchoredPosition = new Vector2(0f, -90f);
+        bg.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+        bg.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        bg.rectTransform.pivot = new Vector2(0.5f, 0f);
+        bg.rectTransform.anchoredPosition = new Vector2(0f, 96f);
         bg.rectTransform.sizeDelta = new Vector2(420f, 34f);
         modeBannerObj = bg.gameObject;
 
@@ -848,7 +873,7 @@ public class PurrMewHud : MonoBehaviour
         syncingSliders = false;
     }
 
-    // ---------- Personality Panel (1:1 对齐 12_ui_personality.png) ----------
+    // ---------- Personality Panel (1:1 复刻 Web .personality-panel + .pp-card：圆形彩框头像 + MBTI + 性格 + 实时状态徽章 + 完整简介 + 5维动态 Emoji 渐变条，零重叠！) ----------
     void BuildPersonalityPanel(Transform parent)
     {
         var card = UiSpriteFactory.CreateImage("PersonalityPanel", parent, UiSpriteFactory.CardSprite, ColDarkCard, true);
@@ -856,13 +881,19 @@ public class PurrMewHud : MonoBehaviour
         card.rectTransform.anchorMax = new Vector2(0f, 1f);
         card.rectTransform.pivot = new Vector2(0f, 1f);
         card.rectTransform.anchoredPosition = new Vector2(10f, -226f);
-        card.rectTransform.sizeDelta = new Vector2(286f, 266f);
+        card.rectTransform.sizeDelta = new Vector2(322f, 258f);
         personalityRoot = card.gameObject;
 
-        persHeaderTxt = UiSpriteFactory.CreateText("PersHeader", card.transform, "猫咪档案 · 麻薯", 13, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+        var headEm = EmojiAtlas.CreateEmojiImage(card.transform, "🐾", 14f, "PersHeadEm");
+        headEm.rectTransform.anchorMin = new Vector2(0f, 1f);
+        headEm.rectTransform.anchorMax = new Vector2(0f, 1f);
+        headEm.rectTransform.pivot = new Vector2(0f, 1f);
+        headEm.rectTransform.anchoredPosition = new Vector2(12f, -13f);
+
+        persHeaderTxt = UiSpriteFactory.CreateText("PersHeader", card.transform, "猫咪档案 · 麻薯", 13, UiSpriteFactory.Hex("#ffebd2"), TextAnchor.MiddleLeft, FontStyle.Bold);
         persHeaderTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
         persHeaderTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
-        persHeaderTxt.rectTransform.offsetMin = new Vector2(14f, -34f);
+        persHeaderTxt.rectTransform.offsetMin = new Vector2(30f, -34f);
         persHeaderTxt.rectTransform.offsetMax = new Vector2(-38f, -6f);
 
         UiSpriteFactory.CreateIconButton("BtnClosePers", card.transform, UiSpriteFactory.CircleSprite, UiSpriteFactory.Hex("#433554"), UiSpriteFactory.CloseIconSprite, Color.white, 12f, () => personalityOpen = false, out var pxBg, out _);
@@ -876,24 +907,27 @@ public class PurrMewHud : MonoBehaviour
         var sRt = scroll.GetComponent<RectTransform>();
         sRt.anchorMin = Vector2.zero;
         sRt.anchorMax = Vector2.one;
-        sRt.offsetMin = new Vector2(8f, 38f);
+        sRt.offsetMin = new Vector2(8f, 40f);
         sRt.offsetMax = new Vector2(-8f, -36f);
 
+        // 关键修复：childControlHeight = true + childForceExpandHeight = false，确保每张卡按 preferredHeight 精确排布，彻底杜绝卡片重叠！
         var vlg = persBodyContent.gameObject.AddComponent<VerticalLayoutGroup>();
         vlg.spacing = 8f;
-        vlg.padding = new RectOffset(4, 4, 4, 4);
+        vlg.padding = new RectOffset(2, 2, 4, 6);
         vlg.childControlWidth = true;
-        vlg.childControlHeight = false;
+        vlg.childControlHeight = true;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
         var csf = persBodyContent.gameObject.AddComponent<ContentSizeFitter>();
+        csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        UiSpriteFactory.CreatePillButton("BtnExpandAll", card.transform, "展开全部四猫 ▼", 12, UiSpriteFactory.Hex("#352946"), UiSpriteFactory.Hex("#ebd8f5"), () =>
+        UiSpriteFactory.CreatePillButton("BtnExpandAll", card.transform, "展开全部四猫 ▼", 12, UiSpriteFactory.Hex("#443354"), UiSpriteFactory.Hex("#ffebd2"), () =>
         {
             personalityExpandedAll = !personalityExpandedAll;
-            var rt = personalityRoot.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(286f, personalityExpandedAll ? 420f : 266f);
+            UpdatePersonalityPanelSize();
             RebuildPersonalityBody();
-        }, out var exBg, out persExpandBtnTxt);
+        }, out var exBg, out persExpandBtnTxt, UiSpriteFactory.SmallCardSprite);
         exBg.rectTransform.anchorMin = new Vector2(0f, 0f);
         exBg.rectTransform.anchorMax = new Vector2(1f, 0f);
         exBg.rectTransform.offsetMin = new Vector2(10f, 6f);
@@ -902,15 +936,29 @@ public class PurrMewHud : MonoBehaviour
         personalityRoot.SetActive(false);
     }
 
+    void UpdatePersonalityPanelSize()
+    {
+        if (personalityRoot == null) return;
+        var rt = personalityRoot.GetComponent<RectTransform>();
+        float w = lastPortrait ? 356f : 322f;
+        float h = personalityExpandedAll ? (lastPortrait ? 430f : 426f) : 258f;
+        rt.sizeDelta = new Vector2(w, h);
+    }
+
     void RebuildPersonalityBody()
     {
         if (persBodyContent == null) return;
         for (int i = persBodyContent.childCount - 1; i >= 0; i--)
             Destroy(persBodyContent.GetChild(i).gameObject);
 
+        bool mochiGone = IsMochiGone();
         var active = GetFocusCat();
-        persHeaderTxt.text = personalityExpandedAll ? "猫咪档案 · 全部猫咪" : ("猫咪档案 · " + (active != null ? active.displayName : "七七"));
-        persExpandBtnTxt.text = personalityExpandedAll ? "收起单猫卡片 ▲" : "展开全部四猫 ▼";
+        persHeaderTxt.text = personalityExpandedAll
+            ? (mochiGone ? "三猫性格档案" : "四猫性格档案")
+            : ("猫咪档案 · " + (active != null ? active.displayName : "七七"));
+        persExpandBtnTxt.text = personalityExpandedAll
+            ? "收起只看当前 ▲"
+            : (mochiGone ? "展开全部三猫 ▼" : "展开全部四猫 ▼");
 
         var list = new List<RiggedCatController>();
         if (personalityExpandedAll)
@@ -921,76 +969,163 @@ public class PurrMewHud : MonoBehaviour
         }
         else if (active != null) list.Add(active);
 
+        var ai = CatAiCoordinator.Instance;
         for (int idx = 0; idx < list.Count; idx++)
         {
             var cat = list[idx];
             var prof = CatPersonality.Get(cat.catKey);
-            var item = UiSpriteFactory.CreateImage("CatCard_" + cat.catKey, persBodyContent, UiSpriteFactory.SmallCardSprite, UiSpriteFactory.Hex("#2e243d", 0.92f), true);
-            var le = item.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = 182f;
+            bool isSel = active == cat;
+            Color cardBorderCol = isSel ? new Color(1.0f, 0.776f, 0.478f, 0.62f) : new Color(1f, 1f, 1f, 0.14f);
+            Color cardBgCol = isSel ? UiSpriteFactory.Hex("#47302a", 0.94f) : UiSpriteFactory.Hex("#2c223b", 0.92f);
 
-            // Header row: Name + MBTI + Trait + 招手按钮
-            var nm = UiSpriteFactory.CreateText("Nm", item.transform, $"{cat.displayName}  [{prof.mbti}] {prof.trait}", 12, UiSpriteFactory.Hex("#ffe4ad"), TextAnchor.MiddleLeft, FontStyle.Bold);
-            nm.rectTransform.anchorMin = new Vector2(0f, 1f);
-            nm.rectTransform.anchorMax = new Vector2(1f, 1f);
-            nm.rectTransform.offsetMin = new Vector2(10f, -26f);
-            nm.rectTransform.offsetMax = new Vector2(-86f, -4f);
+            var borderImg = UiSpriteFactory.CreateImage("CatCard_" + cat.catKey, persBodyContent, UiSpriteFactory.SmallCardSprite, cardBorderCol, true);
+            var le = borderImg.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = 164f;
+            le.preferredHeight = 164f;
+            borderImg.rectTransform.sizeDelta = new Vector2(0f, 164f);
 
+            var item = UiSpriteFactory.CreateImage("Inner", borderImg.transform, UiSpriteFactory.SmallCardSprite, cardBgCol, false);
+            UiSpriteFactory.StretchFill(item.rectTransform, 1.2f, 1.2f, 1.2f, 1.2f);
+
+            // 点击整张猫卡即可选中并聚焦到该猫（1:1 Web .pp-card click）
             var capturedCat = cat;
-            UiSpriteFactory.CreatePillButton("BtnCallCat", item.transform, "向我招招手", 10, UiSpriteFactory.Hex("#4778b8"), Color.white, () =>
+            var cardBtn = borderImg.gameObject.AddComponent<Button>();
+            cardBtn.transition = Selectable.Transition.None;
+            cardBtn.onClick.AddListener(() =>
+            {
+                selectedCatKey = capturedCat.catKey;
+                hudFocusCatKey = capturedCat.catKey;
+                OrbitCameraTouch.Instance?.FocusCat(capturedCat, false);
+                RebuildPersonalityBody();
+            });
+
+            // 左侧：圆形彩色外框猫咪头像（1:1 Web .pp-avatar）
+            var ring = UiSpriteFactory.CreateImage("AvatarRing", item.transform, UiSpriteFactory.CircleSprite, prof.accent, false, Image.Type.Simple);
+            ring.rectTransform.anchorMin = new Vector2(0f, 1f);
+            ring.rectTransform.anchorMax = new Vector2(0f, 1f);
+            ring.rectTransform.pivot = new Vector2(0f, 1f);
+            ring.rectTransform.anchoredPosition = new Vector2(8f, -12f);
+            ring.rectTransform.sizeDelta = new Vector2(46f, 46f);
+
+            var avMaskImg = UiSpriteFactory.CreateImage("AvatarMask", ring.transform, UiSpriteFactory.CircleSprite, Color.white, false, Image.Type.Simple);
+            UiSpriteFactory.StretchFill(avMaskImg.rectTransform, 2.2f, 2.2f, 2.2f, 2.2f);
+            var avMask = avMaskImg.gameObject.AddComponent<Mask>();
+            avMask.showMaskGraphic = false;
+
+            var avRawGo = UiSpriteFactory.CreateRect("AvatarRaw", avMaskImg.transform);
+            UiSpriteFactory.StretchFill(avRawGo);
+            var avRaw = avRawGo.gameObject.AddComponent<RawImage>();
+            avRaw.raycastTarget = false;
+            if (catAvatars.TryGetValue(cat.catKey, out var avTex) && avTex != null) avRaw.texture = avTex;
+
+            // 头像下方：紧凑招手按钮
+            UiSpriteFactory.CreatePillButton("BtnCallCat", item.transform, "招手", 10, UiSpriteFactory.Hex("#4778b8"), Color.white, () =>
             {
                 CatAiCoordinator.Instance?.DirectCatsToAction("call", capturedCat);
                 OrbitCameraTouch.Instance?.FocusCat(capturedCat, false);
                 selectedCatKey = capturedCat.catKey;
                 hudFocusCatKey = capturedCat.catKey;
             }, out var cBg, out _);
-            cBg.rectTransform.anchorMin = new Vector2(1f, 1f);
-            cBg.rectTransform.anchorMax = new Vector2(1f, 1f);
-            cBg.rectTransform.pivot = new Vector2(1f, 1f);
-            cBg.rectTransform.anchoredPosition = new Vector2(-6f, -5f);
-            cBg.rectTransform.sizeDelta = new Vector2(76f, 20f);
+            cBg.rectTransform.anchorMin = new Vector2(0f, 1f);
+            cBg.rectTransform.anchorMax = new Vector2(0f, 1f);
+            cBg.rectTransform.pivot = new Vector2(0f, 1f);
+            cBg.rectTransform.anchoredPosition = new Vector2(8f, -64f);
+            cBg.rectTransform.sizeDelta = new Vector2(46f, 20f);
 
-            // Bio
-            var bio = UiSpriteFactory.CreateText("Bio", item.transform, prof.desc, 11, new Color(0.86f, 0.82f, 0.90f), TextAnchor.UpperLeft);
+            // 右侧顶部行：猫名 + MBTI 紫胶囊 + 性格金字 + 实时状态胶囊
+            var nm = UiSpriteFactory.CreateText("Nm", item.transform, cat.displayName, 13, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            nm.rectTransform.anchorMin = new Vector2(0f, 1f);
+            nm.rectTransform.anchorMax = new Vector2(0f, 1f);
+            nm.rectTransform.pivot = new Vector2(0f, 1f);
+            nm.rectTransform.anchoredPosition = new Vector2(60f, -8f);
+            nm.rectTransform.sizeDelta = new Vector2(40f, 20f);
+
+            var mbtiBg = UiSpriteFactory.CreateImage("MbtiBg", item.transform, UiSpriteFactory.PillSprite, UiSpriteFactory.Hex("#7c62db"), false);
+            mbtiBg.rectTransform.anchorMin = new Vector2(0f, 1f);
+            mbtiBg.rectTransform.anchorMax = new Vector2(0f, 1f);
+            mbtiBg.rectTransform.pivot = new Vector2(0f, 1f);
+            mbtiBg.rectTransform.anchoredPosition = new Vector2(100f, -9f);
+            mbtiBg.rectTransform.sizeDelta = new Vector2(38f, 17f);
+            var mbtiT = UiSpriteFactory.CreateText("MbtiT", mbtiBg.transform, prof.mbti, 9, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiSpriteFactory.StretchFill(mbtiT.rectTransform);
+
+            var traitT = UiSpriteFactory.CreateText("TraitT", item.transform, prof.trait, 10, UiSpriteFactory.Hex("#f4c76b"), TextAnchor.MiddleLeft, FontStyle.Bold);
+            traitT.rectTransform.anchorMin = new Vector2(0f, 1f);
+            traitT.rectTransform.anchorMax = new Vector2(0f, 1f);
+            traitT.rectTransform.pivot = new Vector2(0f, 1f);
+            traitT.rectTransform.anchoredPosition = new Vector2(142f, -8f);
+            traitT.rectTransform.sizeDelta = new Vector2(54f, 20f);
+
+            string actLbl = ai != null ? ai.GetCatActivityLabel(cat) : "静止发呆";
+            string actEm = ai != null ? ai.GetCatActivityEmoji(cat) : "💭";
+            var actPill = UiSpriteFactory.CreateImage("ActPill", item.transform, UiSpriteFactory.PillSprite, new Color(1f, 1f, 1f, 0.12f), false);
+            actPill.rectTransform.anchorMin = new Vector2(1f, 1f);
+            actPill.rectTransform.anchorMax = new Vector2(1f, 1f);
+            actPill.rectTransform.pivot = new Vector2(1f, 1f);
+            actPill.rectTransform.anchoredPosition = new Vector2(-6f, -8f);
+            actPill.rectTransform.sizeDelta = new Vector2(82f, 19f);
+            var aEmImg = EmojiAtlas.CreateEmojiImage(actPill.transform, actEm, 11f, "ActEm");
+            aEmImg.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            aEmImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            aEmImg.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+            var actTxt = UiSpriteFactory.CreateText("ActTxt", actPill.transform, actLbl, 9, UiSpriteFactory.Hex("#ffe7c4"), TextAnchor.MiddleLeft, FontStyle.Bold);
+            actTxt.rectTransform.anchorMin = Vector2.zero;
+            actTxt.rectTransform.anchorMax = Vector2.one;
+            actTxt.rectTransform.offsetMin = new Vector2(19f, 0f);
+            actTxt.rectTransform.offsetMax = new Vector2(-4f, 0f);
+
+            // 完整性格简介（清晰 2 行显示，不裁切）
+            var bio = UiSpriteFactory.CreateText("Bio", item.transform, prof.desc, 10, new Color(0.94f, 0.90f, 0.98f, 0.78f), TextAnchor.UpperLeft);
+            bio.lineSpacing = 1.15f;
             bio.rectTransform.anchorMin = new Vector2(0f, 1f);
             bio.rectTransform.anchorMax = new Vector2(1f, 1f);
-            bio.rectTransform.offsetMin = new Vector2(10f, -66f);
-            bio.rectTransform.offsetMax = new Vector2(-10f, -28f);
+            bio.rectTransform.offsetMin = new Vector2(60f, -60f);
+            bio.rectTransform.offsetMax = new Vector2(-8f, -30f);
 
-            // 5 bars (with color emoji + crisp masked rounded bars!)
+            // 5 维动态 Emoji 彩色渐变进度条 + 精确数值（1:1 Web .pp-bars）
             float[] vals = { cat.mood, cat.craving, cat.toilet, cat.sleepy, cat.play };
+            string[] dynEms =
+            {
+                CatPersonality.GetMoodEmoji(cat.mood),
+                CatPersonality.GetCravingEmoji(cat.craving),
+                CatPersonality.GetToiletEmoji(cat.toilet),
+                CatPersonality.GetSleepyEmoji(cat.sleepy),
+                CatPersonality.GetPlayEmoji(cat.play)
+            };
             for (int b = 0; b < 5; b++)
             {
-                float y = -74f - b * 20f;
-                var bem = EmojiAtlas.CreateEmojiImage(item.transform, BarEmojis[b], 13f, "BEm");
+                float y = -66f - b * 18.5f;
+                var bem = EmojiAtlas.CreateEmojiImage(item.transform, dynEms[b], 12f, "BEm");
                 bem.rectTransform.anchorMin = new Vector2(0f, 1f);
                 bem.rectTransform.anchorMax = new Vector2(0f, 1f);
                 bem.rectTransform.pivot = new Vector2(0f, 1f);
-                bem.rectTransform.anchoredPosition = new Vector2(10f, y - 1f);
+                bem.rectTransform.anchoredPosition = new Vector2(60f, y - 1f);
 
-                var bl = UiSpriteFactory.CreateText("BL", item.transform, BarLabels[b], 10, Color.white, TextAnchor.MiddleLeft);
+                var bl = UiSpriteFactory.CreateText("BL", item.transform, BarLabels[b], 10, new Color(0.94f, 0.90f, 0.98f), TextAnchor.MiddleLeft);
                 bl.rectTransform.anchorMin = new Vector2(0f, 1f);
                 bl.rectTransform.anchorMax = new Vector2(0f, 1f);
                 bl.rectTransform.pivot = new Vector2(0f, 1f);
-                bl.rectTransform.anchoredPosition = new Vector2(26f, y);
-                bl.rectTransform.sizeDelta = new Vector2(28f, 16f);
+                bl.rectTransform.anchoredPosition = new Vector2(75f, y);
+                bl.rectTransform.sizeDelta = new Vector2(26f, 15f);
 
                 var fl = UiSpriteFactory.CreateMaskedBar("Tr", item.transform, new Color(1, 1, 1, 0.14f),
                     UiSpriteFactory.GetGradientBarSprite(BarLeftCols[b], BarRightCols[b]), Color.white, out var tr);
                 tr.rectTransform.anchorMin = new Vector2(0f, 1f);
                 tr.rectTransform.anchorMax = new Vector2(1f, 1f);
-                tr.rectTransform.offsetMin = new Vector2(58f, y - 11f);
-                tr.rectTransform.offsetMax = new Vector2(-38f, y - 4f);
+                tr.rectTransform.offsetMin = new Vector2(104f, y - 10.5f);
+                tr.rectTransform.offsetMax = new Vector2(-34f, y - 3.5f);
                 fl.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(vals[b] / 100f), 1f);
 
-                var bv = UiSpriteFactory.CreateText("BV", item.transform, Mathf.RoundToInt(vals[b]).ToString(), 10, Color.white, TextAnchor.MiddleRight);
+                var bv = UiSpriteFactory.CreateText("BV", item.transform, Mathf.RoundToInt(vals[b]).ToString(), 10, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
                 bv.rectTransform.anchorMin = new Vector2(1f, 1f);
                 bv.rectTransform.anchorMax = new Vector2(1f, 1f);
                 bv.rectTransform.pivot = new Vector2(1f, 1f);
-                bv.rectTransform.anchoredPosition = new Vector2(-8f, y);
-                bv.rectTransform.sizeDelta = new Vector2(26f, 16f);
+                bv.rectTransform.anchoredPosition = new Vector2(-6f, y);
+                bv.rectTransform.sizeDelta = new Vector2(24f, 15f);
             }
         }
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(persBodyContent);
     }
 
     // ---------- Outfit Panel (1:1 对齐 13_ui_outfit.png) ----------
@@ -1079,7 +1214,7 @@ public class PurrMewHud : MonoBehaviour
             outfitCardIds.Add(oid);
         }
 
-        // 底部两按钮：✨ 四猫混搭试穿 | 全部脱下
+        // 底部两按钮：✨ 四/三猫混搭试穿 | 全部脱下
         UiSpriteFactory.CreateEmojiPillButton("BtnMixOutfits", card.transform, "✨", 14f, "四猫混搭试穿", 12, UiSpriteFactory.Hex("#5c4428"), UiSpriteFactory.Hex("#ffd085"), () =>
         {
             string[] picks = { "bee", "mcd", "star_wizard", "santa", "green_dino", "royal_king", "purple_witch", "mushroom", "toothless", "floral_dress", "reindeer" };
@@ -1088,8 +1223,8 @@ public class PurrMewHud : MonoBehaviour
                 if (cats[i] != null && cats[i].gameObject.activeInHierarchy)
                     CatOutfitSystem.Instance?.SetOutfit(cats[i], picks[UnityEngine.Random.Range(0, picks.Length)]);
             RefreshOutfitCards();
-            ShowToast("已为四只小猫随机混搭新衣服～");
-        }, out var mixBg, out _, out _);
+            ShowToast(IsMochiGone() ? "已为三只小猫随机混搭新衣服～" : "已为四只小猫随机混搭新衣服～");
+        }, out var mixBg, out _, out outfitMixBtnTxt);
         mixBg.rectTransform.anchorMin = new Vector2(0f, 0f);
         mixBg.rectTransform.anchorMax = new Vector2(0.5f, 0f);
         mixBg.rectTransform.offsetMin = new Vector2(10f, 8f);
@@ -1131,8 +1266,10 @@ public class PurrMewHud : MonoBehaviour
 
     void RefreshOutfitCards()
     {
+        bool mochiGone = IsMochiGone();
         var activeCat = selectedCatKey == "all" ? GetFocusCat() : CatAiCoordinator.Instance?.FindCatByKey(selectedCatKey);
-        outfitTargetBadgeTxt.text = selectedCatKey == "all" ? "当前：全部4只猫" : ("当前：" + (activeCat != null ? activeCat.displayName : selectedCatKey));
+        outfitTargetBadgeTxt.text = selectedCatKey == "all" ? (mochiGone ? "当前：三猫" : "当前：四猫") : ("当前：" + (activeCat != null ? activeCat.displayName : selectedCatKey));
+        if (outfitMixBtnTxt != null) outfitMixBtnTxt.text = mochiGone ? "三猫混搭试穿" : "四猫混搭试穿";
         string wornId = activeCat != null && CatOutfitSystem.Instance != null ? CatOutfitSystem.Instance.GetOutfit(activeCat) : "none";
         for (int i = 0; i < outfitCardIds.Count; i++)
         {
@@ -1141,30 +1278,33 @@ public class PurrMewHud : MonoBehaviour
         }
     }
 
-    // ---------- Decor Mode UI (1:1 对齐 14_ui_decor.png：奶油色底部抽屉 + 右侧竖向工具栏 + 3D 悬浮操作条) ----------
+    // ---------- Decor Mode UI (1:1 复刻 Web .decor-drawer + .decor-side-rail + .item-float-bar) ----------
     void BuildDecorUI(Transform parent)
     {
         var rt = UiSpriteFactory.CreateRect("DecorUIRoot", parent);
         UiSpriteFactory.StretchFill(rt);
         decorUiRoot = rt.gameObject;
 
-        // 底部奶油色圆角抽屉
-        var drawer = UiSpriteFactory.CreateImage("DecorDrawer", rt, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#f7f1e7", 0.96f), true);
-        decorDrawerRt = drawer.rectTransform;
+        // 底部奶油色玻璃圆角抽屉（外边框 #be9c7a + 内底 #fcf4e9）
+        var drawerBorder = UiSpriteFactory.CreateImage("DecorDrawer", rt, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#be9c7a", 0.55f), true);
+        decorDrawerRt = drawerBorder.rectTransform;
         decorDrawerRt.anchorMin = new Vector2(0.5f, 0f);
         decorDrawerRt.anchorMax = new Vector2(0.5f, 0f);
         decorDrawerRt.pivot = new Vector2(0.5f, 0f);
         decorDrawerRt.anchoredPosition = new Vector2(0f, 10f);
-        decorDrawerRt.sizeDelta = new Vector2(680f, 152f);
+        decorDrawerRt.sizeDelta = new Vector2(680f, 154f);
 
-        // 顶部类目胶囊行 + 右上绿色「✓ 完成」
+        var drawer = UiSpriteFactory.CreateImage("Inner", drawerBorder.transform, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#fcf4e9", 0.96f), false);
+        UiSpriteFactory.StretchFill(drawer.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
+
+        // 顶部类目胶囊行 + 右上渐变绿「✓ 完成」
         var tabRow = UiSpriteFactory.CreateRect("DecorTabs", drawer.transform);
         tabRow.anchorMin = new Vector2(0f, 1f);
         tabRow.anchorMax = new Vector2(1f, 1f);
-        tabRow.offsetMin = new Vector2(12f, -40f);
-        tabRow.offsetMax = new Vector2(-92f, -8f);
+        tabRow.offsetMin = new Vector2(8f, -38f);
+        tabRow.offsetMax = new Vector2(-74f, -8f);
         var thlg = tabRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-        thlg.spacing = 8f;
+        thlg.spacing = 4f;
         thlg.childAlignment = TextAnchor.MiddleLeft;
         thlg.childControlWidth = false;
         thlg.childControlHeight = false;
@@ -1173,30 +1313,44 @@ public class PurrMewHud : MonoBehaviour
 
         string[] cIds = { "all", "cat", "furn", "light", "plant" };
         string[] cNames = { "全部", "猫咪", "家具", "灯光", "植物" };
-        string[] cEmojis = { "✨", "🐾", "🛋️", "💡", "🪴" };
+        string[] cEmojis = { "", "🐾", "🛋️", "💡", "🪴" };
         for (int i = 0; i < cIds.Length; i++)
         {
             string cid = cIds[i];
-            UiSpriteFactory.CreateEmojiPillButton("DCat_" + cid, tabRow, cEmojis[i], 13f, cNames[i], 12, UiSpriteFactory.Hex("#ebe2d5"), UiSpriteFactory.Hex("#5c4a3c"), () =>
+            Image bg;
+            Text tx;
+            if (string.IsNullOrEmpty(cEmojis[i]))
             {
-                decorCatFilter = cid;
-                RebuildDecorItems();
-            }, out var bg, out _, out var tx);
-            bg.rectTransform.sizeDelta = new Vector2(68f, 26f);
+                UiSpriteFactory.CreatePillButton("DCat_" + cid, tabRow, cNames[i], 11, Color.white, UiSpriteFactory.Hex("#422e1f"), () =>
+                {
+                    decorCatFilter = cid;
+                    RebuildDecorItems();
+                }, out bg, out tx);
+                bg.rectTransform.sizeDelta = new Vector2(40f, 25f);
+            }
+            else
+            {
+                UiSpriteFactory.CreateEmojiPillButton("DCat_" + cid, tabRow, cEmojis[i], 11f, cNames[i], 11, UiSpriteFactory.Hex("#eadfcc"), UiSpriteFactory.Hex("#654b36"), () =>
+                {
+                    decorCatFilter = cid;
+                    RebuildDecorItems();
+                }, out bg, out _, out tx);
+                bg.rectTransform.sizeDelta = new Vector2(54f, 25f);
+            }
             decorCatBgs.Add(bg);
             decorCatTxts.Add(tx);
             decorCatIds.Add(cid);
         }
 
-        UiSpriteFactory.CreatePillButton("BtnDecorDone", drawer.transform, "✓ 完成", 12, UiSpriteFactory.Hex("#529b58"), Color.white, () =>
+        UiSpriteFactory.CreatePillButton("BtnDecorDone", drawer.transform, "✓ 完成", 11, UiSpriteFactory.Hex("#5aa54e"), Color.white, () =>
         {
             if (DecorSystem.Instance != null) DecorSystem.Instance.IsDecorMode = false;
         }, out var doneBg, out _);
         doneBg.rectTransform.anchorMin = new Vector2(1f, 1f);
         doneBg.rectTransform.anchorMax = new Vector2(1f, 1f);
         doneBg.rectTransform.pivot = new Vector2(1f, 1f);
-        doneBg.rectTransform.anchoredPosition = new Vector2(-10f, -8f);
-        doneBg.rectTransform.sizeDelta = new Vector2(72f, 28f);
+        doneBg.rectTransform.anchoredPosition = new Vector2(-8f, -8f);
+        doneBg.rectTransform.sizeDelta = new Vector2(60f, 26f);
 
         // 下方横向家具卡片滚动列表
         var dScroll = UiSpriteFactory.CreateScrollView("DecorScroll", drawer.transform, true, false, out decorItemContent);
@@ -1204,64 +1358,93 @@ public class PurrMewHud : MonoBehaviour
         dsRt.anchorMin = Vector2.zero;
         dsRt.anchorMax = Vector2.one;
         dsRt.offsetMin = new Vector2(10f, 10f);
-        dsRt.offsetMax = new Vector2(-10f, -46f);
+        dsRt.offsetMax = new Vector2(-10f, -44f);
 
         var dhlg = decorItemContent.gameObject.AddComponent<HorizontalLayoutGroup>();
         dhlg.spacing = 8f;
-        dhlg.padding = new RectOffset(4, 4, 4, 4);
+        dhlg.padding = new RectOffset(2, 2, 2, 2);
         dhlg.childAlignment = TextAnchor.MiddleLeft;
         dhlg.childControlWidth = false;
         dhlg.childControlHeight = false;
         var dcsf = decorItemContent.gameObject.AddComponent<ContentSizeFitter>();
         dcsf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        // 右侧竖向奶油工具栏（旋转 / 撤销 / 昼夜 / 清空 / 原屋 / 保存）
-        var rail = UiSpriteFactory.CreateImage("DecorSideRail", rt, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#f7f1e7", 0.94f), true);
-        rail.rectTransform.anchorMin = new Vector2(1f, 0.5f);
-        rail.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        rail.rectTransform.pivot = new Vector2(1f, 0.5f);
-        rail.rectTransform.anchoredPosition = new Vector2(-10f, 20f);
-        rail.rectTransform.sizeDelta = new Vector2(54f, 266f);
+        // 右侧竖向奶油工具栏（1:1 Web .decor-side-rail：每按钮上图标下小字！）
+        var railBorder = UiSpriteFactory.CreateImage("DecorSideRail", rt, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#b49270", 0.45f), true);
+        railBorder.rectTransform.anchorMin = new Vector2(1f, 0.5f);
+        railBorder.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        railBorder.rectTransform.pivot = new Vector2(1f, 0.5f);
+        railBorder.rectTransform.anchoredPosition = new Vector2(-10f, 18f);
+        railBorder.rectTransform.sizeDelta = new Vector2(54f, 294f);
+
+        var rail = UiSpriteFactory.CreateImage("Inner", railBorder.transform, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#fff9f0", 0.95f), false);
+        UiSpriteFactory.StretchFill(rail.rectTransform, 1.2f, 1.2f, 1.2f, 1.2f);
 
         var rvlg = rail.gameObject.AddComponent<VerticalLayoutGroup>();
-        rvlg.spacing = 5f;
-        rvlg.padding = new RectOffset(5, 5, 8, 8);
+        rvlg.spacing = 4f;
+        rvlg.padding = new RectOffset(5, 5, 6, 6);
         rvlg.childAlignment = TextAnchor.MiddleCenter;
         rvlg.childControlWidth = true;
         rvlg.childControlHeight = true;
 
-        AddRailButton(rail.transform, "旋转", UiSpriteFactory.Hex("#ebe2d5"), UiSpriteFactory.Hex("#4a3a2e"), () => DecorSystem.Instance?.RotateSelected(45f));
-        AddRailButton(rail.transform, "撤销", UiSpriteFactory.Hex("#ebe2d5"), UiSpriteFactory.Hex("#4a3a2e"), () => DecorSystem.Instance?.Undo());
-        AddRailButton(rail.transform, "昼夜", UiSpriteFactory.Hex("#ebe2d5"), UiSpriteFactory.Hex("#4a3a2e"), () => RoomManager.Instance?.ToggleNight());
-        AddRailButton(rail.transform, "清空", UiSpriteFactory.Hex("#f2d8d5"), UiSpriteFactory.Hex("#8f3535"), () => DecorSystem.Instance?.ClearAllItems(true));
-        AddRailButton(rail.transform, "原屋", UiSpriteFactory.Hex("#ebe2d5"), UiSpriteFactory.Hex("#4a3a2e"), () => DecorSystem.Instance?.ResetToDefaultForCurrentRoom());
-        AddRailButton(rail.transform, "保存", UiSpriteFactory.Hex("#529b58"), Color.white, () =>
+        AddDecorRailButton(rail.transform, "↻", "", "旋转", new Color(0, 0, 0, 0), UiSpriteFactory.Hex("#523b29"), () => DecorSystem.Instance?.RotateSelected(45f));
+        AddDecorRailButton(rail.transform, "↩", "", "撤销", new Color(0, 0, 0, 0), UiSpriteFactory.Hex("#523b29"), () => DecorSystem.Instance?.Undo());
+        AddDecorRailButton(rail.transform, "", "🌙", "昼夜", new Color(0, 0, 0, 0), UiSpriteFactory.Hex("#523b29"), () => RoomManager.Instance?.ToggleNight());
+        AddDecorRailButton(rail.transform, "", "🧹", "清空", new Color(0.95f, 0.85f, 0.84f, 0.55f), UiSpriteFactory.Hex("#8f3535"), () => DecorSystem.Instance?.ClearAllItems(true));
+        AddDecorRailButton(rail.transform, "", "🏠", "原屋", new Color(0, 0, 0, 0), UiSpriteFactory.Hex("#523b29"), () => DecorSystem.Instance?.ResetToDefaultForCurrentRoom());
+        AddDecorRailButton(rail.transform, "", "💾", "保存", UiSpriteFactory.Hex("#5aa54e"), Color.white, () =>
         {
             if (DecorSystem.Instance != null) DecorSystem.Instance.IsDecorMode = false;
             ShowToast("已保存当前房间装修布局");
         });
 
         // 选中家具时的 3D 世界投影浮动条（✓ / ↻ / ✕）
-        var wb = UiSpriteFactory.CreateImage("DecorWorldBar", rt, UiSpriteFactory.PillSprite, UiSpriteFactory.Hex("#fffaf2", 0.95f), true);
+        var wb = UiSpriteFactory.CreateImage("DecorWorldBar", rt, UiSpriteFactory.PillSprite, UiSpriteFactory.Hex("#fffaf2", 0.96f), true);
         decorWorldBar = wb.rectTransform;
-        decorWorldBar.sizeDelta = new Vector2(118f, 34f);
+        decorWorldBar.sizeDelta = new Vector2(118f, 36f);
         var whlg = wb.gameObject.AddComponent<HorizontalLayoutGroup>();
         whlg.spacing = 6f;
         whlg.padding = new RectOffset(6, 6, 4, 4);
         whlg.childControlWidth = true;
         whlg.childControlHeight = true;
 
-        UiSpriteFactory.CreateIconButton("WOk", wb.transform, UiSpriteFactory.CircleSprite, UiSpriteFactory.Hex("#529b58"), UiSpriteFactory.CheckIconSprite, Color.white, 16f, () => DecorSystem.Instance?.SelectItem(null), out _, out _);
+        UiSpriteFactory.CreateIconButton("WOk", wb.transform, UiSpriteFactory.CircleSprite, UiSpriteFactory.Hex("#4ea352"), UiSpriteFactory.CheckIconSprite, Color.white, 16f, () => DecorSystem.Instance?.SelectItem(null), out _, out _);
         UiSpriteFactory.CreateIconButton("WRot", wb.transform, UiSpriteFactory.CircleSprite, UiSpriteFactory.Hex("#e09848"), UiSpriteFactory.RotateIconSprite, Color.white, 16f, () => DecorSystem.Instance?.RotateSelected(45f), out _, out _);
-        UiSpriteFactory.CreateIconButton("WDel", wb.transform, UiSpriteFactory.CircleSprite, UiSpriteFactory.Hex("#cf5252"), UiSpriteFactory.CloseIconSprite, Color.white, 14f, () => DecorSystem.Instance?.DeleteSelected(), out _, out _);
+        UiSpriteFactory.CreateIconButton("WDel", wb.transform, UiSpriteFactory.CircleSprite, UiSpriteFactory.Hex("#d9534f"), UiSpriteFactory.CloseIconSprite, Color.white, 14f, () => DecorSystem.Instance?.DeleteSelected(), out _, out _);
         decorWorldBar.gameObject.SetActive(false);
 
         decorUiRoot.SetActive(false);
     }
 
-    static void AddRailButton(Transform parent, string label, Color bg, Color fg, UnityEngine.Events.UnityAction cb)
+    static void AddDecorRailButton(Transform parent, string symbolText, string emojiKey, string label, Color bg, Color fg, UnityEngine.Events.UnityAction cb)
     {
-        UiSpriteFactory.CreatePillButton("Rail_" + label, parent, label, 11, bg, fg, cb, out _, out _, UiSpriteFactory.SmallCardSprite);
+        var btnImg = UiSpriteFactory.CreateImage("Rail_" + label, parent, UiSpriteFactory.SmallCardSprite, bg, true);
+        var btn = btnImg.gameObject.AddComponent<Button>();
+        btn.targetGraphic = btnImg;
+        btn.onClick.AddListener(cb);
+
+        if (!string.IsNullOrEmpty(emojiKey))
+        {
+            var em = EmojiAtlas.CreateEmojiImage(btnImg.transform, emojiKey, 16f, "Ico");
+            em.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            em.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            em.rectTransform.pivot = new Vector2(0.5f, 1f);
+            em.rectTransform.anchoredPosition = new Vector2(0f, -5f);
+        }
+        else
+        {
+            var sym = UiSpriteFactory.CreateText("Sym", btnImg.transform, symbolText, 16, fg, TextAnchor.MiddleCenter, FontStyle.Bold);
+            sym.rectTransform.anchorMin = new Vector2(0f, 0.42f);
+            sym.rectTransform.anchorMax = new Vector2(1f, 1f);
+            sym.rectTransform.offsetMin = Vector2.zero;
+            sym.rectTransform.offsetMax = Vector2.zero;
+        }
+
+        var lbl = UiSpriteFactory.CreateText("Lbl", btnImg.transform, label, 10, fg, TextAnchor.MiddleCenter, FontStyle.Bold);
+        lbl.rectTransform.anchorMin = new Vector2(0f, 0f);
+        lbl.rectTransform.anchorMax = new Vector2(1f, 0.46f);
+        lbl.rectTransform.offsetMin = Vector2.zero;
+        lbl.rectTransform.offsetMax = Vector2.zero;
     }
 
     void RebuildDecorItems()
@@ -1270,23 +1453,25 @@ public class PurrMewHud : MonoBehaviour
         for (int i = 0; i < decorCatIds.Count; i++)
         {
             bool sel = decorCatIds[i] == decorCatFilter;
-            decorCatBgs[i].color = sel ? UiSpriteFactory.Hex("#df8752") : UiSpriteFactory.Hex("#ebe2d5");
-            decorCatTxts[i].color = sel ? Color.white : UiSpriteFactory.Hex("#5c4a3c");
+            decorCatBgs[i].color = sel ? Color.white : UiSpriteFactory.Hex("#eadfcc");
+            decorCatTxts[i].color = sel ? UiSpriteFactory.Hex("#422e1f") : UiSpriteFactory.Hex("#654b36");
         }
         for (int i = decorItemContent.childCount - 1; i >= 0; i--)
             Destroy(decorItemContent.GetChild(i).gameObject);
 
-        Color[] catSwatches = { UiSpriteFactory.Hex("#e59a54"), UiSpriteFactory.Hex("#8e72b8"), UiSpriteFactory.Hex("#f2c249"), UiSpriteFactory.Hex("#52a868") };
         for (int i = 0; i < DecorSystem.Catalog.Length; i++)
         {
             var meta = DecorSystem.Catalog[i];
             if (decorCatFilter != "all" && meta.category != decorCatFilter) continue;
             string tid = meta.id;
-            Color sw = meta.category == "cat" ? catSwatches[0] : (meta.category == "furn" ? catSwatches[1] : (meta.category == "light" ? catSwatches[2] : catSwatches[3]));
 
-            var tile = UiSpriteFactory.CreateImage("DItem_" + tid, decorItemContent, UiSpriteFactory.SmallCardSprite, UiSpriteFactory.Hex("#fffbf4"), true);
-            tile.rectTransform.sizeDelta = new Vector2(88f, 86f);
-            var btn = tile.gameObject.AddComponent<Button>();
+            // 1:1 Web .decor-card：暖棕色细边 #cdb294 + 奶白卡片 #fffcf7
+            var tileBorder = UiSpriteFactory.CreateImage("DItem_" + tid, decorItemContent, UiSpriteFactory.SmallCardSprite, UiSpriteFactory.Hex("#cdb294", 0.65f), true);
+            tileBorder.rectTransform.sizeDelta = new Vector2(82f, 88f);
+            var tile = UiSpriteFactory.CreateImage("Inner", tileBorder.transform, UiSpriteFactory.SmallCardSprite, UiSpriteFactory.Hex("#fffcf7"), false);
+            UiSpriteFactory.StretchFill(tile.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
+
+            var btn = tileBorder.gameObject.AddComponent<Button>();
             btn.targetGraphic = tile;
             btn.onClick.AddListener(() =>
             {
@@ -1297,14 +1482,14 @@ public class PurrMewHud : MonoBehaviour
                 ShowToast($"已摆放「{meta.name}」，拖拽可调整位置");
             });
 
-            var em = EmojiAtlas.CreateEmojiImage(tile.transform, meta.icon, 32f, "EmojiIco");
+            var em = EmojiAtlas.CreateEmojiImage(tile.transform, meta.icon, 30f, "EmojiIco");
             em.rectTransform.anchoredPosition = new Vector2(0f, 15f);
 
-            var nm = UiSpriteFactory.CreateText("Name", tile.transform, meta.name, 11, UiSpriteFactory.Hex("#47372b"), TextAnchor.MiddleCenter, FontStyle.Bold);
+            var nm = UiSpriteFactory.CreateText("Name", tile.transform, meta.name, 10, UiSpriteFactory.Hex("#4d3726"), TextAnchor.MiddleCenter, FontStyle.Bold);
             nm.rectTransform.anchorMin = new Vector2(0f, 0f);
             nm.rectTransform.anchorMax = new Vector2(1f, 0.44f);
-            nm.rectTransform.offsetMin = new Vector2(4f, 4f);
-            nm.rectTransform.offsetMax = new Vector2(-4f, 0f);
+            nm.rectTransform.offsetMin = new Vector2(3f, 3f);
+            nm.rectTransform.offsetMax = new Vector2(-3f, 0f);
         }
     }
 
@@ -1488,15 +1673,20 @@ public class PurrMewHud : MonoBehaviour
         if (modeBannerObj != null)
         {
             var mRt = modeBannerObj.GetComponent<RectTransform>();
-            mRt.anchoredPosition = new Vector2(0f, portrait ? -122f : -90f);
+            mRt.anchoredPosition = new Vector2(0f, portrait ? 154f : 96f);
             mRt.sizeDelta = new Vector2(portrait ? 366f : 420f, 34f);
         }
         if (personalityRoot != null)
-            personalityRoot.GetComponent<RectTransform>().anchoredPosition = new Vector2(10f, portrait ? -258f : -226f);
+        {
+            personalityRoot.GetComponent<RectTransform>().anchoredPosition = new Vector2(10f, portrait ? -274f : -226f);
+            UpdatePersonalityPanelSize();
+        }
+        if (utilRowRt != null)
+            utilRowRt.sizeDelta = new Vector2(portrait ? 370f : 460f, 32f);
         if (statusPillRt != null)
             statusPillRt.sizeDelta = new Vector2(portrait ? 368f : 480f, 28f);
         if (decorDrawerRt != null)
-            decorDrawerRt.sizeDelta = new Vector2(portrait ? 366f : 680f, 152f);
+            decorDrawerRt.sizeDelta = new Vector2(portrait ? 366f : 680f, 154f);
     }
 
     void UpdateTopBarsVisuals(bool inDecor)
@@ -1508,11 +1698,18 @@ public class PurrMewHud : MonoBehaviour
             roomBtnBgs[i].color = active ? ColCoralActive : ColDarkBtn;
         }
 
-        bool mochiGone = FarewellFlow.Instance != null && FarewellFlow.Instance.IsDone && FarewellFlow.Instance.State.deleteMochi;
+        bool mochiGone = IsMochiGone();
         if (mashuTabGo != null) mashuTabGo.SetActive(!mochiGone);
+        if (mochiGone)
+        {
+            if (selectedCatKey == "mashu") selectedCatKey = "all";
+            if (hudFocusCatKey == "mashu") hudFocusCatKey = "qiqi";
+        }
 
         for (int i = 0; i < catTabKeys.Count; i++)
         {
+            if (catTabKeys[i] == "all")
+                catTabTxts[i].text = mochiGone ? "三猫" : "四猫";
             bool active = catTabKeys[i] == selectedCatKey;
             catTabBgs[i].color = active ? ColAmberActive : Color.clear;
             catTabTxts[i].color = active ? UiSpriteFactory.Hex("#261608") : new Color(0.95f, 0.92f, 0.98f);
@@ -1551,10 +1748,17 @@ public class PurrMewHud : MonoBehaviour
         moodTraitTxt.text = prof.trait + " ▾";
         if (catAvatars.TryGetValue(cat.catKey, out var av) && av != null) moodAvatarRaw.texture = av;
 
-        if (moodBarIcons[0] != null)
+        string[] dynMoodEm =
         {
-            string mEm = cat.mood >= 85f ? "🥰" : (cat.mood >= 70f ? "😍" : (cat.mood >= 40f ? "😊" : "🥺"));
-            moodBarIcons[0].sprite = EmojiAtlas.GetSprite(mEm);
+            CatPersonality.GetMoodEmoji(cat.mood),
+            CatPersonality.GetCravingEmoji(cat.craving),
+            CatPersonality.GetToiletEmoji(cat.toilet),
+            CatPersonality.GetSleepyEmoji(cat.sleepy),
+            CatPersonality.GetPlayEmoji(cat.play)
+        };
+        for (int i = 0; i < 5; i++)
+        {
+            if (moodBarIcons[i] != null) moodBarIcons[i].sprite = EmojiAtlas.GetSprite(dynMoodEm[i]);
         }
         float[] vals = { cat.mood, cat.craving, cat.toilet, cat.sleepy, cat.play };
         for (int i = 0; i < 5; i++)
@@ -1615,13 +1819,13 @@ public class PurrMewHud : MonoBehaviour
         modeBannerObj.SetActive(!string.IsNullOrEmpty(banner) && !inDecor);
         if (modeBannerObj.activeSelf) modeBannerTxt.text = banner;
 
-        // In portrait mode, shift MoodCard cleanly below ModeBanner when ModeBanner is visible (zero overlap!)
+        // MoodCard keeps clean fixed vertical position below UtilRow in portrait (ModeBanner now sits cleanly above BottomDock!)
         if (moodCardObj != null)
         {
             var mRt = moodCardObj.GetComponent<RectTransform>();
             if (mRt != null)
             {
-                float targetY = lastPortrait ? (modeBannerObj.activeSelf ? -174f : -134f) : -90f;
+                float targetY = lastPortrait ? -122f : -86f;
                 var p = mRt.anchoredPosition;
                 if (Mathf.Abs(p.y - targetY) > 0.5f) mRt.anchoredPosition = new Vector2(p.x, targetY);
             }

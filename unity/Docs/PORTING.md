@@ -91,8 +91,22 @@
 - **6 场景自动化回归（`PurrMewVerificationTest.RunMatrix`）**：**6/6 PASS**（`allPassed=True`，11 房 1720 Mesh、4 猫 60s 0 越界 0 NaN、22 次切房 LRU=2、188 回忆 + 157 留言、360 次装修增删 1-DC、14 音频 + 32 换装 + 60 告别标签）
 - **Windows 产物**：`D:\gitcode\purr-mew-cafe\unity\Build\Windows\PurrMewCafe.exe`（横屏 `1280×720` 与竖屏 `390×844` 全项视觉自测通过）
 - **Android APK 产物**：`D:\gitcode\purr-mew-cafe\unity\Build\Android\PurrMewCafe.apk`
-  - 大小：**164.71 MB**（LZ4 压缩，构建 0 Errors）
-  - 包名：`com.purrmew.cafe`，应用名：`呼噜喵语馆`，版本：`1.0.0` (versionCode `100`)
-  - 架构：`arm64-v8a`（IL2CPP，`libil2cpp.so` 22.23 MB）
-  - 内置资源：`assets/Memories/` 完整包含 **188 张回忆 JPG**；`assets/bin/Data/` 包含 11 房 Prefab、4 只高模骨骼猫、31 套真蒙皮换装、5 件 Sculta 道具、96 枚全彩 Emoji 图集与 14 份音频
+  - 大小：**165.68 MB**（LZ4 压缩，构建 0 Errors）
+  - 包名：`com.purrmew.cafe`，应用名：`呼噜喵语馆`（已校验 `resources.arsc` UTF-8 字节完整），版本：`1.0.0` (versionCode `100`)，桌面图标已替换为新圆徽 Logo
+  - 架构：`arm64-v8a`（IL2CPP，`libil2cpp.so` 22.29 MB）
+  - 内置资源：`assets/Memories/` 完整包含 **188 张回忆 JPG**；`assets/bin/Data/` 包含 11 房 Prefab、4 只高模骨骼猫、31 套真蒙皮换装、5 件 Sculta 道具、106 枚全彩 Emoji 图集、Web 原版五指摸头手掌、品牌启动加载页与 14 份音频
   - 签名校验：`apksigner verify --verbose` 返回 **`Verifies`**（APK Signature Scheme v2: `true`，1 signer），可直接安装至 Android 手机运行。
+
+### v4（v12.2）12 项体验精修与双端同步记录
+1. **A2 标签未看完提示 Toast（Web + Unity）**：未点完 60 个挽留标签时点击灰显分手按钮弹出提示 `请先看完留言吧....`。
+2. **分手完成自动回主页 + 三猫切换 + 音乐自动恢复（Web + Unity）**：修复 `GameManager` 引用 `CoverScreen.Instance` 使其自动回到无麻薯封面页；顶栏/猫咪档案/衣橱动态切换为 `三猫`；`MusicManager.FinishFarewellEnter()` 确保分手返回进入房间后日常/圣诞歌单自动续播。
+3. **分手后相册彩蛋（Unity 对齐 Web）**：照片墙右下角复原 Web 原话 `曾经有个叫小陈的人带着麻薯来过`。
+4. **玩具滚球全碰撞与防出界/防滚床底（Web + Unity）**：滚球接入全部房间静态家具 + 装修摆放物碰撞与子步进检测 + 可通行区兜底，彻底杜绝滚入床底或踢出房间。
+5. **11 间房统一大气日夜天空穹顶（Web + Unity）**：所有房间外侧均统一为蓝天白云太阳 / 暮色过渡 / 星空弯月穹顶，并按每房默认镜头朝向定位太阳与月亮。
+6. **装修 UI 1:1 复刻 Web + 3D 地面网格与碰撞区**：重建 0.4m 翡翠/金黄网格 + 珊瑚红碰撞体占位轮廓；装修抽屉与右侧竖栏图标+文字对齐 Web，适配横竖屏零重叠。
+7. **Web 原版五指摸头小手**：高分辨率栅格化 Web `#pet-hand-overlay` SVG 为 `Resources/UI/pet_hand.png` 供 Unity 直接使用。
+8. **倒猫粮天降颗粒流 & 3D 猫砂铲挖铲抖落动画**：`DecorSystem.cs` 实现 28 粒猫粮下落弹跳 + 粮堆渐涨，以及 3D 薄荷绿柄猫砂铲三阶段滑入→铲起抖砂→倾倒动画与飞溅砂粒。
+9. **分手后保留 11 间房进房提示语（Web + Unity）**：确认分手后重进游戏与切房继续展示各房进房寄语。
+10. **新 Logo + 中文名 + 启动加载页（Web + Unity）**：替换双端封面/应用图标为新圆徽 Logo，游戏名统一中文 `呼噜喵语馆`，新增暖奶油底品牌 Logo + 加载进度条启动页（同时将引擎 SplashScreen 配置关闭并使用同色暖奶油底平滑衔接）。
+11. **新增「🏠 主页」按钮（Web + Unity）**：顶栏工具区新增一键返回标题封面入口，再点「进入」无缝回到房间。
+12. **猫咪性格档案列表重构（Unity 1:1 对齐 Web）**：修复 `VerticalLayoutGroup` 导致的卡片重叠，补全彩色外框圆形头像、MBTI、性格标签、实时动态行为徽章、完整简介、招手按钮与 5 维动态 Emoji 渐变条。

@@ -175,6 +175,7 @@ public class FarewellFlow : MonoBehaviour
 
     public event Action<FarewellState> OnFarewellCompleted;
     public event Action OnReturnToTitleRequested;
+    public event Action<string> OnTagBlockedHint;
 
     string SavePath => Path.Combine(Application.persistentDataPath, "farewell_state.json");
 
@@ -291,17 +292,22 @@ public class FarewellFlow : MonoBehaviour
         transTotalSec = p.leaveSec + p.gapSec;
     }
 
-    // Handles a step button click, enforcing textDone, A2 tag unlock, and double-confirm!
+    // Handles a step button click, enforcing textDone, A2 tag unlock (with toast hint!), and double-confirm!
     public void HandleStepButtonClick(int btnIndex)
     {
         if (!IsRunning || IsTransitioning) return;
-        if (!AreButtonsInteractable()) return;
+        if (!AreButtonsVisible()) return;
         if (ActiveSpec.buttons == null || btnIndex < 0 || btnIndex >= ActiveSpec.buttons.Length) return;
 
         var b = ActiveSpec.buttons[btnIndex];
         if (b.isCancel)
         {
             RequestSmoothCancel();
+            return;
+        }
+        if (ActiveSpec.hasTagCloud && !AreAllTagsClicked)
+        {
+            OnTagBlockedHint?.Invoke("请先看完留言吧....");
             return;
         }
         if (ActiveSpec.requireDoubleConfirm)

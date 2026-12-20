@@ -108,6 +108,46 @@ public static class CatPersonality
         return "✨ 精神饱满";
     }
 
+    public static string GetMoodEmoji(float v)
+    {
+        if (v >= 80f) return "🥰";
+        if (v >= 55f) return "😊";
+        return "🥺";
+    }
+
+    public static string GetCravingEmoji(float v)
+    {
+        if (v >= 75f) return "🐟";
+        if (v >= 50f) return "🥣";
+        if (v >= 40f) return "😋";
+        if (v >= 15f) return "😊";
+        return "✨";
+    }
+
+    public static string GetToiletEmoji(float v)
+    {
+        if (v >= 82f) return "🚨";
+        if (v >= 65f) return "🚽";
+        if (v >= 35f) return "💧";
+        return "✨";
+    }
+
+    public static string GetSleepyEmoji(float v)
+    {
+        if (v >= 78f) return "😴";
+        if (v >= 55f) return "😴";
+        if (v >= 35f) return "🌙";
+        return "✨";
+    }
+
+    public static string GetPlayEmoji(float v)
+    {
+        if (v >= 78f) return "🧶";
+        if (v >= 55f) return "🐾";
+        if (v >= 35f) return "👀";
+        return "✨";
+    }
+
     public static string PlayLabel(float v)
     {
         if (v >= 78f) return "🧶 超想玩耍·精力满满";

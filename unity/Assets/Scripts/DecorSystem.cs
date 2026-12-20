@@ -63,10 +63,25 @@ public class DecorSystem : MonoBehaviour
         public float foodLevel = 1.0f;
         public Transform kibbleMound;
         public Transform emptyBadge;
+        public Vector3 kibbleLocalPos;
+        public GameObject[] kibbleDrops;
+        public Vector3[] kibbleDropVel;
+        public float[] kibbleDropLife;
+        public float pourAnimProgress = 1f;
         public int litterClumps; // 0..3
         public GameObject[] clumpGos;
         public GameObject[] clumpRingGos;
+        public Vector3[] clumpBasePos;
         public Transform dirtyBadge;
+        public Transform scoopGroup;
+        public GameObject[] sandParticles;
+        public Vector3[] sandVel;
+        public float[] sandLife;
+        public bool scoopAnimActive;
+        public int scoopAnimIdx;
+        public float scoopAnimT;
+        public Vector3 scoopAnimBasePos;
+        public Action<int> scoopAnimOnDone;
         public Transform toySpinNode;
         public float toySpinVel;
         public Light extraLight;
@@ -199,7 +214,23 @@ public class DecorSystem : MonoBehaviour
     public readonly List<DecorItem> Items = new List<DecorItem>();
     public DecorItem SelectedItem { get; private set; }
     public void SelectItem(DecorItem it) => SelectedItem = it;
-    public bool IsDecorMode { get; set; }
+
+    bool isDecorMode;
+    public bool IsDecorMode
+    {
+        get => isDecorMode;
+        set
+        {
+            if (isDecorMode == value) return;
+            isDecorMode = value;
+            SetDecorGridVisible(isDecorMode);
+        }
+    }
+
+    GameObject decorGridRoot;
+    readonly List<Mesh> decorGridMeshes = new List<Mesh>();
+    readonly List<Material> decorGridMats = new List<Material>();
+    const float GridStep = 0.40f;
 
     int nextUid = 1;
     string currentRoomId = "xmas_duplex";
@@ -300,13 +331,35 @@ public class DecorSystem : MonoBehaviour
 
             var kibble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             kibble.name = "KibbleMound";
+            Destroy(kibble.GetComponent<Collider>());
             kibble.transform.SetParent(item.root.transform, false);
             kibble.transform.localPosition = kibbleLocalPos;
             kibble.transform.localScale = new Vector3(0.165f, 0.072f, 0.165f);
             SetSolidColor(kibble, new Color(0.54f, 0.34f, 0.16f));
             item.kibbleMound = kibble.transform;
+            item.kibbleLocalPos = kibbleLocalPos;
+
+            // 28 粒从天而降的猫粮颗粒池（1:1 复刻 Web 倒猫粮倾泻感 + 明显可见下落弹跳！）
+            const int dropCount = 28;
+            item.kibbleDrops = new GameObject[dropCount];
+            item.kibbleDropVel = new Vector3[dropCount];
+            item.kibbleDropLife = new float[dropCount];
+            for (int d = 0; d < dropCount; d++)
+            {
+                var p = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                p.name = "KibbleDrop_" + d;
+                Destroy(p.GetComponent<Collider>());
+                p.transform.SetParent(item.root.transform, false);
+                p.transform.localScale = new Vector3(0.028f, 0.022f, 0.028f);
+                Color kCol = (d % 3 == 0) ? new Color(0.62f, 0.40f, 0.20f) : new Color(0.49f, 0.30f, 0.14f);
+                SetSolidColor(p, kCol);
+                p.SetActive(false);
+                item.kibbleDrops[d] = p;
+            }
+
             item.emptyBadge = CreateFloatingPromptBadge(item.root.transform, new Vector3(kibbleLocalPos.x, 0.44f, kibbleLocalPos.z), "🥣", new Color(1f, 0.42f, 0.29f, 0.95f));
             item.foodLevel = 1.0f;
+            item.pourAnimProgress = 1f;
             SyncFoodVisual(item);
             AttachHitTags(item);
             return;
@@ -331,12 +384,12 @@ public class DecorSystem : MonoBehaviour
             // 3 independent litter clumps sitting cleanly on top of recessed sand bed (y=0.084 -> clump at y=0.098, ZERO Z-fighting!)
             item.clumpGos = new GameObject[3];
             item.clumpRingGos = new GameObject[3];
-            Vector3[] offsets = { new Vector3(-0.15f, 0.098f, -0.04f), new Vector3(0.02f, 0.098f, 0.06f), new Vector3(0.16f, 0.098f, -0.04f) };
+            item.clumpBasePos = new[] { new Vector3(-0.15f, 0.098f, -0.04f), new Vector3(0.02f, 0.098f, 0.06f), new Vector3(0.16f, 0.098f, -0.04f) };
             for (int i = 0; i < 3; i++)
             {
                 var clRoot = new GameObject("LitterClump_" + i);
                 clRoot.transform.SetParent(item.root.transform, false);
-                clRoot.transform.localPosition = offsets[i];
+                clRoot.transform.localPosition = item.clumpBasePos[i];
 
                 var mound = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 mound.name = "ClumpSand";
@@ -376,6 +429,77 @@ public class DecorSystem : MonoBehaviour
                 item.clumpGos[i] = clRoot;
                 item.clumpRingGos[i] = ringGo;
             }
+
+            // 1:1 复刻 Web 3D 猫砂铲（薄荷绿手柄 #34c77b + 奶白镂空铲斗 #f7efe4 + 飞溅猫砂粒子池）
+            var scoopGo = new GameObject("LitterScoop3D");
+            scoopGo.transform.SetParent(item.root.transform, false);
+            Color scoopCream = new Color(0.969f, 0.937f, 0.894f);
+            Color scoopMint = new Color(0.204f, 0.780f, 0.482f);
+
+            var sHandle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(sHandle.GetComponent<Collider>());
+            sHandle.transform.SetParent(scoopGo.transform, false);
+            sHandle.transform.localPosition = new Vector3(0f, 0.09f, 0.16f);
+            sHandle.transform.localEulerAngles = new Vector3(72f, 0f, 0f);
+            sHandle.transform.localScale = new Vector3(0.036f, 0.135f, 0.036f);
+            SetSolidColor(sHandle, scoopMint);
+
+            var sPan = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(sPan.GetComponent<Collider>());
+            sPan.transform.SetParent(scoopGo.transform, false);
+            sPan.transform.localPosition = new Vector3(0f, 0f, 0f);
+            sPan.transform.localScale = new Vector3(0.16f, 0.020f, 0.17f);
+            SetSolidColor(sPan, scoopCream);
+
+            var sBack = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(sBack.GetComponent<Collider>());
+            sBack.transform.SetParent(scoopGo.transform, false);
+            sBack.transform.localPosition = new Vector3(0f, 0.026f, 0.080f);
+            sBack.transform.localScale = new Vector3(0.16f, 0.056f, 0.018f);
+            SetSolidColor(sBack, scoopCream);
+
+            var sLeft = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(sLeft.GetComponent<Collider>());
+            sLeft.transform.SetParent(scoopGo.transform, false);
+            sLeft.transform.localPosition = new Vector3(-0.076f, 0.022f, 0f);
+            sLeft.transform.localScale = new Vector3(0.016f, 0.048f, 0.17f);
+            SetSolidColor(sLeft, scoopCream);
+
+            var sRight = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(sRight.GetComponent<Collider>());
+            sRight.transform.SetParent(scoopGo.transform, false);
+            sRight.transform.localPosition = new Vector3(0.076f, 0.022f, 0f);
+            sRight.transform.localScale = new Vector3(0.016f, 0.048f, 0.17f);
+            SetSolidColor(sRight, scoopCream);
+
+            // 铲斗镂空漏砂细条纹理装饰
+            for (int sl = -2; sl <= 2; sl++)
+            {
+                var slot = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(slot.GetComponent<Collider>());
+                slot.transform.SetParent(scoopGo.transform, false);
+                slot.transform.localPosition = new Vector3(sl * 0.025f, 0.012f, -0.01f);
+                slot.transform.localScale = new Vector3(0.008f, 0.005f, 0.11f);
+                SetSolidColor(slot, new Color(0.76f, 0.70f, 0.62f));
+            }
+            scoopGo.SetActive(false);
+            item.scoopGroup = scoopGo.transform;
+
+            const int sandCnt = 16;
+            item.sandParticles = new GameObject[sandCnt];
+            item.sandVel = new Vector3[sandCnt];
+            item.sandLife = new float[sandCnt];
+            for (int s = 0; s < sandCnt; s++)
+            {
+                var sp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(sp.GetComponent<Collider>());
+                sp.transform.SetParent(item.root.transform, false);
+                sp.transform.localScale = Vector3.one * 0.022f;
+                SetSolidColor(sp, new Color(0.86f, 0.79f, 0.67f));
+                sp.SetActive(false);
+                item.sandParticles[s] = sp;
+            }
+
             item.dirtyBadge = CreateFloatingPromptBadge(item.root.transform, new Vector3(0f, 0.52f, 0f), "💩", new Color(0.86f, 0.72f, 0.52f, 0.92f));
             AttachHitTags(item);
             return;
@@ -636,7 +760,31 @@ public class DecorSystem : MonoBehaviour
     {
         if (bowl == null || bowl.type != "food_bowl") return;
         bowl.foodLevel = 1.0f;
+        bowl.pourAnimProgress = 0.25f;
         SyncFoodVisual(bowl);
+        LaunchKibbleDrops(bowl);
+    }
+
+    void LaunchKibbleDrops(DecorItem bowl)
+    {
+        if (bowl == null || bowl.kibbleDrops == null) return;
+        Vector3 c = bowl.kibbleLocalPos;
+        for (int i = 0; i < bowl.kibbleDrops.Length; i++)
+        {
+            var go = bowl.kibbleDrops[i];
+            if (go == null) continue;
+            go.SetActive(true);
+            float h = 0.56f + (i / (float)bowl.kibbleDrops.Length) * 0.68f + UnityEngine.Random.Range(-0.04f, 0.06f);
+            float rx = UnityEngine.Random.Range(-0.055f, 0.055f);
+            float rz = UnityEngine.Random.Range(-0.055f, 0.055f);
+            go.transform.localPosition = new Vector3(c.x + rx, h, c.z + rz);
+            bowl.kibbleDropVel[i] = new Vector3(
+                UnityEngine.Random.Range(-0.14f, 0.14f),
+                UnityEngine.Random.Range(-0.65f, -0.35f),
+                UnityEngine.Random.Range(-0.14f, 0.14f)
+            );
+            bowl.kibbleDropLife[i] = 0.62f + (i / (float)bowl.kibbleDrops.Length) * 0.36f;
+        }
     }
 
     public int GetTotalLitterClumps()
@@ -654,26 +802,65 @@ public class DecorSystem : MonoBehaviour
         return null;
     }
 
-    public bool ScoopSingleClump(DecorItem box, int clumpIndex)
+    public bool ScoopSingleClump(DecorItem box, int clumpIndex, Action<int> onDone = null)
     {
         if (box == null || box.type != "litter_box" || box.clumpGos == null) return false;
+        if (box.scoopAnimActive) return false;
+
+        int targetIdx = -1;
         if (clumpIndex >= 0 && clumpIndex < box.clumpGos.Length && box.clumpGos[clumpIndex] != null && box.clumpGos[clumpIndex].activeSelf)
+            targetIdx = clumpIndex;
+        else
         {
-            box.clumpGos[clumpIndex].SetActive(false);
-            RecountClumps(box);
+            for (int i = box.clumpGos.Length - 1; i >= 0; i--)
+                if (box.clumpGos[i] != null && box.clumpGos[i].activeSelf) { targetIdx = i; break; }
+        }
+        if (targetIdx < 0) return false;
+
+        if (box.clumpRingGos != null && targetIdx < box.clumpRingGos.Length && box.clumpRingGos[targetIdx] != null)
+            box.clumpRingGos[targetIdx].SetActive(false);
+
+        if (box.scoopGroup != null)
+        {
+            box.scoopAnimActive = true;
+            box.scoopAnimIdx = targetIdx;
+            box.scoopAnimT = 0f;
+            box.scoopAnimBasePos = (box.clumpBasePos != null && targetIdx < box.clumpBasePos.Length)
+                ? box.clumpBasePos[targetIdx]
+                : box.clumpGos[targetIdx].transform.localPosition;
+            box.scoopAnimOnDone = onDone;
+            box.scoopGroup.gameObject.SetActive(true);
+            EmitSandBurst(box, box.scoopAnimBasePos);
             return true;
         }
-        // Fallback: remove first active clump if user clicked the litter box itself
-        for (int i = box.clumpGos.Length - 1; i >= 0; i--)
+
+        // Fallback if scoop mesh absent
+        box.clumpGos[targetIdx].SetActive(false);
+        RecountClumps(box);
+        onDone?.Invoke(box.litterClumps);
+        return true;
+    }
+
+    void EmitSandBurst(DecorItem box, Vector3 center)
+    {
+        if (box == null || box.sandParticles == null) return;
+        for (int i = 0; i < box.sandParticles.Length; i++)
         {
-            if (box.clumpGos[i] != null && box.clumpGos[i].activeSelf)
-            {
-                box.clumpGos[i].SetActive(false);
-                RecountClumps(box);
-                return true;
-            }
+            var sp = box.sandParticles[i];
+            if (sp == null) continue;
+            sp.SetActive(true);
+            sp.transform.localPosition = center + new Vector3(
+                UnityEngine.Random.Range(-0.10f, 0.10f),
+                0.02f,
+                UnityEngine.Random.Range(-0.08f, 0.08f)
+            );
+            box.sandVel[i] = new Vector3(
+                UnityEngine.Random.Range(-0.42f, 0.42f),
+                UnityEngine.Random.Range(0.45f, 0.92f),
+                UnityEngine.Random.Range(-0.42f, 0.42f)
+            );
+            box.sandLife[i] = UnityEngine.Random.Range(0.42f, 0.68f);
         }
-        return false;
     }
 
     void RecountClumps(DecorItem box)
@@ -744,8 +931,7 @@ public class DecorSystem : MonoBehaviour
         {
             if (Items[i].type == "food_bowl")
             {
-                Items[i].foodLevel = 1.0f;
-                SyncFoodVisual(Items[i]);
+                PourSingleBowl(Items[i]);
                 cnt++;
             }
         }
@@ -756,6 +942,7 @@ public class DecorSystem : MonoBehaviour
     {
         if (bowl == null) return;
         bowl.foodLevel = Mathf.Clamp01(bowl.foodLevel - amt);
+        bowl.pourAnimProgress = 1f;
         SyncFoodVisual(bowl);
     }
 
@@ -763,9 +950,10 @@ public class DecorSystem : MonoBehaviour
     {
         if (bowl.kibbleMound != null)
         {
-            bowl.kibbleMound.gameObject.SetActive(bowl.foodLevel > 0.04f);
-            float s = Mathf.Lerp(0.45f, 1.0f, bowl.foodLevel);
-            bowl.kibbleMound.localScale = new Vector3(0.165f * s, 0.032f + 0.044f * bowl.foodLevel, 0.165f * s);
+            float effLv = bowl.foodLevel * Mathf.Clamp01(bowl.pourAnimProgress);
+            bowl.kibbleMound.gameObject.SetActive(effLv > 0.04f);
+            float s = Mathf.Lerp(0.45f, 1.0f, effLv);
+            bowl.kibbleMound.localScale = new Vector3(0.165f * s, 0.032f + 0.044f * effLv, 0.165f * s);
         }
         if (bowl.emptyBadge != null)
             bowl.emptyBadge.gameObject.SetActive(bowl.foodLevel <= 0.05f);
@@ -837,6 +1025,215 @@ public class DecorSystem : MonoBehaviour
         {
             HpaPathfinder.Instance.BakeRoom(RoomManager.Instance.ActiveSpec, cachedObs);
         }
+        if (isDecorMode) RebuildDecorFloorGrid();
+    }
+
+    // ---------- 装修地面网格 + 碰撞体区域高亮（1:1 复刻 Web decor_system.js:1583） ----------
+    public void SetDecorGridVisible(bool vis)
+    {
+        if (vis)
+        {
+            RebuildDecorFloorGrid();
+            if (decorGridRoot != null) decorGridRoot.SetActive(true);
+        }
+        else if (decorGridRoot != null)
+        {
+            decorGridRoot.SetActive(false);
+        }
+    }
+
+    void DisposeDecorGrid()
+    {
+        for (int i = 0; i < decorGridMeshes.Count; i++)
+            if (decorGridMeshes[i] != null) Destroy(decorGridMeshes[i]);
+        decorGridMeshes.Clear();
+        for (int i = 0; i < decorGridMats.Count; i++)
+            if (decorGridMats[i] != null) Destroy(decorGridMats[i]);
+        decorGridMats.Clear();
+        if (decorGridRoot != null)
+        {
+            Destroy(decorGridRoot);
+            decorGridRoot = null;
+        }
+    }
+
+    float SampleGridY(RoomDefinitions.RoomSpec spec, float wx, float wz)
+    {
+        float y = 0.028f;
+        if (HpaPathfinder.Instance != null)
+        {
+            float h = HpaPathfinder.Instance.SampleHeight(wx, wz);
+            if (h >= 0f && h < 0.45f) y = Mathf.Max(y, h + 0.038f);
+        }
+        if (spec != null && spec.rugs != null)
+        {
+            for (int i = 0; i < spec.rugs.Length; i++)
+            {
+                var rg = spec.rugs[i];
+                if (wx >= rg.minX - 0.35f && wx <= rg.maxX + 0.35f && wz >= rg.minZ - 0.35f && wz <= rg.maxZ + 0.35f)
+                    y = Mathf.Max(y, rg.topY + 0.06f);
+            }
+        }
+        return y;
+    }
+
+    public void RebuildDecorFloorGrid()
+    {
+        DisposeDecorGrid();
+        var spec = RoomManager.Instance != null ? RoomManager.Instance.ActiveSpec : null;
+        if (spec == null) return;
+
+        decorGridRoot = new GameObject("DecorFloorGrid");
+        decorGridRoot.transform.SetParent(transform, false);
+
+        var b = spec.bounds;
+        float minX = Mathf.Floor(b.minX / GridStep) * GridStep;
+        float maxX = Mathf.Ceil(b.maxX / GridStep) * GridStep;
+        float minZ = Mathf.Floor(b.minZ / GridStep) * GridStep;
+        float maxZ = Mathf.Ceil(b.maxZ / GridStep) * GridStep;
+        float width = Mathf.Max(GridStep, maxX - minX);
+        float depth = Mathf.Max(GridStep, maxZ - minZ);
+        int cols = Mathf.RoundToInt(width / GridStep);
+        int rows = Mathf.RoundToInt(depth / GridStep);
+
+        Shader lineShader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color");
+
+        // 1. 浅翡翠色可摆放区底面柔光
+        var tintGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        tintGo.name = "GridFloorTint";
+        Destroy(tintGo.GetComponent<Collider>());
+        tintGo.transform.SetParent(decorGridRoot.transform, false);
+        tintGo.transform.position = new Vector3((minX + maxX) * 0.5f, 0.022f, (minZ + maxZ) * 0.5f);
+        tintGo.transform.localEulerAngles = new Vector3(90f, 0f, 0f);
+        tintGo.transform.localScale = new Vector3(width, depth, 1f);
+        var tintMat = new Material(lineShader);
+        tintMat.color = new Color(0.133f, 0.788f, 0.478f, 0.11f);
+        decorGridMats.Add(tintMat);
+        var tintMr = tintGo.GetComponent<Renderer>();
+        tintMr.sharedMaterial = tintMat;
+        tintMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        tintMr.receiveShadows = false;
+
+        // 2. 0.4m 细网格线（翡翠绿）与 1.6m 主网格线（柔金黄）
+        var minorVerts = new List<Vector3>(256);
+        var majorVerts = new List<Vector3>(128);
+        float segStep = Mathf.Clamp(Mathf.Max(width, depth) / 24f, GridStep, 1.2f);
+
+        for (int ci = 0; ci <= cols; ci++)
+        {
+            float x = minX + ci * GridStep;
+            var list = (ci % 4 == 0 || ci == cols) ? majorVerts : minorVerts;
+            for (float z = minZ; z < maxZ - 0.001f; z += segStep)
+            {
+                float z2 = Mathf.Min(maxZ, z + segStep);
+                float ym = Mathf.Max(SampleGridY(spec, x, z), SampleGridY(spec, x, z2));
+                list.Add(new Vector3(x, ym, z));
+                list.Add(new Vector3(x, ym, z2));
+            }
+        }
+        for (int ri = 0; ri <= rows; ri++)
+        {
+            float z = minZ + ri * GridStep;
+            var list = (ri % 4 == 0 || ri == rows) ? majorVerts : minorVerts;
+            for (float x = minX; x < maxX - 0.001f; x += segStep)
+            {
+                float x2 = Mathf.Min(maxX, x + segStep);
+                float ym = Mathf.Max(SampleGridY(spec, x, z), SampleGridY(spec, x2, z));
+                list.Add(new Vector3(x, ym, z));
+                list.Add(new Vector3(x2, ym, z));
+            }
+        }
+
+        AddLineMesh("GridMinorLines", minorVerts, new Color(0.208f, 0.949f, 0.635f, 0.46f), lineShader);
+        AddLineMesh("GridMajorLines", majorVerts, new Color(0.996f, 0.941f, 0.541f, 0.78f), lineShader);
+
+        // 3. 碰撞体/不可通行家具占位轮廓（暖珊瑚红半透明块 + 边框），装修时一目了然看清碰撞区间！
+        var obs = HpaPathfinder.Instance != null ? HpaPathfinder.Instance.ActiveObstacles : null;
+        if (obs != null && obs.Count > 0)
+        {
+            var obsFillMat = new Material(lineShader);
+            obsFillMat.color = new Color(1.0f, 0.36f, 0.42f, 0.24f);
+            decorGridMats.Add(obsFillMat);
+            var obsEdgeVerts = new List<Vector3>(obs.Count * 16);
+
+            for (int i = 0; i < obs.Count; i++)
+            {
+                var o = obs[i];
+                if (Mathf.Max(o.maxY, o.topY) < 0.08f) continue;
+                float oy = SampleGridY(spec, o.x, o.z) + 0.012f;
+                if (o.isCircle)
+                {
+                    int segs = 20;
+                    for (int s = 0; s < segs; s++)
+                    {
+                        float a1 = (s / (float)segs) * Mathf.PI * 2f;
+                        float a2 = ((s + 1) / (float)segs) * Mathf.PI * 2f;
+                        obsEdgeVerts.Add(new Vector3(o.x + Mathf.Cos(a1) * o.r, oy + 0.005f, o.z + Mathf.Sin(a1) * o.r));
+                        obsEdgeVerts.Add(new Vector3(o.x + Mathf.Cos(a2) * o.r, oy + 0.005f, o.z + Mathf.Sin(a2) * o.r));
+                    }
+                    var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    Destroy(disc.GetComponent<Collider>());
+                    disc.transform.SetParent(decorGridRoot.transform, false);
+                    disc.transform.position = new Vector3(o.x, oy, o.z);
+                    disc.transform.localScale = new Vector3(o.r * 2f, 0.006f, o.r * 2f);
+                    var dmr = disc.GetComponent<Renderer>();
+                    dmr.sharedMaterial = obsFillMat;
+                    dmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    dmr.receiveShadows = false;
+                }
+                else
+                {
+                    float bw = Mathf.Max(0.10f, o.maxX - o.minX);
+                    float bd = Mathf.Max(0.10f, o.maxZ - o.minZ);
+                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    Destroy(q.GetComponent<Collider>());
+                    q.transform.SetParent(decorGridRoot.transform, false);
+                    q.transform.position = new Vector3((o.minX + o.maxX) * 0.5f, oy, (o.minZ + o.maxZ) * 0.5f);
+                    q.transform.localEulerAngles = new Vector3(90f, 0f, 0f);
+                    q.transform.localScale = new Vector3(bw, bd, 1f);
+                    var qmr = q.GetComponent<Renderer>();
+                    qmr.sharedMaterial = obsFillMat;
+                    qmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    qmr.receiveShadows = false;
+
+                    float ey = oy + 0.006f;
+                    var p0 = new Vector3(o.minX, ey, o.minZ);
+                    var p1 = new Vector3(o.maxX, ey, o.minZ);
+                    var p2 = new Vector3(o.maxX, ey, o.maxZ);
+                    var p3 = new Vector3(o.minX, ey, o.maxZ);
+                    obsEdgeVerts.Add(p0); obsEdgeVerts.Add(p1);
+                    obsEdgeVerts.Add(p1); obsEdgeVerts.Add(p2);
+                    obsEdgeVerts.Add(p2); obsEdgeVerts.Add(p3);
+                    obsEdgeVerts.Add(p3); obsEdgeVerts.Add(p0);
+                }
+            }
+            AddLineMesh("GridObstacleBorders", obsEdgeVerts, new Color(1.0f, 0.45f, 0.48f, 0.85f), lineShader);
+        }
+        decorGridRoot.SetActive(isDecorMode);
+    }
+
+    void AddLineMesh(string name, List<Vector3> verts, Color col, Shader shader)
+    {
+        if (verts == null || verts.Count < 2) return;
+        var go = new GameObject(name);
+        go.transform.SetParent(decorGridRoot.transform, false);
+        var m = new Mesh { name = name };
+        int[] indices = new int[verts.Count];
+        for (int i = 0; i < indices.Length; i++) indices[i] = i;
+        m.SetVertices(verts);
+        m.SetIndices(indices, MeshTopology.Lines, 0);
+        m.RecalculateBounds();
+        decorGridMeshes.Add(m);
+
+        var mf = go.AddComponent<MeshFilter>();
+        mf.sharedMesh = m;
+        var mat = new Material(shader);
+        mat.color = col;
+        decorGridMats.Add(mat);
+        var mr = go.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = mat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
     }
 
     void Update()
@@ -853,6 +1250,109 @@ public class DecorSystem : MonoBehaviour
                 it.toySpinNode.Rotate(it.toySpinVel * dt * 60f, 0f, 0f, Space.Self);
                 it.toySpinVel = Mathf.MoveTowards(it.toySpinVel, 0f, dt * 3.2f);
             }
+
+            // 1. 倒猫粮下落颗粒 + 粮堆渐涨动画
+            if (it.type == "food_bowl")
+            {
+                if (it.pourAnimProgress < 1f)
+                {
+                    it.pourAnimProgress = Mathf.MoveTowards(it.pourAnimProgress, 1f, dt * 1.45f);
+                    SyncFoodVisual(it);
+                }
+                if (it.kibbleDrops != null)
+                {
+                    float floorK = it.kibbleLocalPos.y + 0.015f;
+                    for (int d = 0; d < it.kibbleDrops.Length; d++)
+                    {
+                        if (it.kibbleDropLife[d] > 0f && it.kibbleDrops[d] != null)
+                        {
+                            it.kibbleDropLife[d] -= dt;
+                            it.kibbleDropVel[d].y -= 4.2f * dt;
+                            Vector3 lp = it.kibbleDrops[d].transform.localPosition + it.kibbleDropVel[d] * dt;
+                            if (lp.y <= floorK)
+                            {
+                                lp.y = floorK;
+                                it.kibbleDropVel[d].y = Mathf.Abs(it.kibbleDropVel[d].y) * 0.28f;
+                                it.kibbleDropVel[d].x *= 0.55f;
+                                it.kibbleDropVel[d].z *= 0.55f;
+                            }
+                            it.kibbleDrops[d].transform.localPosition = lp;
+                            if (it.kibbleDropLife[d] <= 0f) it.kibbleDrops[d].SetActive(false);
+                        }
+                    }
+                }
+            }
+
+            // 2. 3D 猫砂铲三阶段铲屎动画（滑入 → 铲起抖砂 → 倾倒消失）+ 飞溅猫砂粒子
+            if (it.type == "litter_box")
+            {
+                if (it.scoopAnimActive && it.scoopGroup != null && it.clumpGos != null && it.scoopAnimIdx >= 0 && it.scoopAnimIdx < it.clumpGos.Length)
+                {
+                    it.scoopAnimT += dt;
+                    const float dur = 0.62f;
+                    float p = Mathf.Clamp01(it.scoopAnimT / dur);
+                    var clumpGo = it.clumpGos[it.scoopAnimIdx];
+                    Vector3 bp = it.scoopAnimBasePos;
+                    if (p < 0.35f)
+                    {
+                        float u = p / 0.35f;
+                        it.scoopGroup.localPosition = new Vector3(bp.x, 0.13f - u * 0.03f, bp.z + 0.20f * (1f - u));
+                        it.scoopGroup.localEulerAngles = new Vector3(-16f * (1f - u), 0f, 0f);
+                    }
+                    else if (p < 0.78f)
+                    {
+                        float u = (p - 0.35f) / 0.43f;
+                        float liftY = 0.10f + u * 0.34f;
+                        float shake = Mathf.Sin(u * Mathf.PI * 5f) * 0.055f;
+                        it.scoopGroup.localPosition = new Vector3(bp.x + shake * 0.35f, liftY, bp.z + u * 0.06f);
+                        it.scoopGroup.localEulerAngles = new Vector3(11f, 0f, shake * 140f);
+                        if (clumpGo != null)
+                            clumpGo.transform.localPosition = new Vector3(bp.x + shake * 0.35f, liftY + 0.025f, bp.z + u * 0.06f);
+                    }
+                    else
+                    {
+                        float u = (p - 0.78f) / 0.22f;
+                        float sVal = Mathf.Max(0.01f, 1f - u);
+                        it.scoopGroup.localPosition = new Vector3(bp.x + u * 0.14f, 0.44f - u * 0.08f, bp.z + 0.06f + u * 0.10f);
+                        it.scoopGroup.localEulerAngles = new Vector3(11f, 0f, u * 55f);
+                        if (clumpGo != null)
+                            clumpGo.transform.localScale = Vector3.one * sVal;
+                    }
+
+                    if (p >= 1f)
+                    {
+                        if (clumpGo != null)
+                        {
+                            clumpGo.SetActive(false);
+                            clumpGo.transform.localPosition = bp;
+                            clumpGo.transform.localScale = Vector3.one;
+                        }
+                        it.scoopGroup.gameObject.SetActive(false);
+                        var cb = it.scoopAnimOnDone;
+                        it.scoopAnimActive = false;
+                        it.scoopAnimOnDone = null;
+                        RecountClumps(it);
+                        cb?.Invoke(it.litterClumps);
+                    }
+                }
+
+                if (it.sandParticles != null)
+                {
+                    for (int s = 0; s < it.sandParticles.Length; s++)
+                    {
+                        if (it.sandLife[s] > 0f && it.sandParticles[s] != null)
+                        {
+                            it.sandLife[s] -= dt;
+                            it.sandVel[s].y -= 3.2f * dt;
+                            Vector3 sp = it.sandParticles[s].transform.localPosition + it.sandVel[s] * dt;
+                            sp.y = Mathf.Max(0.085f, sp.y);
+                            it.sandParticles[s].transform.localPosition = sp;
+                            if (it.sandLife[s] <= 0f) it.sandParticles[s].SetActive(false);
+                        }
+                    }
+                }
+            }
+
             if (scoopHighlight && it.clumpRingGos != null)
             {
                 for (int k = 0; k < it.clumpRingGos.Length; k++)
@@ -877,6 +1377,11 @@ public class DecorSystem : MonoBehaviour
                 }
             }
         }
+    }
+
+    void OnDestroy()
+    {
+        DisposeDecorGrid();
     }
 
     string LayoutPath(string roomId) => Path.Combine(Application.persistentDataPath, "decor_" + roomId + ".json");

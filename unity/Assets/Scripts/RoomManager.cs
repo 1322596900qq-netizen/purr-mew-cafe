@@ -202,19 +202,34 @@ public class RoomManager : MonoBehaviour
     void ApplyLightingAndBg()
     {
         if (ActiveSpec == null) return;
-        bool useSkyDome = ActiveSpec.id == "sakura";
+        bool isSakura = ActiveSpec.id == "sakura";
+        // 所有 11 套房间外侧统一使用樱花庭院的大气蓝天白云日月星空穹顶！
         EnsureSkyDome();
         if (skyDomeGo != null)
         {
-            skyDomeGo.SetActive(useSkyDome);
-            if (useSkyDome && skyDomeMat != null && Time.timeSinceLevelLoad < 0.5f)
+            skyDomeGo.SetActive(true);
+            if (mainCamera == null) mainCamera = Camera.main;
+            if (mainCamera != null) skyDomeGo.transform.position = mainCamera.transform.position;
+            if (skyDomeMat != null)
             {
-                skyNightMix = IsNight ? 1f : 0f;
-                skyDomeMat.SetFloat("_NightMix", skyNightMix);
+                Vector3 fwd = ActiveSpec.camTarget - ActiveSpec.camLandscape;
+                fwd.y = 0f;
+                if (fwd.sqrMagnitude < 0.001f) fwd = new Vector3(-0.7f, 0f, -0.7f);
+                fwd.Normalize();
+                Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+                Vector3 sunDir = (fwd * 0.80f + right * 0.40f + Vector3.up * 0.44f).normalized;
+                Vector3 moonDir = (fwd * 0.80f - right * 0.40f + Vector3.up * 0.44f).normalized;
+                skyDomeMat.SetVector("_SunDir", new Vector4(sunDir.x, sunDir.y, sunDir.z, 0f));
+                skyDomeMat.SetVector("_MoonDir", new Vector4(moonDir.x, moonDir.y, moonDir.z, 0f));
+                if (Time.timeSinceLevelLoad < 0.5f)
+                {
+                    skyNightMix = IsNight ? 1f : 0f;
+                    skyDomeMat.SetFloat("_NightMix", skyNightMix);
+                }
             }
         }
 
-        Color bg = IsNight ? ActiveSpec.bgNight : ActiveSpec.bgDay;
+        Color bg = IsNight ? new Color(0.075f, 0.106f, 0.220f) : new Color(0.549f, 0.769f, 0.949f);
         if (mainCamera != null)
         {
             mainCamera.clearFlags = CameraClearFlags.SolidColor;
@@ -222,7 +237,7 @@ public class RoomManager : MonoBehaviour
         }
         // Calibrated vivid daytime lighting paired with ACESFilmic rolloff in PurrMewPBRVertexColor
         bool isBrightPastel = ActiveSpec.id == "sooah" || ActiveSpec.id == "gpt6";
-        float dayBoost = isBrightPastel ? 0.88f : (useSkyDome ? 1.18f : 1.26f);
+        float dayBoost = isBrightPastel ? 0.88f : (isSakura ? 1.18f : 1.26f);
         if (sunLight != null)
         {
             float baseSun = IsNight ? ActiveSpec.sunNightIntensity : (ActiveSpec.sunDayIntensity * dayBoost);
@@ -245,7 +260,7 @@ public class RoomManager : MonoBehaviour
         RenderSettings.ambientGroundColor = new Color(0.66f, 0.59f, 0.68f) * hLin;
 
         // Global PBR vibrancy & warm bounce fill lift (scales cleanly with day/night & Farewell dim!)
-        float lift = IsNight ? 0.06f : (isBrightPastel ? 0.05f : (useSkyDome ? 0.14f : 0.18f));
+        float lift = IsNight ? 0.06f : (isBrightPastel ? 0.05f : (isSakura ? 0.14f : 0.18f));
         Shader.SetGlobalFloat("_PurrAmbientLift", lift);
         Shader.SetGlobalFloat("_PurrFarewellDim", FarewellDimFactor);
     }

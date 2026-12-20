@@ -22,6 +22,8 @@ Shader "PurrMew/SkyDome"
             float _NightMix;
             float _TimeOffset;
             float _PurrFarewellDim;
+            float4 _SunDir;
+            float4 _MoonDir;
 
             struct appdata
             {
@@ -106,9 +108,8 @@ Shader "PurrMew/SkyDome"
                 sky = lerp(sky, sunsetCol, sunset * horizonBand * 0.68);
 
                 // ---- 2. Glowing Sun (Day) & Glowing Crescent Moon (Night) ----
-                // Positioned in open upper sky corners above the sakura courtyard!
-                float3 sunDir  = normalize(float3(-0.84, 0.44, -0.32));
-                float3 moonDir = normalize(float3(-0.40, 0.44, -0.80));
+                float3 sunDir  = length(_SunDir.xyz) > 0.1 ? normalize(_SunDir.xyz) : normalize(float3(-0.84, 0.44, -0.32));
+                float3 moonDir = length(_MoonDir.xyz) > 0.1 ? normalize(_MoonDir.xyz) : normalize(float3(-0.40, 0.44, -0.80));
 
                 float sunVis = saturate(1.0 - nm * 1.45);
                 if (sunVis > 0.001)

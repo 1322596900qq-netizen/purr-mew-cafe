@@ -65,7 +65,25 @@ public static class UiSpriteFactory
     public static Sprite RingSprite => s_ring ?? (s_ring = MakeCircleSprite(96, 0.74f));
     public static Sprite BottomGradSprite => s_bottomGrad ?? (s_bottomGrad = MakeBottomGradientSprite());
     public static Sprite HeadphoneIconSprite => s_headphoneIcon ?? (s_headphoneIcon = MakeHeadphoneIconSprite());
-    public static Sprite PetHandSprite => s_petHand ?? (s_petHand = MakePetHandSprite());
+    public static Sprite PetHandSprite
+    {
+        get
+        {
+            if (s_petHand == null)
+            {
+                var tex = Resources.Load<Texture2D>("UI/pet_hand");
+                if (tex != null)
+                {
+                    s_petHand = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                }
+                else
+                {
+                    s_petHand = MakePetHandSprite();
+                }
+            }
+            return s_petHand;
+        }
+    }
     public static Sprite PlayIconSprite => s_playIcon ?? (s_playIcon = MakePlayIconSprite());
     public static Sprite PauseIconSprite => s_pauseIcon ?? (s_pauseIcon = MakePauseIconSprite());
     public static Sprite NextIconSprite => s_nextIcon ?? (s_nextIcon = MakeNextIconSprite());

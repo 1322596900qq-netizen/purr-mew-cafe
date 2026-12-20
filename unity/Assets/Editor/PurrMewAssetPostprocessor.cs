@@ -63,11 +63,22 @@ public class PurrMewAssetPostprocessor : AssetPostprocessor
             ti.mipmapEnabled = false;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.maxTextureSize = 1024;
-            if (p.EndsWith("emoji_atlas.png"))
+            if (p.EndsWith("emoji_atlas.png") || p.EndsWith("pet_hand.png") || p.EndsWith("app_logo.png"))
             {
                 ti.isReadable = true;
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
             }
+        }
+        else if (p.Contains("Assets/Icons/"))
+        {
+            ti.textureType = TextureImporterType.Default;
+            ti.sRGBTexture = true;
+            ti.alphaIsTransparency = true;
+            ti.mipmapEnabled = false;
+            ti.npotScale = TextureImporterNPOTScale.None;
+            ti.maxTextureSize = 512;
+            ti.isReadable = true;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
         }
     }
 }

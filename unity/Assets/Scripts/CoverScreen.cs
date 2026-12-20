@@ -11,24 +11,34 @@ public class CoverScreen : MonoBehaviour
     const string BeforePortraitRes = "Covers/cover_before_mashu_portrait";
     const string AfterLandscapeRes = "Covers/cover_after_no_mashu_landscape";
     const string AfterPortraitRes = "Covers/cover_after_no_mashu_portrait";
+    const string AppLogoRes = "UI/app_logo";
 
     public static CoverScreen Instance => instance;
     static CoverScreen instance;
 
-    enum Stage { Title, HeadphoneTip, PostFarewellAsk }
+    enum Stage { BootSplash, Title, HeadphoneTip, PostFarewellAsk }
 
-    Texture2D beforeLandscape, beforePortrait, afterLandscape, afterPortrait;
+    Texture2D beforeLandscape, beforePortrait, afterLandscape, afterPortrait, appLogoTex;
     bool afterFarewell;
     bool dismissed;
-    Stage stage = Stage.Title;
+    Stage stage = Stage.BootSplash;
     float fade = 1f;
     bool fading;
     bool enteredOnce;
     bool lastPortrait;
+    float bootElapsed;
+    float bootProgress;
 
     Canvas canvas;
     CanvasScaler scaler;
     CanvasGroup rootGroup;
+
+    GameObject bootSplashPanel;
+    CanvasGroup bootSplashCg;
+    RectTransform bootLogoRt;
+    Image bootBarFill;
+    Text bootPctTxt;
+    Text bootSubTxt;
 
     GameObject titlePanel;
     RawImage coverRaw;
@@ -87,6 +97,7 @@ public class CoverScreen : MonoBehaviour
         beforePortrait = Resources.Load<Texture2D>(BeforePortraitRes);
         afterLandscape = Resources.Load<Texture2D>(AfterLandscapeRes);
         afterPortrait = Resources.Load<Texture2D>(AfterPortraitRes);
+        appLogoTex = Resources.Load<Texture2D>(AppLogoRes);
         if (beforeLandscape == null || beforePortrait == null || afterLandscape == null || afterPortrait == null)
         {
             Debug.LogWarning("[CoverScreen] cover texture missing, skip cover");
@@ -94,6 +105,9 @@ public class CoverScreen : MonoBehaviour
             return;
         }
 
+        stage = Stage.BootSplash;
+        bootElapsed = 0f;
+        bootProgress = 0f;
         BuildUI();
         RefreshVisuals(force: true);
     }
@@ -136,21 +150,30 @@ public class CoverScreen : MonoBehaviour
         grad.rectTransform.offsetMin = Vector2.zero;
         grad.rectTransform.offsetMax = Vector2.zero;
 
-        // 1a. 横屏底部单行（与 00_cover_land.png 1:1 一致）
+        // 1a. 横屏底部单行（新圆徽 Logo + 呼噜喵语馆 + 进入 + 相册）
         landBar = UiSpriteFactory.CreateRect("LandBar", titleRt);
         landBar.anchorMin = new Vector2(0.5f, 0f);
         landBar.anchorMax = new Vector2(0.5f, 0f);
         landBar.pivot = new Vector2(0.5f, 0f);
         landBar.anchoredPosition = new Vector2(0f, 22f);
-        landBar.sizeDelta = new Vector2(460f, 48f);
+        landBar.sizeDelta = new Vector2(520f, 52f);
         var hlg = landBar.gameObject.AddComponent<HorizontalLayoutGroup>();
-        hlg.spacing = 16f;
+        hlg.spacing = 14f;
         hlg.childAlignment = TextAnchor.MiddleCenter;
         hlg.childControlWidth = false;
         hlg.childControlHeight = false;
 
+        if (appLogoTex != null)
+        {
+            var lLogoRt = UiSpriteFactory.CreateRect("TitleLogoLand", landBar);
+            lLogoRt.sizeDelta = new Vector2(46f, 46f);
+            var lLogoRaw = lLogoRt.gameObject.AddComponent<RawImage>();
+            lLogoRaw.texture = appLogoTex;
+            lLogoRaw.raycastTarget = false;
+        }
+
         var lTitle = UiSpriteFactory.CreateText("Title", landBar, "呼噜喵语馆", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-        lTitle.rectTransform.sizeDelta = new Vector2(162f, 44f);
+        lTitle.rectTransform.sizeDelta = new Vector2(158f, 44f);
         var sh = lTitle.gameObject.AddComponent<Shadow>();
         sh.effectColor = new Color(0.10f, 0.05f, 0.02f, 0.85f);
         sh.effectDistance = new Vector2(0f, -2f);
@@ -161,18 +184,27 @@ public class CoverScreen : MonoBehaviour
         UiSpriteFactory.CreateEmojiPillButton("BtnAlbum", landBar, "📷", 17f, "相册", 15, new Color(0.96f, 0.93f, 0.89f, 0.88f), UiSpriteFactory.Hex("#3c2b22"), OnAlbumClicked, out var albumBg, out _, out albumLandLabel);
         albumBg.rectTransform.sizeDelta = new Vector2(124f, 42f);
 
-        // 1b. 竖屏底部叠放布局（与 00_cover_port.png 1:1 一致）
+        // 1b. 竖屏底部叠放布局（新圆徽 Logo + 呼噜喵语馆 + 副标题 + 进入 + 相册）
         portBar = UiSpriteFactory.CreateRect("PortBar", titleRt);
         portBar.anchorMin = new Vector2(0.5f, 0f);
         portBar.anchorMax = new Vector2(0.5f, 0f);
         portBar.pivot = new Vector2(0.5f, 0f);
         portBar.anchoredPosition = new Vector2(0f, 34f);
-        portBar.sizeDelta = new Vector2(320f, 190f);
+        portBar.sizeDelta = new Vector2(320f, 268f);
         var vlg = portBar.gameObject.AddComponent<VerticalLayoutGroup>();
         vlg.spacing = 10f;
         vlg.childAlignment = TextAnchor.LowerCenter;
         vlg.childControlWidth = false;
         vlg.childControlHeight = false;
+
+        if (appLogoTex != null)
+        {
+            var pLogoRt = UiSpriteFactory.CreateRect("TitleLogoPort", portBar);
+            pLogoRt.sizeDelta = new Vector2(68f, 68f);
+            var pLogoRaw = pLogoRt.gameObject.AddComponent<RawImage>();
+            pLogoRaw.texture = appLogoTex;
+            pLogoRaw.raycastTarget = false;
+        }
 
         var pTitle = UiSpriteFactory.CreateText("Title", portBar, "呼噜喵语馆", 30, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
         pTitle.rectTransform.sizeDelta = new Vector2(300f, 42f);
@@ -279,6 +311,46 @@ public class CoverScreen : MonoBehaviour
         }, out var skipBg, out _);
         skipBg.rectTransform.anchoredPosition = new Vector2(74f, -54f);
         skipBg.rectTransform.sizeDelta = new Vector2(132f, 42f);
+
+        // ========== 4. 品牌启动加载页（自定义 Logo + 中文名 + 圆角渐变进度条） ==========
+        var bootRt = UiSpriteFactory.CreateRect("BootSplashPanel", canvas.transform);
+        UiSpriteFactory.StretchFill(bootRt);
+        bootSplashPanel = bootRt.gameObject;
+        bootSplashCg = bootRt.gameObject.AddComponent<CanvasGroup>();
+
+        var bootBg = UiSpriteFactory.CreateImage("CreamBg", bootRt, null, UiSpriteFactory.Hex("#f3dec4"), true, Image.Type.Simple);
+        UiSpriteFactory.StretchFill(bootBg.rectTransform);
+
+        var bootStack = UiSpriteFactory.CreateRect("BootStack", bootRt);
+        bootStack.anchorMin = new Vector2(0.5f, 0.5f);
+        bootStack.anchorMax = new Vector2(0.5f, 0.5f);
+        bootStack.pivot = new Vector2(0.5f, 0.5f);
+        bootStack.sizeDelta = new Vector2(340f, 340f);
+        var bVlg = bootStack.gameObject.AddComponent<VerticalLayoutGroup>();
+        bVlg.spacing = 14f;
+        bVlg.childAlignment = TextAnchor.MiddleCenter;
+        bVlg.childControlWidth = false;
+        bVlg.childControlHeight = false;
+
+        bootLogoRt = UiSpriteFactory.CreateRect("BootLogo", bootStack);
+        bootLogoRt.sizeDelta = new Vector2(176f, 176f);
+        var bootLogoRaw = bootLogoRt.gameObject.AddComponent<RawImage>();
+        bootLogoRaw.texture = appLogoTex;
+        bootLogoRaw.raycastTarget = false;
+
+        var bTitle = UiSpriteFactory.CreateText("BootTitle", bootStack, "呼噜喵语馆", 30, UiSpriteFactory.Hex("#4a2d1a"), TextAnchor.MiddleCenter, FontStyle.Bold);
+        bTitle.rectTransform.sizeDelta = new Vector2(300f, 42f);
+
+        bootSubTxt = UiSpriteFactory.CreateText("BootSub", bootStack, "正在布置温暖的小屋与小猫…", 13, UiSpriteFactory.Hex("#826149"), TextAnchor.MiddleCenter);
+        bootSubTxt.rectTransform.sizeDelta = new Vector2(300f, 22f);
+
+        var gradBarSp = UiSpriteFactory.GetGradientBarSprite(UiSpriteFactory.Hex("#f2aa5a"), UiSpriteFactory.Hex("#dc743c"));
+        bootBarFill = UiSpriteFactory.CreateMaskedBar("BootProgress", bootStack, new Color(0.45f, 0.28f, 0.16f, 0.16f), gradBarSp, Color.white, out var bootTrack);
+        bootTrack.rectTransform.sizeDelta = new Vector2(248f, 10f);
+        bootBarFill.rectTransform.anchorMax = new Vector2(0f, 1f);
+
+        bootPctTxt = UiSpriteFactory.CreateText("BootPct", bootStack, "0%", 12, UiSpriteFactory.Hex("#8a6448"), TextAnchor.MiddleCenter, FontStyle.Bold);
+        bootPctTxt.rectTransform.sizeDelta = new Vector2(120f, 20f);
     }
 
     void OnEnterClicked()
@@ -304,12 +376,48 @@ public class CoverScreen : MonoBehaviour
     public void ShowAfterFarewell()
     {
         afterFarewell = true;
+        enteredOnce = false; // 分手回主页后再点进入会平滑过渡耳机提示并自动恢复音乐与进房提示！
         dismissed = false;
         fading = false;
         fade = 1f;
         stage = (SnapshotAlbum.Instance != null && SnapshotAlbum.Instance.Count > 0)
             ? Stage.PostFarewellAsk
             : Stage.Title;
+        RefreshVisuals(force: true);
+    }
+
+    // 游戏内点击「🏠 主页」按钮返回标题封面（进入页面）
+    public void ShowTitleManual()
+    {
+        afterFarewell = IsAfterFarewell();
+        dismissed = false;
+        fading = false;
+        fade = 1f;
+        stage = Stage.Title;
+        RefreshVisuals(force: true);
+    }
+
+    public void QaShowBootSplash(float progress01 = 0.68f)
+    {
+        dismissed = false;
+        fading = false;
+        fade = 1f;
+        stage = Stage.BootSplash;
+        bootProgress = Mathf.Clamp01(progress01);
+        bootElapsed = 0.5f;
+        if (bootSplashCg != null) bootSplashCg.alpha = 1f;
+        if (bootBarFill != null) bootBarFill.rectTransform.anchorMax = new Vector2(bootProgress, 1f);
+        if (bootPctTxt != null) bootPctTxt.text = Mathf.RoundToInt(bootProgress * 100f) + "%";
+        RefreshVisuals(force: true);
+    }
+
+    public void QaShowTitleCover(bool forceAfterFarewell = false)
+    {
+        afterFarewell = forceAfterFarewell || IsAfterFarewell();
+        dismissed = false;
+        fading = false;
+        fade = 1f;
+        stage = Stage.Title;
         RefreshVisuals(force: true);
     }
 
@@ -344,6 +452,43 @@ public class CoverScreen : MonoBehaviour
         {
             if (canvas.gameObject.activeSelf) canvas.gameObject.SetActive(false);
             return;
+        }
+
+        if (stage == Stage.BootSplash)
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.08f);
+            bootElapsed += dt;
+            bool sceneReady = RoomManager.Instance != null && RoomManager.Instance.ActiveRoomGo != null;
+            float targetP = sceneReady ? Mathf.Clamp01(bootElapsed / 1.15f) : Mathf.Min(0.82f, bootElapsed / 1.4f);
+            bootProgress = Mathf.MoveTowards(bootProgress, targetP, dt * 1.15f);
+            if (bootBarFill != null) bootBarFill.rectTransform.anchorMax = new Vector2(bootProgress, 1f);
+            if (bootPctTxt != null) bootPctTxt.text = Mathf.RoundToInt(bootProgress * 100f) + "%";
+            if (bootLogoRt != null)
+            {
+                float sc = 0.96f + 0.04f * Mathf.Sin(bootElapsed * 2.8f);
+                bootLogoRt.localScale = Vector3.one * sc;
+            }
+            if (bootSubTxt != null)
+            {
+                bootSubTxt.text = bootProgress < 0.45f ? "正在布置温暖的小屋…" : (bootProgress < 0.90f ? "正在唤醒睡懒觉的小猫们…" : "准备就绪，欢迎回来～");
+            }
+            if (bootProgress >= 0.999f && bootElapsed >= 1.35f)
+            {
+                if (bootSplashCg != null)
+                {
+                    bootSplashCg.alpha = Mathf.MoveTowards(bootSplashCg.alpha, 0f, dt * 3.2f);
+                    if (bootSplashCg.alpha <= 0.01f)
+                    {
+                        stage = Stage.Title;
+                        RefreshVisuals(force: true);
+                    }
+                }
+                else
+                {
+                    stage = Stage.Title;
+                    RefreshVisuals(force: true);
+                }
+            }
         }
 
         if (fading)
@@ -392,7 +537,8 @@ public class CoverScreen : MonoBehaviour
         if (landBar != null) landBar.gameObject.SetActive(!portrait);
         if (portBar != null) portBar.gameObject.SetActive(portrait);
 
-        if (titlePanel != null) titlePanel.SetActive(stage == Stage.Title || stage == Stage.PostFarewellAsk);
+        if (titlePanel != null) titlePanel.SetActive(stage == Stage.BootSplash || stage == Stage.Title || stage == Stage.PostFarewellAsk);
+        if (bootSplashPanel != null) bootSplashPanel.SetActive(stage == Stage.BootSplash);
         if (headphonePanel != null) headphonePanel.SetActive(stage == Stage.HeadphoneTip);
         if (postFarewellPanel != null) postFarewellPanel.SetActive(stage == Stage.PostFarewellAsk);
         if (rootGroup != null) rootGroup.alpha = Mathf.Clamp01(fade);

@@ -68,12 +68,14 @@ public class UnityQaCaptureRunner : MonoBehaviour
         FarewellFlow.Instance?.DebugReset();
         yield return new WaitForSecondsRealtime(0.8f);
 
-        // 00: Cover screen
-        yield return Snap("00_cover_land.png");
-
-        // Trigger cover enter -> headphone tip -> enter game
         if (CoverScreen.Instance != null)
         {
+            CoverScreen.Instance.QaShowBootSplash(0.68f);
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("00a_boot_splash.png");
+            CoverScreen.Instance.QaShowTitleCover(false);
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("00_cover_land.png");
             CoverScreen.Instance.QaAdvanceToHeadphoneTip();
             yield return new WaitForSecondsRealtime(0.35f);
             yield return Snap("00b_headphone_tip.png");
@@ -85,6 +87,12 @@ public class UnityQaCaptureRunner : MonoBehaviour
         yield return new WaitForSecondsRealtime(0.4f);
 
         var dump = new TelemetryDump { resolution = Screen.width + "x" + Screen.height };
+        bool v122Mode = GetArgValue("--qa-v122") != null;
+        if (v122Mode)
+        {
+            yield return RunV122FocusedAudit();
+            yield break;
+        }
         bool quickPort = GetArgValue("--qa-quick") != null || Screen.height > Screen.width;
         var catalog = RoomDefinitions.Catalog;
 
@@ -284,6 +292,141 @@ public class UnityQaCaptureRunner : MonoBehaviour
 
         File.WriteAllText(Path.Combine(outDir, "unity_win_telemetry.json"), JsonUtility.ToJson(dump, true));
         Debug.Log("[UnityQaCaptureRunner] Finished capturing all screenshots to " + outDir);
+        yield return new WaitForSecondsRealtime(0.2f);
+        Application.Quit(0);
+    }
+
+    IEnumerator RunV122FocusedAudit()
+    {
+        var report = new List<string>();
+        // 1. Brand Boot Splash & Title Cover already saved as 00a_boot_splash.png & 00_cover_land.png
+        // 2. Global Sky Dome in indoor rooms (xmas_duplex day/night + bruno day) + Home button
+        GameManager.Instance?.SwitchRoom("xmas_duplex", showIntro: false);
+        GameManager.Instance?.DismissRoomIntro();
+        RoomManager.Instance?.SetNight(false);
+        RoomManager.Instance?.SnapSkyNightMix();
+        OrbitCameraTouch.Instance?.ApplyDefaultOverview(instant: true);
+        yield return new WaitForSecondsRealtime(0.45f);
+        yield return Snap("v122_01_xmas_sky_day.png");
+
+        RoomManager.Instance?.SetNight(true);
+        RoomManager.Instance?.SnapSkyNightMix();
+        yield return new WaitForSecondsRealtime(0.45f);
+        yield return Snap("v122_02_xmas_sky_night.png");
+        RoomManager.Instance?.SetNight(false);
+        RoomManager.Instance?.SnapSkyNightMix();
+
+        // 3. Expanded Cat List (all 4 cats, circular avatars, MBTI, trait, activity badge, 5 emoji bars, ZERO overlap!)
+        PurrMewHud.Instance?.QaShowPanel("personality_all");
+        yield return new WaitForSecondsRealtime(0.35f);
+        yield return Snap("v122_03_cat_list_all.png");
+
+        // 4. Decor Mode (cream drawer, white active tab, side rail icons+labels, 3D floor grid + red collider footprints!)
+        PurrMewHud.Instance?.QaShowPanel("decor");
+        yield return new WaitForSecondsRealtime(0.35f);
+        yield return Snap("v122_04_decor_grid_ui.png");
+        PurrMewHud.Instance?.QaShowPanel("none");
+        yield return new WaitForSecondsRealtime(0.25f);
+
+        // 5. Web Petting Hand on cat
+        if (RiggedCatController.AllCats.Count > 0 && CatAiCoordinator.Instance != null)
+        {
+            var c0 = RiggedCatController.AllCats[0];
+            OrbitCameraTouch.Instance?.FocusCat(c0, true);
+            CatAiCoordinator.Instance.StartSingleCatHandPet(c0);
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("v122_05_pet_hand.png");
+            CatAiCoordinator.Instance.ExitPetMode();
+        }
+        OrbitCameraTouch.Instance?.ApplyDefaultOverview(instant: true);
+
+        // 6. Falling Kibble Pour & 3D Litter Scoop Shovel animation
+        if (DecorSystem.Instance != null && CatAiCoordinator.Instance != null)
+        {
+            var bowl = DecorSystem.Instance.FindFoodBowl(false);
+            if (bowl != null)
+            {
+                bowl.foodLevel = 0.05f;
+                CatAiCoordinator.Instance.PourIntoBowl(bowl);
+                yield return new WaitForSecondsRealtime(0.22f);
+                yield return Snap("v122_06_kibble_falling.png");
+            }
+            yield return new WaitForSecondsRealtime(0.35f);
+            var box = DecorSystem.Instance.FindLitterBox(false);
+            if (box != null)
+            {
+                DecorSystem.Instance.AddLitterClump(box);
+                DecorSystem.Instance.AddLitterClump(box);
+                CatAiCoordinator.Instance.EnterScoopMode();
+                yield return new WaitForSecondsRealtime(0.55f);
+                CatAiCoordinator.Instance.ScoopSingleClump(box, 0);
+                yield return new WaitForSecondsRealtime(0.32f);
+                yield return Snap("v122_07_litter_scoop_shovel.png");
+                yield return new WaitForSecondsRealtime(0.45f);
+                CatAiCoordinator.Instance.ExitScoopMode(true);
+            }
+        }
+
+        // 7. Toy Ball collision check (kick ball hard across room & verify stays strictly inside bounds & walkable!)
+        GameManager.Instance?.SwitchRoom("at", showIntro: false);
+        GameManager.Instance?.DismissRoomIntro();
+        OrbitCameraTouch.Instance?.ApplyDefaultOverview(instant: true);
+        if (ToyBallSystem.Instance != null && RoomManager.Instance?.ActiveSpec != null)
+        {
+            var spec = RoomManager.Instance.ActiveSpec;
+            ToyBallSystem.Instance.GiveImpulse(new Vector3(5.8f, 0.5f, 4.2f));
+            for (int f = 0; f < 45; f++) yield return null;
+            Vector3 bp = ToyBallSystem.Instance.BallTransform.position;
+            bool inBounds = bp.x >= spec.bounds.minX && bp.x <= spec.bounds.maxX && bp.z >= spec.bounds.minZ && bp.z <= spec.bounds.maxZ;
+            bool walkOk = HpaPathfinder.Instance == null || HpaPathfinder.Instance.IsWalkable(bp.x, bp.z);
+            report.Add($"TOY_BALL_AT: pos=({bp.x:F2},{bp.y:F2},{bp.z:F2}) inBounds={inBounds} walkable={walkOk}");
+        }
+
+        // 8. Farewell A2 tag-blocked click toast ("请先看完留言吧....")
+        FarewellFlow.Instance?.QaJumpToStep(FarewellFlow.Step.A2, finishTyping: true, clickedTags: 3);
+        yield return new WaitForSecondsRealtime(0.25f);
+        FarewellFlow.Instance?.HandleStepButtonClick(0);
+        yield return new WaitForSecondsRealtime(0.20f);
+        yield return Snap("v122_08_fw_a2_toast.png");
+
+        // 9. Complete Farewell -> verify automatic Return to Title Cover -> re-enter -> 3 cats + Music Playing + Room Intro Preserved + PhotoWall Easter Egg!
+        FarewellFlow.Instance?.QaJumpToStep(FarewellFlow.Step.A3, finishTyping: true);
+        FarewellFlow.Instance?.QaJumpToStep(FarewellFlow.Step.Progress, finishTyping: true, clickedTags: 0, progressPct: 100f);
+        yield return new WaitForSecondsRealtime(0.15f);
+        FarewellFlow.Instance?.FinishSuitcaseEpilogue();
+        yield return new WaitForSecondsRealtime(0.35f);
+        bool coverAfterFw = CoverScreen.Instance != null && CoverScreen.Instance.IsCoverVisible;
+        report.Add($"POST_FW_RETURNED_TO_COVER={coverAfterFw}");
+        yield return Snap("v122_09_post_fw_cover.png");
+
+        // Re-enter game after farewell
+        CoverScreen.Instance?.QaDismissInstant();
+        yield return new WaitForSecondsRealtime(0.65f);
+        bool introPreserved = GameManager.Instance != null && GameManager.Instance.RoomIntroTimer > 0f;
+        bool musicResumed = MusicManager.Instance != null && MusicManager.Instance.IsActuallyPlaying;
+        report.Add($"POST_FW_INTRO_PRESERVED={introPreserved} POST_FW_MUSIC_PLAYING={musicResumed} TRACK={MusicManager.Instance?.CurrentTrackTitle}");
+        yield return Snap("v122_10_post_fw_room_intro.png");
+
+        GameManager.Instance?.DismissRoomIntro();
+        yield return new WaitForSecondsRealtime(0.35f);
+        yield return Snap("v122_11_post_fw_3cats_hud.png");
+
+        // Open Photo Wall after farewell -> verify easter egg "曾经有个叫小陈的人带着麻薯来过"!
+        PhotoWallSystem.Instance?.EnterPhotoWallMode(true);
+        yield return new WaitForSecondsRealtime(0.85f);
+        yield return Snap("v122_12_post_fw_easter_egg.png");
+        PhotoWallSystem.Instance?.ExitPhotoWallMode();
+
+        // Test manual ReturnToHomeCover button
+        GameManager.Instance?.ReturnToHomeCover();
+        yield return new WaitForSecondsRealtime(0.30f);
+        bool homeCoverShown = CoverScreen.Instance != null && CoverScreen.Instance.IsCoverVisible;
+        report.Add($"MANUAL_HOME_COVER_SHOWN={homeCoverShown}");
+
+        // Clean reset so normal user state isn't polluted
+        FarewellFlow.Instance?.DebugReset();
+        File.WriteAllLines(Path.Combine(outDir, "v122_audit_report.txt"), report);
+        Debug.Log("[UnityQaCaptureRunner] v122 audit complete: " + string.Join(" | ", report));
         yield return new WaitForSecondsRealtime(0.2f);
         Application.Quit(0);
     }

@@ -93,6 +93,65 @@ public class CatAiCoordinator : MonoBehaviour
 
     public event Action<string> OnStatusChanged;
 
+    public string GetCatActivityLabel(RiggedCatController cat)
+    {
+        if (cat == null) return "静止发呆";
+        if (HeldCat == cat) return "被提起来啦";
+        if (jumps.ContainsKey(cat)) return "跳来跳去";
+        bool perched = perches.ContainsKey(cat);
+        if (ToyBallSystem.Instance != null && ToyBallSystem.Instance.IsCatChasing(cat)) return "追球玩耍";
+        if (tasks.TryGetValue(cat, out var task) && task != null)
+        {
+            if (task.kind == TaskKind.Eat) return task.phase == TaskPhase.Active ? "正在干饭" : "奔向猫粮盆";
+            if (task.kind == TaskKind.Litter) return task.phase == TaskPhase.Active ? "上厕所中" : "奔向猫砂盆";
+            if (task.kind == TaskKind.Sleep) return "窝着打盹";
+            if (task.kind == TaskKind.Play) return "玩猫玩具";
+        }
+        switch (cat.mode)
+        {
+            case RiggedCatController.CatMode.Eat: return "正在干饭";
+            case RiggedCatController.CatMode.Pet: return "蹭手手撸猫";
+            case RiggedCatController.CatMode.Burp: return "吃饱打嗝";
+            case RiggedCatController.CatMode.Loaf: return perched ? "高处揣手手" : "乖乖揣手手";
+            case RiggedCatController.CatMode.Call: return "跑来蹭蹭";
+            case RiggedCatController.CatMode.Groom: return perched ? "高处舔毛" : "仔细舔毛";
+            case RiggedCatController.CatMode.Sleep: return perched ? "窝在高处睡" : "蜷缩打盹";
+            case RiggedCatController.CatMode.Scratch: return "磨爪抓抓";
+            case RiggedCatController.CatMode.Walk: return "悠闲巡逻";
+            case RiggedCatController.CatMode.Stretch: return "伸个大懒腰";
+            default: return perched ? "高处发呆" : "静止发呆";
+        }
+    }
+
+    public string GetCatActivityEmoji(RiggedCatController cat)
+    {
+        if (cat == null) return "💭";
+        if (HeldCat == cat) return "😳";
+        if (jumps.ContainsKey(cat)) return "🐾";
+        if (ToyBallSystem.Instance != null && ToyBallSystem.Instance.IsCatChasing(cat)) return "🧶";
+        if (tasks.TryGetValue(cat, out var task) && task != null)
+        {
+            if (task.kind == TaskKind.Eat) return task.phase == TaskPhase.Active ? "🥣" : "🐟";
+            if (task.kind == TaskKind.Litter) return "🚽";
+            if (task.kind == TaskKind.Sleep) return "😴";
+            if (task.kind == TaskKind.Play) return "🧶";
+        }
+        switch (cat.mode)
+        {
+            case RiggedCatController.CatMode.Eat: return "🥣";
+            case RiggedCatController.CatMode.Pet: return "💕";
+            case RiggedCatController.CatMode.Burp: return "💨";
+            case RiggedCatController.CatMode.Loaf: return "🐾";
+            case RiggedCatController.CatMode.Call: return "💕";
+            case RiggedCatController.CatMode.Groom: return "✨";
+            case RiggedCatController.CatMode.Sleep: return "😴";
+            case RiggedCatController.CatMode.Scratch: return "🐾";
+            case RiggedCatController.CatMode.Walk: return "🐾";
+            case RiggedCatController.CatMode.Stretch: return "🐱";
+            default: return perches.ContainsKey(cat) ? "👀" : "💭";
+        }
+    }
+
     void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -360,28 +419,31 @@ public class CatAiCoordinator : MonoBehaviour
     public bool ScoopSingleClump(DecorSystem.DecorItem box, int clumpIndex)
     {
         if (DecorSystem.Instance == null || box == null) return false;
-        if (!DecorSystem.Instance.ScoopSingleClump(box, clumpIndex)) return false;
-        if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlaySfx("scratch");
-
-        int leftTotal = DecorSystem.Instance.GetTotalLitterClumps();
-        if (leftTotal <= 0)
+        if (!DecorSystem.Instance.ScoopSingleClump(box, clumpIndex, remainingInBox =>
         {
-            var cats = RiggedCatController.AllCats;
-            for (int i = 0; i < cats.Count; i++)
+            int leftTotal = DecorSystem.Instance != null ? DecorSystem.Instance.GetTotalLitterClumps() : 0;
+            if (leftTotal <= 0)
             {
-                var c = cats[i];
-                if (c == null || !c.gameObject.activeInHierarchy) continue;
-                c.mood = Mathf.Clamp(c.mood + 12f, 0f, 100f);
-                c.ShowBubble("✨", 2.8f);
+                bool mochiGone = FarewellFlow.Instance != null && FarewellFlow.Instance.IsDone && FarewellFlow.Instance.State.deleteMochi;
+                var cats = RiggedCatController.AllCats;
+                for (int i = 0; i < cats.Count; i++)
+                {
+                    var c = cats[i];
+                    if (c == null || !c.gameObject.activeInHierarchy) continue;
+                    c.mood = Mathf.Clamp(c.mood + 12f, 0f, 100f);
+                    c.ShowBubble("✨", 2.8f);
+                }
+                SetStatus(mochiGone ? "✨ 猫砂盆全部铲干净啦！三只小猫开心心情 +12～" : "✨ 猫砂盆全部铲干净啦！四只小猫开心心情 +12～");
+                ExitScoopMode(true);
             }
-            SetStatus("✨ 猫砂盆全部铲干净啦！四只小猫开心心情 +12～");
-            ExitScoopMode(true);
-        }
-        else
-        {
-            ScoopTargetBox = DecorSystem.Instance.FindDirtyLitterBox();
-            SetStatus($"🧹 铲掉一坨啦！还剩 {leftTotal} 坨猫屎结块，继续点击清理～");
-        }
+            else
+            {
+                ScoopTargetBox = DecorSystem.Instance.FindDirtyLitterBox();
+                SetStatus($"🧹 铲掉一坨啦！还剩 {leftTotal} 坨猫屎结块，继续点击清理～");
+            }
+        })) return false;
+        if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlaySfx("scratch");
+        SetStatus("🧹 正在用猫砂铲清理结块…");
         return true;
     }
 

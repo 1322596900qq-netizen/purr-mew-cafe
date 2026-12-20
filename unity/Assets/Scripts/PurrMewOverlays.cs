@@ -22,6 +22,7 @@ public class PurrMewOverlays : MonoBehaviour
 
     // 1. Photo Wall HUD
     GameObject pwHudRoot;
+    GameObject pwEasterEggObj;
     Text pwTitleTxt, pwSubTxt, pwPageTxt;
     Button pwFarewellBtn, pwEditNoteBtn, pwEditStripBtn, pwClearBtn;
 
@@ -182,6 +183,21 @@ public class PurrMewOverlays : MonoBehaviour
         var fwLe = fwBg.gameObject.AddComponent<LayoutElement>();
         fwLe.preferredHeight = 36f;
         fwLe.minHeight = 36f;
+
+        // 分手后相册右下角彩蛋（1:1 Web #pw-easter-egg 原话：曾经有个叫小陈的人带着麻薯来过）
+        var eggBg = UiSpriteFactory.CreateImage("PwEasterEgg", rt, UiSpriteFactory.SmallCardSprite, new Color(0.063f, 0.043f, 0.078f, 0.56f), false);
+        eggBg.rectTransform.anchorMin = new Vector2(1f, 0f);
+        eggBg.rectTransform.anchorMax = new Vector2(1f, 0f);
+        eggBg.rectTransform.pivot = new Vector2(1f, 0f);
+        eggBg.rectTransform.anchoredPosition = new Vector2(-16f, 148f);
+        eggBg.rectTransform.sizeDelta = new Vector2(236f, 26f);
+        var eggTxt = UiSpriteFactory.CreateText("EggTxt", eggBg.transform, "曾经有个叫小陈的人带着麻薯来过", 11, new Color(0.973f, 0.925f, 0.894f, 0.84f), TextAnchor.MiddleCenter);
+        UiSpriteFactory.StretchFill(eggTxt.rectTransform, 8f, 2f, 8f, 2f);
+        var eggSh = eggTxt.gameObject.AddComponent<Shadow>();
+        eggSh.effectColor = new Color(0f, 0f, 0f, 0.72f);
+        eggSh.effectDistance = new Vector2(0f, -1f);
+        pwEasterEggObj = eggBg.gameObject;
+        pwEasterEggObj.SetActive(false);
 
         pwHudRoot.SetActive(false);
     }
@@ -626,6 +642,7 @@ public class PurrMewOverlays : MonoBehaviour
                     : "轻点照片放大/翻面 · 点击底部留言条可编辑墙面留言";
                 pwPageTxt.text = $"{pw.CurrentPage + 1} / {pw.GetRoomPageCount()} 页";
                 if (pwFarewellBtn != null) pwFarewellBtn.gameObject.SetActive(mem);
+                if (pwEasterEggObj != null) pwEasterEggObj.SetActive(FarewellFlow.Instance != null && FarewellFlow.Instance.IsDone);
                 if (pwEditNoteBtn != null) pwEditNoteBtn.gameObject.SetActive(!mem);
                 if (pwEditStripBtn != null) pwEditStripBtn.gameObject.SetActive(!mem);
                 if (pwClearBtn != null) pwClearBtn.gameObject.SetActive(!mem);

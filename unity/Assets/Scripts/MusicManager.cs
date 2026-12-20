@@ -157,9 +157,40 @@ public class MusicManager : MonoBehaviour
 
     public void StartForCurrentRoom()
     {
-        if (Mode == PlaylistMode.Boot || Mode == PlaylistMode.Title)
+        if (Mode == PlaylistMode.Boot || Mode == PlaylistMode.Title || Mode == PlaylistMode.Farewell)
             Mode = isChristmasRoom ? PlaylistMode.Christmas : PlaylistMode.Cafe;
         SetRoom(currentRoomId, true);
+    }
+
+    // 分手完成回到标题后再次进入房间，或从主页返回房间：确保日常/圣诞歌单自动恢复播放
+    public void FinishFarewellEnter()
+    {
+        if (farewellDeck != null)
+        {
+            farewellDeck.active = false;
+            farewellDeck.level = 0f;
+            farewellDeck.targetLevel = 0f;
+            if (farewellDeck.source != null)
+            {
+                farewellDeck.source.volume = 0f;
+                farewellDeck.source.Stop();
+            }
+        }
+        if (cafeDeck != null) cafeDeck.userPaused = false;
+        if (xmasDeck != null) xmasDeck.userPaused = false;
+        if (CatAudioManager.Instance != null) CatAudioManager.Instance.SetVolume(CatBusGain);
+
+        Mode = isChristmasRoom ? PlaylistMode.Christmas : PlaylistMode.Cafe;
+        if (isChristmasRoom)
+        {
+            FadeDeck(cafeDeck, 0f, 1.2f);
+            EnsurePlaying(xmasDeck, 2.0f);
+        }
+        else
+        {
+            FadeDeck(xmasDeck, 0f, 1.2f);
+            EnsurePlaying(cafeDeck, 2.0f);
+        }
     }
 
     public void SetRoom(string roomId, bool startNow = true)
@@ -189,6 +220,8 @@ public class MusicManager : MonoBehaviour
     public void EnterAlbum()
     {
         if (Mode == PlaylistMode.Farewell) return;
+        // 分手完成后进入空白相册保持当前房间歌单继续播放（1:1 Web music_manager.js:588）
+        if (FarewellFlow.Instance != null && FarewellFlow.Instance.IsDone) return;
         Mode = PlaylistMode.Album;
         FadeDeck(cafeDeck, 0f, 3.0f);
         FadeDeck(xmasDeck, 0f, 3.0f);

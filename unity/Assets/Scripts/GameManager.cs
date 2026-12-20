@@ -72,9 +72,25 @@ public class GameManager : MonoBehaviour
     public void OnCoverEnteredGame()
     {
         GameEntered = true;
-        if (MusicManager.Instance != null) MusicManager.Instance.StartForCurrentRoom();
+        if (MusicManager.Instance != null) MusicManager.Instance.FinishFarewellEnter();
+        if (CatAiCoordinator.Instance != null) CatAiCoordinator.Instance.ResetAllCatAI();
         if (RoomManager.Instance != null && RoomManager.Instance.ActiveSpec != null)
             ShowRoomIntro(RoomManager.Instance.ActiveSpec);
+    }
+
+    public void ReturnToHomeCover()
+    {
+        if (PhotoWallSystem.Instance != null && PhotoWallSystem.Instance.IsPhotoWallMode)
+            PhotoWallSystem.Instance.ExitPhotoWallMode();
+        if (DecorSystem.Instance != null) DecorSystem.Instance.IsDecorMode = false;
+        if (CatAiCoordinator.Instance != null) CatAiCoordinator.Instance.ExitAllInteractiveModes(false);
+        DismissRoomIntro();
+        var cs = coverScreen != null ? coverScreen : CoverScreen.Instance;
+        if (cs != null)
+        {
+            coverScreen = cs;
+            cs.ShowTitleManual();
+        }
     }
 
     public void SwitchRoom(string roomId, bool showIntro = true)
@@ -135,7 +151,16 @@ public class GameManager : MonoBehaviour
     void HandleReturnToTitle()
     {
         GameEntered = false;
-        if (coverScreen != null) coverScreen.ShowAfterFarewell();
+        if (PhotoWallSystem.Instance != null && PhotoWallSystem.Instance.IsPhotoWallMode)
+            PhotoWallSystem.Instance.ExitPhotoWallMode();
+        if (DecorSystem.Instance != null) DecorSystem.Instance.IsDecorMode = false;
+        if (CatAiCoordinator.Instance != null) CatAiCoordinator.Instance.ExitAllInteractiveModes(false);
+        var cs = coverScreen != null ? coverScreen : CoverScreen.Instance;
+        if (cs != null)
+        {
+            coverScreen = cs;
+            cs.ShowAfterFarewell();
+        }
     }
 
     void Update()
