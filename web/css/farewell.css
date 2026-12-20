@@ -1509,3 +1509,48 @@
     height: 34%;
   }
 }
+
+/* A2 标签未看完点击继续提示 Toast & 封面新 Logo */
+.fw-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(48px, env(safe-area-inset-bottom) + 32px);
+  transform: translate(-50%, 10px);
+  z-index: 120;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: rgba(24, 17, 30, 0.94);
+  border: 1px solid rgba(255, 224, 184, 0.34);
+  color: #ffebd2;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  white-space: nowrap;
+}
+.fw-toast.fw-toast-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.fw-btns-wait .fw-btn-tag-locked {
+  opacity: 0.44;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+.fw-title-logo {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  object-fit: cover;
+  filter: drop-shadow(0 6px 16px rgba(48, 26, 12, 0.42));
+  flex: none;
+}
+@media (orientation: landscape) and (min-width: 620px) {
+  .fw-cover-mode .fw-title-logo {
+    width: 44px;
+    height: 44px;
+  }
+}

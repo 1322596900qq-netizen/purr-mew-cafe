@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>呼噜喵语馆 v10.9.1 · 四猫多场景互动小屋</title>
+  <title>呼噜喵语馆 · 多场景猫咪互动小屋</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/farewell.css">
   <link rel="stylesheet" href="css/music.css">
@@ -46,7 +47,7 @@
       <img class="fw-cover-img fw-cover-ap" alt="" src="assets/cover_after_no_mashu_portrait.webp" />
     </div>
     <div class="fw-epilogue-stage fw-epi-show" id="fw-boot-stage">
-      <div class="fw-title-paw" aria-hidden="true">🐾</div>
+      <img class="fw-title-logo" src="assets/logo.png" alt="呼噜喵语馆" />
       <h1 class="fw-title-name">呼噜喵语馆</h1>
       <p class="fw-title-sub">温暖的小屋与猫咪，一直在这里等你</p>
       <div class="fw-title-actions">
@@ -105,7 +106,8 @@
     })();
   </script>
   <div id="loading-overlay" style="display:none">
-    <div class="load-badge" id="load-title">🐾 呼噜喵语馆 v10.9.1</div>
+    <img src="assets/logo.png" alt="呼噜喵语馆" style="width:92px;height:92px;border-radius:50%;margin-bottom:10px;box-shadow:0 8px 24px rgba(58,34,16,0.28);" />
+    <div class="load-badge" id="load-title">呼噜喵语馆</div>
     <div id="load-sub" class="load-sub">正在离线解压 11 大 3D 治愈空间...</div>
     <div class="load-progress-wrap">
       <div class="load-progress-track">
@@ -141,6 +143,7 @@
       <button class="cat-tab active" data-cat="all">🐾 四猫</button>
     </div>
     <div class="top-tools">
+      <button id="btn-home" class="icon-btn" title="返回游戏主页">🏠 主页</button>
       <button id="btn-outfit" class="icon-btn outfit-toggle" title="给猫猫换装">👕 换装</button>
       <button id="btn-decor" class="icon-btn decor-toggle">🛋️ 装修</button>
       <button id="btn-quality" class="icon-btn" title="画质档位（高/中/低）">画质:中</button>

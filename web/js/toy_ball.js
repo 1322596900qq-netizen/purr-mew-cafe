@@ -154,29 +154,30 @@ window.ToyBallSystem = (function () {
 
   // ---------------------------------------------------------------- 物理
 
-  function collideObstacles() {
-    const r = hooks.getRoom && hooks.getRoom();
-    if (!r || !r.obstacles) return;
-    const pos = ball.group.position;
-    const rad = ball.r;
-    const bottom = pos.y - rad;
-    for (let i = 0; i < r.obstacles.length; i++) {
-      const o = r.obstacles[i];
+  function collideList(obsList, pos, rad, bottom) {
+    if (!obsList || !obsList.length) return;
+    for (let i = 0; i < obsList.length; i++) {
+      const o = obsList[i];
       if (!o) continue;
-      const top = (typeof o.topY === 'number') ? o.topY : o.maxY;
-      if (typeof top === 'number' && bottom > top - 0.04) continue;   // 从家具顶面滚过
+      const blockTop = Math.max(
+        (typeof o.maxY === 'number') ? o.maxY : 0,
+        (typeof o.topY === 'number') ? o.topY : 0
+      );
+      if (blockTop > 0 && blockTop < 0.08) continue; // 忽略薄地毯/猫抓板
+      if (blockTop > 0 && bottom > blockTop + 0.06) continue;
       if (o.type === 'circle') {
         const dx = pos.x - o.x, dz = pos.z - o.z;
         const d = Math.hypot(dx, dz);
         const need = (o.r || 0.4) + rad;
-        if (d > 0.0001 && d < need) {
-          const nx = dx / d, nz = dz / d;
+        if (d < need) {
+          const nx = d > 0.0001 ? dx / d : 1;
+          const nz = d > 0.0001 ? dz / d : 0;
           pos.x = o.x + nx * need;
           pos.z = o.z + nz * need;
           const vd = ball.vel.x * nx + ball.vel.z * nz;
           if (vd < 0) {
-            ball.vel.x -= 1.25 * vd * nx;
-            ball.vel.z -= 1.25 * vd * nz;
+            ball.vel.x -= 1.45 * vd * nx;
+            ball.vel.z -= 1.45 * vd * nz;
           }
         }
       } else if (typeof o.minX === 'number') {
@@ -190,18 +191,59 @@ window.ToyBallSystem = (function () {
             pos.x = cx + nx * rad;
             pos.z = cz + nz * rad;
             const vd = ball.vel.x * nx + ball.vel.z * nz;
-            if (vd < 0) { ball.vel.x -= 1.25 * vd * nx; ball.vel.z -= 1.25 * vd * nz; }
+            if (vd < 0) { ball.vel.x -= 1.45 * vd * nx; ball.vel.z -= 1.45 * vd * nz; }
           } else {
             // 圆心正好在盒子里：沿最近的一条边推出去
             const dl = pos.x - o.minX, dr = o.maxX - pos.x, dn = pos.z - o.minZ, df = o.maxZ - pos.z;
             const m = Math.min(dl, dr, dn, df);
-            if (m === dl) { pos.x = o.minX - rad; ball.vel.x = -Math.abs(ball.vel.x) * 0.5; }
-            else if (m === dr) { pos.x = o.maxX + rad; ball.vel.x = Math.abs(ball.vel.x) * 0.5; }
-            else if (m === dn) { pos.z = o.minZ - rad; ball.vel.z = -Math.abs(ball.vel.z) * 0.5; }
-            else { pos.z = o.maxZ + rad; ball.vel.z = Math.abs(ball.vel.z) * 0.5; }
+            if (m === dl) { pos.x = o.minX - rad; ball.vel.x = -Math.abs(ball.vel.x) * 0.55; }
+            else if (m === dr) { pos.x = o.maxX + rad; ball.vel.x = Math.abs(ball.vel.x) * 0.55; }
+            else if (m === dn) { pos.z = o.minZ - rad; ball.vel.z = -Math.abs(ball.vel.z) * 0.55; }
+            else { pos.z = o.maxZ + rad; ball.vel.z = Math.abs(ball.vel.z) * 0.55; }
           }
         }
       }
+    }
+  }
+
+  function collideObstacles(checkWalkable) {
+    const r = hooks.getRoom && hooks.getRoom();
+    const pos = ball.group.position;
+    const rad = ball.r + 0.03;
+    const bottom = pos.y - ball.r;
+    const decorObs = (hooks.getDecorObstacles && hooks.getDecorObstacles()) || null;
+    for (let pass = 0; pass < 2; pass++) {
+      if (r && r.obstacles) collideList(r.obstacles, pos, rad, bottom);
+      if (decorObs && decorObs.length) collideList(decorObs, pos, rad, bottom);
+    }
+    // 防滚进床底或不可达区域（确保猫猫永远追得到！）
+    if (checkWalkable && hpa && hpa.isWalkable && hpa.findNearestWalkable) {
+      const floorY = supportY(pos.x, pos.z);
+      if (bottom <= floorY + 0.16 && !hpa.isWalkable(pos.x, pos.z)) {
+        const ok = hpa.findNearestWalkable(pos.x, pos.z, 6);
+        if (ok) {
+          const dx = ok.x - pos.x, dz = ok.z - pos.z;
+          const len = Math.hypot(dx, dz);
+          pos.x = ok.x;
+          pos.z = ok.z;
+          if (len > 0.001) {
+            const nx = dx / len, nz = dz / len;
+            const vd = ball.vel.x * nx + ball.vel.z * nz;
+            if (vd < 0) {
+              ball.vel.x -= 1.55 * vd * nx;
+              ball.vel.z -= 1.55 * vd * nz;
+            }
+          }
+        }
+      }
+    }
+    const bd = r && r.bounds;
+    if (bd) {
+      const pad = ball.r + 0.14;
+      if (pos.x < bd.minX + pad) { pos.x = bd.minX + pad; ball.vel.x = Math.abs(ball.vel.x) * 0.45; }
+      if (pos.x > bd.maxX - pad) { pos.x = bd.maxX - pad; ball.vel.x = -Math.abs(ball.vel.x) * 0.45; }
+      if (pos.z < bd.minZ + pad) { pos.z = bd.minZ + pad; ball.vel.z = Math.abs(ball.vel.z) * 0.45; }
+      if (pos.z > bd.maxZ - pad) { pos.z = bd.maxZ - pad; ball.vel.z = -Math.abs(ball.vel.z) * 0.45; }
     }
   }
 
@@ -214,46 +256,40 @@ window.ToyBallSystem = (function () {
   function integrate(dt) {
     const b = ball;
     const pos = b.group.position;
+    const hSp = Math.hypot(b.vel.x, b.vel.z);
+    const subSteps = Math.max(1, Math.min(6, Math.ceil((hSp * dt) / Math.max(0.08, b.r * 0.42))));
+    const sdt = dt / subSteps;
 
-    b.vel.y -= GRAVITY * dt;
-    if (b.vel.y < -16) b.vel.y = -16;
-    pos.x += b.vel.x * dt;
-    pos.z += b.vel.z * dt;
-    pos.y += b.vel.y * dt;
+    for (let s = 0; s < subSteps; s++) {
+      b.vel.y -= GRAVITY * sdt;
+      if (b.vel.y < -16) b.vel.y = -16;
+      pos.x += b.vel.x * sdt;
+      pos.z += b.vel.z * sdt;
+      pos.y += b.vel.y * sdt;
 
-    // 高度上限：永远不超过所在台面之上 2 米
-    const groundTop = supportY(pos.x, pos.z) + b.r;
-    const maxY = groundTop + 2.0;
-    if (pos.y > maxY) { pos.y = maxY; if (b.vel.y > 0) b.vel.y = 0; }
+      // 高度上限：永远不超过所在台面之上 2 米
+      const groundTop = supportY(pos.x, pos.z) + b.r;
+      const maxY = groundTop + 2.0;
+      if (pos.y > maxY) { pos.y = maxY; if (b.vel.y > 0) b.vel.y = 0; }
 
-    // 墙体
-    const r = hooks.getRoom && hooks.getRoom();
-    const bd = r && r.bounds;
-    if (bd) {
-      const pad = b.r * 0.9;
-      if (pos.x < bd.minX + pad) { pos.x = bd.minX + pad; b.vel.x = Math.abs(b.vel.x) * 0.32; }
-      if (pos.x > bd.maxX - pad) { pos.x = bd.maxX - pad; b.vel.x = -Math.abs(b.vel.x) * 0.32; }
-      if (pos.z < bd.minZ + pad) { pos.z = bd.minZ + pad; b.vel.z = Math.abs(b.vel.z) * 0.32; }
-      if (pos.z > bd.maxZ - pad) { pos.z = bd.maxZ - pad; b.vel.z = -Math.abs(b.vel.z) * 0.32; }
-    }
+      collideObstacles(true);
 
-    collideObstacles();
-
-    // 支撑面（地面 / 家具顶面 / 阁楼二层）
-    const surf = supportY(pos.x, pos.z) + b.r;
-    if (pos.y <= surf) {
-      pos.y = surf;
-      if (b.vel.y < 0) b.vel.y = (Math.abs(b.vel.y) > 3.0) ? -b.vel.y * 0.22 : 0;
-      const damp = Math.exp(-2.8 * dt);
-      b.vel.x *= damp;
-      b.vel.z *= damp;
-      if (Math.hypot(b.vel.x, b.vel.z) < 0.28 && Math.abs(b.vel.y) < 0.4) {
-        b.vel.x = 0; b.vel.z = 0; b.vel.y = 0;
+      // 支撑面（地面 / 家具顶面 / 阁楼二层）
+      const surf = supportY(pos.x, pos.z) + b.r;
+      if (pos.y <= surf) {
+        pos.y = surf;
+        if (b.vel.y < 0) b.vel.y = (Math.abs(b.vel.y) > 3.0) ? -b.vel.y * 0.22 : 0;
+        const damp = Math.exp(-2.8 * sdt);
+        b.vel.x *= damp;
+        b.vel.z *= damp;
+        if (Math.hypot(b.vel.x, b.vel.z) < 0.28 && Math.abs(b.vel.y) < 0.4) {
+          b.vel.x = 0; b.vel.z = 0; b.vel.y = 0;
+        }
+      } else {
+        const damp = Math.exp(-0.5 * sdt);
+        b.vel.x *= damp;
+        b.vel.z *= damp;
       }
-    } else {
-      const damp = Math.exp(-0.5 * dt);
-      b.vel.x *= damp;
-      b.vel.z *= damp;
     }
 
     // 滚动（复用 _rollAxis 零 GC）

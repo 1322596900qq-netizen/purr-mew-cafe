@@ -407,14 +407,36 @@ window.FarewellFlow = (function () {
       });
     }
 
-    // 真按钮点击：严格校验 textDone && !transitioning
+    let fwToastEl = null;
+    let fwToastHideTimer = 0;
+    function showFwToast(msg) {
+      if (!root) return;
+      if (!fwToastEl || !fwToastEl.parentNode) {
+        fwToastEl = document.createElement('div');
+        fwToastEl.className = 'fw-toast';
+        root.appendChild(fwToastEl);
+      }
+      fwToastEl.textContent = msg || '请先看完留言吧....';
+      fwToastEl.classList.add('fw-toast-show');
+      if (fwToastHideTimer) clearTimeout(fwToastHideTimer);
+      fwToastHideTimer = setTimeout(function () {
+        if (fwToastEl) fwToastEl.classList.remove('fw-toast-show');
+      }, 2200);
+    }
+
+    // 真按钮点击：严格校验 textDone && !transitioning；A2 标签未点完时弹提示「请先看完留言吧....」
     let primedBtn = -1;
     const btnsWrap = root.querySelector('.fw-btns');
     const btnEls = Array.from(root.querySelectorAll('[data-fw-btn]'));
     btnEls.forEach((el) => {
       el.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (!textDone || transitioning) return;
+        if (transitioning) return;
+        if (tagTotal && clickedTags < tagTotal) {
+          if (textTyped && tagsShown >= tagTotal) showFwToast('请先看完留言吧....');
+          return;
+        }
+        if (!textDone) return;
         const idx = Number(el.getAttribute('data-fw-btn'));
         const b = opts.buttons[idx];
         if (!b || typeof b.onClick !== 'function') return;
@@ -582,8 +604,9 @@ window.FarewellFlow = (function () {
       }
       if (blocked) {
         btnEls.forEach(function (b) {
-          b.disabled = true;
+          b.disabled = false;
           b.setAttribute('aria-disabled', 'true');
+          b.classList.add('fw-btn-tag-locked');
         });
         return;
       }
@@ -592,6 +615,7 @@ window.FarewellFlow = (function () {
       btnEls.forEach(function (b) {
         b.disabled = false;
         b.removeAttribute('aria-disabled');
+        b.classList.remove('fw-btn-tag-locked');
       });
     }
 
@@ -952,7 +976,7 @@ window.FarewellFlow = (function () {
         '<img class="fw-cover-img fw-cover-ap" alt="" src="assets/cover_after_no_mashu_portrait.webp">' +
       '</div>' +
       '<div class="fw-epilogue-stage" id="fw-title-stage">' +
-        '<div class="fw-title-paw" aria-hidden="true">🐾</div>' +
+        '<img class="fw-title-logo" src="assets/logo.png" alt="呼噜喵语馆" />' +
         '<h1 class="fw-title-name">呼噜喵语馆</h1>' +
         '<p class="fw-title-sub">温暖的小屋与猫咪，一直在这里等你</p>' +
         '<div class="fw-title-actions">' +
@@ -1204,12 +1228,37 @@ window.FarewellFlow = (function () {
     return true;
   }
 
+  // 游戏内随时返回主页封面（点击「进入」直接恢复房间，不重新加载）
+  let homeResumeCb = null;
+  function showHomeCover(onResumeCb) {
+    if (running) return false;
+    homeResumeCb = typeof onResumeCb === 'function' ? onResumeCb : null;
+    showTitleScreen(null);
+    const enterBtn = rootEl && rootEl.querySelector('#fw-btn-enter');
+    if (enterBtn) {
+      const freshBtn = enterBtn.cloneNode(true);
+      enterBtn.parentNode.replaceChild(freshBtn, enterBtn);
+      freshBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (transitioning) return;
+        transitioning = true;
+        freshBtn.disabled = true;
+        const cb = homeResumeCb;
+        homeResumeCb = null;
+        closeUi();
+        if (cb) { try { cb(); } catch (err) {} }
+      });
+    }
+    return true;
+  }
+
   return {
     KEY,
     FAREWELL_IMG,
     init: function (h) { hooks = Object.assign({}, hooks, h || {}); ensureRoot(); },
     start,
     showWelcome,
+    showHomeCover,
     isDone,
     getState,
     isTestBuild: function () { return IS_TEST_BUILD; },

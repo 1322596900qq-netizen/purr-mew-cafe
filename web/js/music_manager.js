@@ -815,7 +815,8 @@ window.MusicManager = (function () {
         }
       }
     } else if (state.cafe) {
-      if (state.cafe.el.src && state.cafe.el.paused && state.cafe.el.currentTime > 0) {
+      state.cafe.pausedByUser = false;
+      if (state.cafe.el.src && state.cafe.el.paused && state.cafe.el.currentTime > 0 && !state.cafe.el.ended) {
         resumeDeck(state.cafe, FADE_IN_MS);
       } else {
         playTrack(state.cafe, 0, FADE_IN_MS);

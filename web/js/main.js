@@ -213,7 +213,162 @@
   }
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#201926');
+  scene.background = new THREE.Color('#8cc4f2');
+
+  // v12.2: 全局 11 间房统一大气天空穹顶（白天蓝天白云太阳 / 黄昏过渡 / 夜晚繁星弯月）
+  const globalSkyUniforms = {
+    uNightMix: { value: 0.0 },
+    uTime: { value: 0.0 },
+    uDim: { value: 1.0 },
+    uSunDir: { value: new THREE.Vector3(-0.62, 0.44, -0.65).normalize() },
+    uMoonDir: { value: new THREE.Vector3(-0.65, 0.44, -0.62).normalize() }
+  };
+  const globalSkyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: globalSkyUniforms,
+    vertexShader: `
+      varying vec3 vLocalDir;
+      void main() {
+        vLocalDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uNightMix;
+      uniform float uTime;
+      uniform float uDim;
+      uniform vec3 uSunDir;
+      uniform vec3 uMoonDir;
+      varying vec3 vLocalDir;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float noise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbm(vec2 p) {
+        float v = 0.0, amp = 0.5;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += amp * noise2(p);
+          p = rot * p * 2.04 + vec2(17.1, 31.7);
+          amp *= 0.5;
+        }
+        return v;
+      }
+      void main() {
+        vec3 rawDir = normalize(vLocalDir);
+        vec3 dir = normalize(vec3(rawDir.x, rawDir.y + 0.68, rawDir.z));
+        float h = clamp(dir.y * 1.15, 0.0, 1.0);
+        float nm = clamp(uNightMix, 0.0, 1.0);
+        float sunset = sin(nm * 3.14159265);
+
+        vec3 daySky = mix(vec3(0.66, 0.85, 0.99), vec3(0.34, 0.68, 0.97), smoothstep(0.0, 0.42, h));
+        daySky = mix(daySky, vec3(0.16, 0.46, 0.88), smoothstep(0.35, 0.92, h));
+
+        vec3 nightSky = mix(vec3(0.13, 0.17, 0.35), vec3(0.06, 0.10, 0.26), smoothstep(0.0, 0.40, h));
+        nightSky = mix(nightSky, vec3(0.025, 0.04, 0.14), smoothstep(0.35, 0.95, h));
+
+        vec3 sky = mix(daySky, nightSky, nm);
+
+        float horizonBand = exp(-abs(dir.y - 0.14) * 5.0);
+        vec3 sunsetCol = mix(vec3(0.99, 0.62, 0.42), vec3(0.84, 0.44, 0.62), smoothstep(0.08, 0.45, h));
+        sky = mix(sky, sunsetCol, sunset * horizonBand * 0.68);
+
+        vec3 sunDir = normalize(uSunDir);
+        vec3 moonDir = normalize(uMoonDir);
+
+        float sunVis = clamp(1.0 - nm * 1.45, 0.0, 1.0);
+        if (sunVis > 0.001) {
+          float sd = max(0.0, dot(dir, sunDir));
+          float sunHalo = pow(sd, 7.0) * 0.42 + pow(sd, 42.0) * 0.62;
+          float sunDisc = smoothstep(0.9950, 0.9984, sd);
+          sky += vec3(1.0, 0.92, 0.72) * sunHalo * sunVis;
+          sky = mix(sky, vec3(1.0, 0.99, 0.92), sunDisc * sunVis * 0.98);
+        }
+
+        float moonVis = smoothstep(0.32, 0.92, nm);
+        if (moonVis > 0.001) {
+          float md = max(0.0, dot(dir, moonDir));
+          float moonGlow = pow(md, 14.0) * 0.30 + pow(md, 80.0) * 0.50;
+          sky += vec3(0.72, 0.84, 1.0) * moonGlow * moonVis;
+          float moonMask = smoothstep(0.9955, 0.9978, md);
+          vec3 moonOff = normalize(moonDir + vec3(-0.036, 0.022, 0.0));
+          float shadowMask = smoothstep(0.9952, 0.9976, dot(dir, moonOff));
+          float crescent = clamp(moonMask - shadowMask * 0.90, 0.0, 1.0);
+          sky = mix(sky, vec3(0.99, 0.97, 0.86), clamp(crescent + moonMask * 0.18, 0.0, 1.0) * moonVis);
+        }
+
+        if (moonVis > 0.01 && dir.y > 0.04) {
+          vec2 starUV = vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0)));
+          vec2 cell = floor(starUV * 62.0);
+          vec2 local = fract(starUV * 62.0) - 0.5;
+          float rnd = hash21(cell);
+          if (rnd > 0.935) {
+            float dStar = length(local);
+            float twinkle = 0.60 + 0.40 * sin(uTime * (1.8 + fract(rnd * 97.3) * 3.0) + rnd * 62.8);
+            float starB = smoothstep(0.28, 0.02, dStar) * twinkle * smoothstep(0.04, 0.24, dir.y);
+            vec3 starCol = mix(vec3(0.84, 0.92, 1.0), vec3(1.0, 0.95, 0.80), fract(rnd * 19.7));
+            sky += starCol * starB * moonVis * 1.15;
+          }
+        }
+
+        if (dir.y > 0.01) {
+          vec2 cloudUV = dir.xz / (dir.y + 0.36);
+          vec2 drift1 = vec2(uTime * 0.014, uTime * 0.005);
+          vec2 drift2 = vec2(-uTime * 0.008, uTime * 0.010);
+          float c1 = fbm(cloudUV * 0.92 + drift1);
+          float c2 = fbm(cloudUV * 2.05 + drift2 + vec2(4.2, 1.7));
+          float cloudMask = smoothstep(0.43, 0.69, c1 * 0.70 + c2 * 0.30);
+          cloudMask *= smoothstep(0.02, 0.20, dir.y) * smoothstep(0.98, 0.45, dir.y);
+          float shade = smoothstep(0.35, 0.70, fbm(cloudUV * 0.92 + drift1 + vec2(0.09, -0.06)));
+          vec3 dayCloud = mix(vec3(0.65, 0.79, 0.94), vec3(1.00, 0.99, 0.97), shade);
+          dayCloud = mix(dayCloud, vec3(1.0, 0.80, 0.68), sunset * 0.68);
+          vec3 nightCloud = mix(vec3(0.11, 0.15, 0.30), vec3(0.28, 0.35, 0.56), shade);
+          sky = mix(sky, mix(dayCloud, nightCloud, nm), cloudMask * mix(0.92, 0.42, nm));
+        }
+        sky *= mix(0.08, 1.0, clamp(uDim, 0.0, 1.0));
+        gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
+      }
+    `
+  });
+  const globalSkyDome = new THREE.Mesh(new THREE.SphereGeometry(68, 32, 20), globalSkyMat);
+  globalSkyDome.name = 'GlobalAtmosphericSkyDome';
+  globalSkyDome.renderOrder = -100;
+  globalSkyDome.frustumCulled = false;
+  globalSkyDome.userData._isHelper = true;
+  globalSkyDome.userData.hpaIgnore = true;
+  scene.add(globalSkyDome);
+  let _globalSkyNightMix = 0.0;
+  function updateGlobalSkySunMoon(camPos, tgtPos) {
+    const fwd = new THREE.Vector3().subVectors(tgtPos, camPos);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 0.001) fwd.set(-0.7, 0, -0.7);
+    fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+    globalSkyUniforms.uSunDir.value.set(
+      fwd.x * 0.80 + right.x * 0.40,
+      0.44,
+      fwd.z * 0.80 + right.z * 0.40
+    ).normalize();
+    globalSkyUniforms.uMoonDir.value.set(
+      fwd.x * 0.80 - right.x * 0.40,
+      0.44,
+      fwd.z * 0.80 - right.z * 0.40
+    ).normalize();
+  }
 
   // v9.5 抗闪烁：拉高 near 0.05 -> 0.35，far 160 -> 130，深度缓冲精度提升 7 倍，根治移动端 Z-fighting
   const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.35, 130);
@@ -361,6 +516,28 @@
       renderer: renderer,
       hpa: hpa,
       getRoom: function () { return room; },
+      getDecorObstacles: function () {
+        const out = [];
+        if (!decor || !Array.isArray(decor.items)) return out;
+        for (let i = 0; i < decor.items.length; i++) {
+          const it = decor.items[i];
+          if (!it || !it.group) continue;
+          const m = it.meta || {};
+          if (m.walkableFloor || it.type === 'scratch_board' || it.type === 'rug') continue;
+          const p = it.group.position;
+          const sc = (it.group.scale && it.group.scale.x) ? it.group.scale.x : 1.0;
+          const c = m.collider || {};
+          const h = (c.h || m.h || 0.45) * sc;
+          if (c.shape === 'circle' || m.r) {
+            out.push({ type: 'circle', x: p.x, z: p.z, r: (c.r || m.r || 0.34) * sc, maxY: h, topY: h });
+          } else {
+            const hx = (c.hx || (c.w ? c.w * 0.5 : 0.34)) * sc;
+            const hz = (c.hz || (c.d ? c.d * 0.5 : 0.28)) * sc;
+            out.push({ type: 'box', minX: p.x - hx, maxX: p.x + hx, minZ: p.z - hz, maxZ: p.z + hz, maxY: h, topY: h });
+          }
+        }
+        return out;
+      },
       getCats: function () { return cats; },
       supportAt: function (x, z) { return sampleSupportAt(x, z).y; },
       isBlocked: function () {
@@ -1157,6 +1334,7 @@
       } else {
         glideCameraTo(DEFAULT_CAM, DEFAULT_TGT, 0.72);
       }
+      updateGlobalSkySunMoon(DEFAULT_CAM, DEFAULT_TGT);
 
       isRoomBusy = false;
       hideLoadOverlay();
@@ -1669,9 +1847,19 @@
           delete catByKey.mashu;
           const mashuTab = document.querySelector('.cat-tab[data-cat="mashu"]');
           if (mashuTab && mashuTab.parentNode) mashuTab.parentNode.removeChild(mashuTab);
+          const allTab = document.querySelector('.cat-tab[data-cat="all"]');
+          if (allTab) allTab.textContent = '🐾 三猫';
+          const mixBtn = document.getElementById('btn-outfit-mix');
+          if (mixBtn) mixBtn.textContent = '✨ 三猫混搭试穿';
+          const outBadge = document.getElementById('outfit-target-badge');
+          if (outBadge && selectedTarget === 'all') outBadge.textContent = '当前：三猫';
           if (hudCat === mashu) hudCat = qiqi;
           if (selectedTarget === 'mashu') selectedTarget = 'all';
           mashu = null;
+          _lastHudKey = '';
+          _lastPanelKey = '';
+          if (typeof updateMoodHUD === 'function') updateMoodHUD();
+          if (typeof updatePersonalityPanel === 'function') updatePersonalityPanel();
         }
         try {
           if (window.PhotoWallSystem && window.PhotoWallSystem.refreshAllInstances) {
@@ -5023,7 +5211,17 @@
       }
     }
 
-    if (!window._stressMuteRender && room && room.update) room.update(dt, elapsed, lights);
+    if (!window._stressMuteRender) {
+      globalSkyDome.position.copy(camera.position);
+      const skyTarget = isNight ? 1.0 : 0.0;
+      const skyStep = Math.min(1, dt * 0.78);
+      if (Math.abs(skyTarget - _globalSkyNightMix) <= skyStep) _globalSkyNightMix = skyTarget;
+      else _globalSkyNightMix += Math.sign(skyTarget - _globalSkyNightMix) * skyStep;
+      globalSkyUniforms.uNightMix.value = _globalSkyNightMix;
+      globalSkyUniforms.uTime.value = elapsed || 0;
+      globalSkyUniforms.uDim.value = _fwLightCurK;
+      if (room && room.update) room.update(dt, elapsed, lights);
+    }
 
     if (camGlide) {
       camGlide.t += dt;
@@ -6068,5 +6266,25 @@
     window.FarewellFlow.showWelcome(bootCatCafe);
   } else {
     bootCatCafe();
+  }
+
+  // v12.2: 顶栏新增「🏠 主页」按钮，随时返回标题封面（进入页面）
+  const homeBtnEl = document.getElementById('btn-home');
+  if (homeBtnEl) {
+    homeBtnEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (isDecorMode) setDecorMode(false);
+      if (isPhotoWallMode) exitPhotoWallMode(false);
+      if (typeof setPersonalityPanelOpen === 'function') setPersonalityPanelOpen(false);
+      const op = document.getElementById('outfit-panel');
+      if (op) op.classList.add('hidden');
+      if (window.FarewellFlow && typeof window.FarewellFlow.showHomeCover === 'function') {
+        window.FarewellFlow.showHomeCover(function () {
+          if (window.MusicManager && window.MusicManager.finishFarewellEnter) {
+            try { window.MusicManager.finishFarewellEnter(); } catch (err) {}
+          }
+        });
+      }
+    });
   }
 })();
