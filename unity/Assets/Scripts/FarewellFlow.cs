@@ -74,18 +74,18 @@ public class FarewellFlow : MonoBehaviour
 
     public static readonly string[] A2Tags =
     {
-        "我真的很舍不得你...", "我还是很想你...", "我还是很喜欢你...", "还是放不下你...", "心里一直都有你...",
-        "你对我真的很重要...", "还是好想见你...", "想起你还是会心软...", "我一直都没忘...", "小可爱，我好想你...",
-        "想再抱抱你...", "还没好好抱够你...", "还想牵你的手...", "想再听听你的声音...", "想再看看你笑...",
-        "还想待在你身边...", "再一起吃顿饭好不好...", "想再认真看你一眼...", "好想再见你一面...", "小可爱，再抱一下好不好...",
-        "我还是很在意你...", "一直都在牵挂你...", "舍不得看你难过...", "别自己偷偷哭...", "别委屈自己...",
-        "记得按时吃饭...", "怕你太累了...", "要好好照顾自己...", "我一直都在...", "别忘了我...",
-        "总是不自觉想起你...", "有好多话想跟你说...", "你是我最舍不得的人...", "没有你总觉得少了点什么...", "满脑子都是你...",
-        "这份喜欢一直都在...", "关于你的一切我都记得...", "小可爱，我还在想你...", "好怀念有你在的时候...", "心里最念着的还是你...",
-        "想再静静陪着你...", "想再牵着你慢慢走...", "想再叫你一声小可爱...", "想再听你跟我分享日常...", "想把温柔都留给你...",
-        "还想再陪你吹吹风...", "还想再摸摸你的头...", "还想再看看你的眼睛...", "小可爱，我想你了...", "还想再陪你散散步...",
-        "怕你一个人难过...", "希望你每天都开心...", "难过的时候记得找我...", "累了就好好休息...", "晚上记得早点睡...",
-        "别把委屈憋在心里...", "你真的很好...", "想到你就会觉得很温暖...", "我还是很心疼你...", "随时都可以来找我..."
+        "午后的光落在木地板上。", "相册翻开时有点旧了。", "书架上还摆着一排小书。", "窗外的风很轻。", "桌上有一杯温水。",
+        "墙角的绿植长高了。", "地毯上留着几个脚印。", "猫窝里还有余温。", "灯一直亮着。", "相框安静地挂着。",
+        "小胖在屋里绕了一圈。", "窗帘被风吹起一点。", "木门开着一条缝。", "走廊尽头是暖光。", "沙发看起来很软。",
+        "唱片机停在一首歌上。", "柜子上有半盒茶叶。", "冰箱上贴着便签。", "院子里有细细的水声。", "石阶被磨得发亮。",
+        "壁炉里的火还在响。", "圣诞树上挂着旧挂饰。", "雪落在窗台上。", "桌上的电脑没关。", "两个人偶坐在角落。",
+        "书页被翻到中间。", "台灯罩着黄色的光。", "厨房飘着饭菜香。", "餐具洗好放在架子上。", "屋里保持着原样。",
+        "相册一页一页翻过去。", "照片里都是安静的日常。", "画框边缘有些磨损。", "时间在这里慢了下来。", "房间收拾得很干净。",
+        "窗台上有猫的爪印。", "走廊的灯会自动亮。", "柜门关得很轻。", "花架上摆着一排绿植。", "镜子擦得很亮。",
+        "摇椅还在轻轻晃。", "阳台外是安静的街。", "屋顶上有几只鸟。", "地毯花纹很旧了。", "书架第三层是空的。",
+        "书架上的书按颜色排好。", "抽屉里放着旧票据。", "小夜灯一直是暖色。", "水壶在小声冒气。", "钟摆走得很稳。",
+        "门口放着两双拖鞋。", "雨伞挂在门后。", "桌上摊着一本没读完的书。", "窗外的树影在动。", "屋顶的灯串亮着。",
+        "屋子被收拾得整整齐齐。", "空气里有一点木头的味道。", "相册已经翻到最后几页。", "一切都还停在原来的位置。", "房间安静得像在等人。"
     };
 
     static readonly PacingSpec PacingNormal = new PacingSpec
@@ -363,7 +363,7 @@ public class FarewellFlow : MonoBehaviour
             EpilogueStageAlpha = 0f;
             epiPhase = 0;
             epiPhaseTimer = 0f;
-            BuildTypeSchedule("很幸运遇见了你，有了这么多美好的回忆，但是很可惜我们没有走到最后。", PacingBreakup, 1.30f);
+            BuildTypeSchedule("猫咖里留下了很多画面，最后都被收进相册里。", PacingBreakup, 1.30f);
             return;
         }
 
@@ -393,7 +393,7 @@ public class FarewellFlow : MonoBehaviour
             ProgressDisplayPct = Mathf.FloorToInt(ProgressPct);
             int idx = Mathf.Clamp(Mathf.FloorToInt((ProgressPct / 100f) * progStages.Length), 0, progStages.Length - 1);
             progStageIdx = idx;
-            ProgressCaption = ProgressPct >= 99.9f ? "已将对方归于人海。" : progStages[idx].text;
+            ProgressCaption = ProgressPct >= 99.9f ? "已完成清理。" : progStages[idx].text;
             WhiteCurtainAlpha = 0f;
             return;
         }
@@ -426,7 +426,7 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🐾🥺", pacing = PacingKind.Normal, dim = DimLevel.Soft,
                     theme = CardTheme.Normal, showCancel = false,
-                    text = "接下来将会保留猫咖只会清空与对方的全部回忆，确定要这么做吗？",
+                    text = "接下来只会清空相册里的回忆照片，小屋和猫咖都会保留，确定要这么做吗？",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "确定", kind = BtnKind.Primary, targetStep = Step.Reason, transitionPacing = PacingKind.Normal },
@@ -438,11 +438,11 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🥺", pacing = PacingKind.Normal, dim = DimLevel.Soft,
                     theme = CardTheme.Normal, showCancel = true,
-                    text = "真的要这么做吗？是什么原因呢？",
+                    text = "确定要整理这面相册墙吗？选一个方式继续吧。",
                     buttons = new[]
                     {
-                        new StepButtonSpec { label = "想要忘记对方开始新的生活", kind = BtnKind.Soft, targetStep = Step.A1, transitionPacing = PacingKind.Dusk },
-                        new StepButtonSpec { label = "已经遇见对的人了", kind = BtnKind.Soft, targetStep = Step.B1, transitionPacing = PacingKind.Normal }
+                        new StepButtonSpec { label = "清空回忆照片", kind = BtnKind.Soft, targetStep = Step.A1, transitionPacing = PacingKind.Dusk },
+                        new StepButtonSpec { label = "先看看这些照片", kind = BtnKind.Soft, targetStep = Step.B1, transitionPacing = PacingKind.Normal }
                     }
                 };
             case Step.A1:
@@ -450,7 +450,7 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🥺💔", pacing = PacingKind.Breakup, dim = DimLevel.Medium,
                     theme = CardTheme.Dusk, showCancel = true,
-                    text = "一直以来都是你在坚持与承受压力，辛苦了。好吧，那么我尊重你，谢谢你出现在我的生命中，如果你选择忘记，那么我会离开。",
+                    text = "这些照片记录的都是同一间屋子里的日常，清空之后就找不回来了。",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "确定", kind = BtnKind.Primary, targetStep = Step.A2, transitionPacing = PacingKind.Breakup }
@@ -462,10 +462,10 @@ public class FarewellFlow : MonoBehaviour
                     step = s, emoji = "🌙😢💔", pacing = PacingKind.Abyss, dim = DimLevel.Deep,
                     theme = CardTheme.DarkLeave, showCancel = true,
                     sobGlitch = true, requireDoubleConfirm = true, hasTagCloud = true,
-                    text = "再见了小可爱。晚安，你。猫猫我也会带走哦",
+                    text = "这些照片会从相册里取下来，收进抽屉。",
                     buttons = new[]
                     {
-                        new StepButtonSpec { label = "好的，分开吧...", kind = BtnKind.Sad, targetStep = Step.A3, transitionPacing = PacingKind.Abyss, setsDeleteMochi = true }
+                        new StepButtonSpec { label = "确定，收起来", kind = BtnKind.Sad, targetStep = Step.A3, transitionPacing = PacingKind.Abyss, setsDeleteMochi = true }
                     }
                 };
             case Step.A3:
@@ -474,10 +474,10 @@ public class FarewellFlow : MonoBehaviour
                     step = s, emoji = "🌙🥺✨", pacing = PacingKind.Abyss, dim = DimLevel.Abyss,
                     theme = CardTheme.DarkLeave, showCancel = true,
                     sobGentle = true, finalBreathe = true,
-                    text = "希望你早早治好病，早日考上编，遇到对的人。愿我们在彼此看不见的岁月熠熠生辉",
+                    text = "相册会恢复成空白，小屋还是原来的样子。",
                     buttons = new[]
                     {
-                        new StepButtonSpec { label = "将对方归于人海", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Abyss }
+                        new StepButtonSpec { label = "确认清空", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Abyss }
                     }
                 };
             case Step.B1:
@@ -485,7 +485,7 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🥺😊💐", pacing = PacingKind.Normal, dim = DimLevel.Soft,
                     theme = CardTheme.Normal, showCancel = true,
-                    text = "祝你们幸福，希望他对你的好和爱胜过于我。",
+                    text = "整理完成后，相册会重新开始记录。",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "好的谢谢", kind = BtnKind.Primary, targetStep = Step.B2, transitionPacing = PacingKind.Dusk }
@@ -496,7 +496,7 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🥺🐾", pacing = PacingKind.Dusk, dim = DimLevel.Medium,
                     theme = CardTheme.Dusk, showCancel = true,
-                    text = "对方就要永远的从你的记忆中离开啦，猫猫我也要带走哦。",
+                    text = "旧照片会全部清空，小胖会留在猫咖里。",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "确定", kind = BtnKind.Primary, targetStep = Step.B3, transitionPacing = PacingKind.Dusk, setsDeleteMochi = true }
@@ -508,10 +508,10 @@ public class FarewellFlow : MonoBehaviour
                     step = s, emoji = "🎉💐🥳✨🥺", pacing = PacingKind.Dusk, dim = DimLevel.Soft,
                     theme = CardTheme.SoftBless, showCancel = true,
                     softBless = true, finalBreathe = true,
-                    text = "希望你早早治好病，早日考上编。恭喜你遇到对的人。愿我们在彼此看不见的岁月熠熠生辉。祝你们幸福",
+                    text = "清空之后，这面墙就空出来了，可以挂上新的照片。",
                     buttons = new[]
                     {
-                        new StepButtonSpec { label = "将对方归于人海", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Dusk }
+                        new StepButtonSpec { label = "确认清空", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Dusk }
                     }
                 };
             default: // FinalConfirm
@@ -629,7 +629,7 @@ public class FarewellFlow : MonoBehaviour
             new ProgressStage { from = 0f,  to = 20f,  sec = 10.2f, text = "正在把墙上的照片一张张取下…" },
             new ProgressStage { from = 20f, to = 42f,  sec = 10.4f, text = "正在清空回忆…" },
             new ProgressStage { from = 42f, to = 64f,  sec = 10.0f, text = "正在擦去留言…" },
-            new ProgressStage { from = 64f, to = 84f,  sec = 10.8f, text = deleteMochiChoice ? "猫猫正在和大家告别…" : "猫猫会留下来，继续陪着你…" },
+            new ProgressStage { from = 64f, to = 84f,  sec = 10.8f, text = deleteMochiChoice ? "小胖正在离开这面墙…" : "小胖会留在猫咖里…" },
             new ProgressStage { from = 84f, to = 100f, sec = 10.2f, text = "正在换上新的空白相框…" }
         };
         progStageIdx = 0;
@@ -729,7 +729,7 @@ public class FarewellFlow : MonoBehaviour
                     {
                         ProgressPct = 100f;
                         ProgressDisplayPct = 100;
-                        ProgressCaption = "已将对方归于人海。";
+                        ProgressCaption = "已完成清理。";
                         progPhase = 1;
                         progPhaseTimer = 0f;
                     }

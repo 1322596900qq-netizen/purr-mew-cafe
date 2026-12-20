@@ -28,13 +28,13 @@ window.FurnitureDecoupler = (function () {
   };
 
   const ENTRIES = [
-    // 对外分支：原四只猫（七七 / 奶油 / coco / 麻薯）的「取出猫咪」条目已移除
+    // 对外分支：原小猫（七七 / 奶油 / coco / 麻薯）的「取出猫咪」条目已移除
 
     // 5 件猫咪互动道具
     { id: 'food_bowl',   name: '双碗猫粮盆', icon: '🥣', group: 'pet_decor', category: 'pet_decor', decorTab: 'cat', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 0.84, d: 0.46, h: 0.22, hx: 0.42, hz: 0.23 }, perchY: null, desc: '干粮与清水双碗实木架，支持点击倒粮与猫咪干饭互动。' },
     { id: 'litter_box',  name: '双层猫砂盆', icon: '🚽', group: 'pet_decor', category: 'pet_decor', decorTab: 'cat', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'box', w: 0.92, d: 0.68, h: 0.48, hx: 0.46, hz: 0.34 }, perchY: null, desc: '半封闭防带砂猫砂盆，支持猫咪如厕结块与手动铲屎模式。' },
     { id: 'cat_tree',    name: '原木猫爬架', icon: '🪵', group: 'pet_decor', category: 'pet_decor', decorTab: 'cat', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.56, h: 1.55 }, perchY: 1.28, desc: '多层剑麻柱与观景跳台，支持猫咪攀爬玩耍。' },
-    { id: 'cat_bed',     name: '奶油软猫窝', icon: '🛏️', group: 'pet_decor', category: 'pet_decor', decorTab: 'cat', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.54, h: 0.28 }, perchY: 0.16, desc: '绒面加厚围边猫窝，供四只小猫蜷缩睡觉恢复心情。' },
+    { id: 'cat_bed',     name: '奶油软猫窝', icon: '🛏️', group: 'pet_decor', category: 'pet_decor', decorTab: 'cat', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.54, h: 0.28 }, perchY: 0.16, desc: '绒面加厚围边猫窝，供小猫蜷缩睡觉恢复心情。' },
     { id: 'scratch_ball',name: '剑麻猫抓球', icon: '🧶', group: 'pet_decor', category: 'pet_decor', decorTab: 'cat', room: 'all', decoupleType: 'decor_prefab', collider: { shape: 'circle', r: 0.36, h: 0.42 }, perchY: null, desc: '原木支架配可旋转剑麻球，供猫咪磨爪逗玩。' },
 
     // 8 件通用装修家具

@@ -42,7 +42,7 @@ window.FarewellFlow = (function () {
       '<div class="fw-epilogue-stage fw-epi-show" id="fw-title-stage">' +
         '<img class="fw-title-logo" src="assets/logo_new.jpg" alt="呼噜喵语馆" style="object-fit:contain;border-radius:18px;" />' +
         '<h1 class="fw-title-name">呼噜喵语馆</h1>' +
-        '<p class="fw-title-sub">温暖的小屋，一直在这里等你</p>' +
+        '<p class="fw-title-sub">温暖的小屋，一直亮着灯</p>' +
         '<div class="fw-title-actions">' +
           '<button type="button" class="fw-enter-btn" id="fw-btn-enter">进入</button>' +
         '</div>' +

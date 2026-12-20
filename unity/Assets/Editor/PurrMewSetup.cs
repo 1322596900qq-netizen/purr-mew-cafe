@@ -62,7 +62,7 @@ public static class PurrMewSetup
         // 3. 对外分支：原四只猫（七七 / 奶油 / coco / 麻薯）已移除，只保留 1 只中性占位猫 cat01。
         //    接入新猫：把新的 Cat_xxx.pmcat 放进 Assets/PurrMew/Cats，并在这里加一行 SpawnCat 即可。
         var catsRoot = new GameObject("Cats");
-        SpawnCat(catsRoot.transform, "cat01", "猫猫", "ISFP", "安静乖巧",
+        SpawnCat(catsRoot.transform, "cat01", "小胖", "ENFP", "活泼好动",
             scale: 1.6f, pos: new Vector3(0.2f, 0.05f, 0.6f), yawDeg: 30f,
             idleScale: 1.0f, scratchMult: 1.0f, cozyMult: 1.0f, rubHand: false);
 

@@ -581,12 +581,12 @@
     return (window.CatPersonality && window.CatPersonality.getProfile) ? window.CatPersonality.getProfile(k) : {};
   }
 
-  // 对外分支：原有四只猫（七七 / 奶油 / coco / 麻薯）已移除，只保留「猫猫系统」本身。
+  // 对外分支：原有小猫（七七 / 奶油 / coco / 麻薯）已移除，只保留「猫猫系统」本身。
   // 这里生成 1 只中性占位猫（无个人皮肤数据），用于验证需求 / 寻路 / 玩具球 / 换装 / 拍照全部可用。
   // 接入新猫：把模型放进 cat_mesh_data.js，再往 CAT_ROSTER 里加一项即可；
   // 若想一只猫都不要，把 CAT_ROSTER 设为 []（HUD 与交互会自动降级）。
   const CAT_ROSTER = [
-    { key: 'cat01', name: '猫猫', scale: 1.1, startPos: { x: 0.2, z: 0.6 }, startYaw: 0.4 }
+    { key: 'cat01', name: '小胖', scale: 1.1, startPos: { x: 0.2, z: 0.6 }, startYaw: 0.4 }
   ];
   const cats = [];
   const catByKey = {};
@@ -962,7 +962,7 @@
       const mem = (api.getAllMemoryPhotos && api.getAllMemoryPhotos()) || [];
       mem.forEach((m) => {
         if (!m || !m.src) return;
-        items.push({ kind: 'memory', src: m.src, title: m.title || '猫猫回忆', date: m.date || '', note: m.note || '' });
+        items.push({ kind: 'memory', src: m.src, title: m.title || '小胖回忆', date: m.date || '', note: m.note || '' });
       });
     } else if (api && api.getPhotosSync) {
       api.getPhotosSync().forEach((p) => {
@@ -1283,7 +1283,7 @@
         updateLoadProgress(p, '正在烘焙寻路与家具高度场 (' + Math.round(frac * 100) + '%)...');
       });
 
-      updateLoadProgress(92, '正在布置无穿模初始家具与四只小猫...');
+      updateLoadProgress(92, '正在布置无穿模初始家具与小猫...');
       await new Promise((r) => setTimeout(r, 0));
 
       decor.switchRoom(room, room.id, room.defaultDecor, undefined, hpa);
@@ -1756,7 +1756,7 @@
       if (pwBarWall) pwBarWall.classList.add('hidden');
       if (pwBarCard) pwBarCard.classList.remove('hidden');
     } else {
-      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 猫猫回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
+      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 小胖回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
       if (pwSubEl) pwSubEl.textContent = readOnly ? '轻点照片放大 · 再点一下或点「🔍 看大图」看原比例全图，留言在照片下方' : '轻点照片放大 · 再点一下看大图，可导入照片 / 给照片下方写留言';
       if (pwBarWall) pwBarWall.classList.remove('hidden');
       if (pwBarCard) pwBarCard.classList.add('hidden');
@@ -2245,7 +2245,7 @@
             } else {
               cats.forEach((c) => { c.state.mood = Math.min(100, c.state.mood + 12); showCatBubble(c, 'happy', 2.6); });
               exitScoopMode(true);
-              setStatus('✨ 铲屎完成！所有猫砂结块已手动清理，四只小猫心情 +12～');
+              setStatus('✨ 铲屎完成！所有猫砂结块已手动清理，小猫心情 +12～');
             }
           });
           if (started) setStatus('🧹 正在用猫砂铲铲起结块...');
@@ -4337,7 +4337,7 @@
       }
     }
 
-    // 4) 时间驱动：只要盆里有粮有空位，且四只猫不是都饱着，就抽取最饿的游离猫猫（发呆/散步）过来吃！
+    // 4) 时间驱动：只要盆里有粮有空位，且小猫不是都饱着，就抽取最饿的游离猫猫（发呆/散步）过来吃！
     foodServeTimer -= dt;
     if (foodServeTimer <= 0) {
       foodServeTimer = foodWaveActive ? 2.6 : 4.2;
@@ -4562,7 +4562,7 @@
         continue;
       }
 
-      // 按四只猫各自性格动态加权：
+      // 按小猫各自性格动态加权：
       // - 奶油 (ISTP): 上方已保底 50% 抓东西
       // - 麻薯 (ENTP): 跳上跳下概率翻倍 (jumpMult = 2.0)，发呆缩短至 0.25×
       // - coco (ISFP): 窝在猫窝/沙发/床上舔毛休息权重 2.35×
@@ -5164,7 +5164,7 @@
       } else {
         cats.forEach((c) => { c.state.mood = Math.min(100, c.state.mood + 12); showCatBubble(c, 'happy', 2.6); });
         exitScoopMode(true);
-        setStatus('✨ 铲屎完成！所有猫砂结块已手动清理，四只小猫心情 +12～');
+        setStatus('✨ 铲屎完成！所有猫砂结块已手动清理，小猫心情 +12～');
       }
     });
   };
@@ -5230,7 +5230,7 @@
     // 相册照片的翻转/放大动画也在 decor.update 里；猫猫暂停时不能让相册一起冻住
     if (!window._stressMuteRender) decor.update(dt, elapsed);
 
-    // v10.10.0：进入「清除小陈的记忆」时冻结猫猫动作与声音，保留镜头过渡
+    // v10.10.0：进入「整理相册」时冻结猫猫动作与声音，保留镜头过渡
     if (window.__PURR_CATS_PAUSED) return true;
 
     if (!window._stressMuteRender) updateHoldProgress();
@@ -6142,7 +6142,7 @@
           window.CatOutfits.setOutfit(c, pool[idx % pool.length]);
         });
         syncOutfitPanelUI();
-        if (typeof showToast === 'function') showToast('✨ 四只小猫已随机换上 4 套不同时装！');
+        if (typeof showToast === 'function') showToast('✨ 小猫已随机换上 4 套不同时装！');
       });
     }
     if (clearBtn) {
@@ -6206,17 +6206,17 @@
 
   // 进入房间时的场景提示卡（v12.1: 全 11 间房与 Unity 100% 同步）
   const ROOM_INTRO_TEXTS = {
-    xmas_duplex: { title: '圣诞双层小屋', sub: '欢迎回来，坤坤，2026 年圣诞快乐！这是送给你的圣诞礼物。' },
+    xmas_duplex: { title: '圣诞双层小屋', sub: '双层木屋里亮着暖灯，壁炉烧得正旺，窗外的雪落得很轻。' },
     christmas:   { title: '圣诞阁楼',     sub: '壁炉噼啪作响，暖光里藏着整个冬天的温柔。' },
-    bruno:       { title: 'Bruno 暖光房', sub: '以前我总希望，我们两个买的小房子的客厅就是这个样子，可以一起打游戏。' },
-    at:          { title: 'AT 互动卧室',  sub: '这是我曾经幻想跟你一起住的房间。' },
-    sakura:      { title: '樱花庭院',     sub: '你一直说你想要一个退休后的小院子，所以我把它做了出来。' },
-    sooah:       { title: 'Sooah 紫房',   sub: '我觉得紫色很适合你，比想象中还好看，所以把它做出来送给你。' },
-    ivan:        { title: '08 紫夜卧',    sub: '欢迎来到我梦想中的电竞房。' },
-    apt_living:  { title: '阳光公寓客厅', sub: '午后的阳光铺满整间客厅，四只小猫正懒洋洋地巡逻。' },
-    gpt6:        { title: '软陶书房',     sub: '软陶书房很安静，很适合你学习。' },
-    apt_kitchen: { title: '阳光公寓厨房', sub: '你做饭很好吃，我也很爱吃，谢谢你' },
-    anuj:        { title: '13 暖橘屋',    sub: '橘色灯光裹着小小的房间，陪着四只小猫慢慢消磨夜晚。' }
+    bruno:       { title: 'Bruno 暖光房', sub: '暖光房里摆着两张沙发和一台老电视，屏幕还亮着。' },
+    at:          { title: 'AT 互动卧室',  sub: '卧室里铺着软地毯，床头灯开着，窗帘只拉了一半。' },
+    sakura:      { title: '樱花庭院',     sub: '院子里樱花正开，石阶上落了几片花瓣。' },
+    sooah:       { title: 'Sooah 紫房',   sub: '整间屋子是柔和的紫色调，灯光落在墙面上很安静。' },
+    ivan:        { title: '08 紫夜卧',    sub: '紫夜卧里亮着屏幕光，耳机挂在椅背上。' },
+    apt_living:  { title: '阳光公寓客厅', sub: '午后的阳光铺满整间客厅，小猫正懒洋洋地巡逻。' },
+    gpt6:        { title: '软陶书房',     sub: '软陶书房很安静，书桌上摊着一本翻开的书。' },
+    apt_kitchen: { title: '阳光公寓厨房', sub: '厨房飘着饭菜香，台面上还放着刚洗好的碗。' },
+    anuj:        { title: '13 暖橘屋',    sub: '橘色灯光裹着小小的房间，陪着小猫慢慢消磨夜晚。' }
   };
   let roomIntroTimer = null;
   function hideRoomIntro() {

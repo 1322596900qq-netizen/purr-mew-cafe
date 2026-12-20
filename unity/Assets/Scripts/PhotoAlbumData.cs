@@ -110,7 +110,7 @@ public class PhotoAlbumData : MonoBehaviour
             Manifest = new MemoriesManifest
             {
                 perPage = 10, totalCount = 0,
-                defaultWallNoteText = "这里的每一张，都是我们一起走过的日子。",
+                defaultWallNoteText = "这里的每一张，都是这间屋子里发生过的日常。",
                 defaultWallNoteAuthor = "",
                 roomStarts = Array.Empty<RoomStart>(),
                 entries = Array.Empty<MemoryEntry>()

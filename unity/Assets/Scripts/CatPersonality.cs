@@ -29,15 +29,15 @@ public static class CatPersonality
     {
         new Profile
         {
-            key = "cat01", name = "猫猫", mbti = "ISFP", trait = "安静乖巧",
+            key = "cat01", name = "小胖", mbti = "ENFP", trait = "活泼好动",
             accent = new Color(0.85f, 0.63f, 0.40f),
-            desc = "中性占位猫：性情温和，正常吃、睡、玩、抓抓，等待接入新猫模型。",
-            idleScale = 1.0f, jumpMult = 1.0f, scratchMult = 1.0f, cozyGroomMult = 1.0f, clingyMult = 1.0f,
-            initCraving = 36f, cravingRate = 0.95f,
-            initToilet = 28f, toiletRate = 0.90f,
-            initSleepy = 38f, sleepyRate = 1.00f,
-            initPlay = 46f, playRate = 1.00f,
-            ballInterest = 0.6f, ballPlayLimit = 0
+            desc = "小胖：自带热闹气场的小猫，爱玩爱闹，看到玩具球就冲过去。",
+            idleScale = 0.25f, jumpMult = 2.0f, scratchMult = 1.1f, cozyGroomMult = 0.72f, clingyMult = 1.1f,
+            initCraving = 52f, cravingRate = 1.22f,
+            initToilet = 38f, toiletRate = 1.15f,
+            initSleepy = 26f, sleepyRate = 0.85f,
+            initPlay = 64f, playRate = 1.35f,
+            ballInterest = 0.95f, ballPlayLimit = 0
         }
     };
 

@@ -143,7 +143,7 @@ public static class RoomDefinitions
             {
                 id = "xmas_duplex", label = "圣诞双层小屋", shortLabel = "圣诞双层小屋",
                 introTitle = "圣诞双层小屋",
-                introSub = "欢迎回来，小可爱，2026 年圣诞快乐！这是送给你的圣诞礼物。",
+                introSub = "双层木屋里亮着暖灯，壁炉烧得正旺，窗外的雪落得很轻。",
                 bounds = RectBounds.FromWeb(-5.6f, 5.6f, -5.6f, 5.2f),
                 camPortrait = WebPos(12.8f, 9.6f, -13.0f),
                 camLandscape = WebPos(11.2f, 8.4f, -11.4f),
@@ -215,7 +215,7 @@ public static class RoomDefinitions
             {
                 id = "bruno", label = "Bruno暖光", shortLabel = "Bruno暖光",
                 introTitle = "Bruno 暖光房",
-                introSub = "以前我总希望，我们两个买的小房子的客厅就是这个样子，可以一起打游戏。",
+                introSub = "暖光房里摆着两张沙发和一台老电视，屏幕还亮着。",
                 bounds = RectBounds.FromWeb(-4.0f * F_BRUNO, 4.3f * F_BRUNO, -4.2f * F_BRUNO, 3.8f * F_BRUNO),
                 camPortrait = WebPos(-20.5f * CAM_BRUNO, 15.2f * CAM_BRUNO, 20.5f * CAM_BRUNO),
                 camLandscape = WebPos(-14.5f * CAM_BRUNO, 11.0f * CAM_BRUNO, 14.5f * CAM_BRUNO),
@@ -257,7 +257,7 @@ public static class RoomDefinitions
             {
                 id = "at", label = "AT卧室", shortLabel = "AT卧室",
                 introTitle = "AT 互动卧室",
-                introSub = "这是我曾经幻想跟你一起住的房间。",
+                introSub = "卧室里铺着软地毯，床头灯开着，窗帘只拉了一半。",
                 bounds = RectBounds.FromWeb(-3.7f * F_AT, 3.7f * F_AT, -3.7f * F_AT, 4.4f * F_AT),
                 camPortrait = WebPos(23.5f * CAM_AT, 16.8f * CAM_AT, 23.5f * CAM_AT),
                 camLandscape = WebPos(16.8f * CAM_AT, 12.0f * CAM_AT, 16.8f * CAM_AT),
@@ -296,7 +296,7 @@ public static class RoomDefinitions
             {
                 id = "sakura", label = "樱花庭院", shortLabel = "樱花庭院",
                 introTitle = "樱花庭院",
-                introSub = "你一直说你想要一个退休后的小院子，所以我把它做了出来。",
+                introSub = "院子里樱花正开，石阶上落了几片花瓣。",
                 bounds = RectBounds.FromWeb(-8.2f, 8.2f, -8.2f, 8.2f),
                 camPortrait = WebPos(-18.5f, 16.5f, 18.5f),
                 camLandscape = WebPos(-14.0f, 12.5f, 14.0f),
@@ -332,7 +332,7 @@ public static class RoomDefinitions
             {
                 id = "sooah", label = "Sooah紫房", shortLabel = "Sooah紫房",
                 introTitle = "Sooah 紫房",
-                introSub = "我觉得紫色很适合你，比想象中还好看，所以把它做出来送给你。",
+                introSub = "整间屋子是柔和的紫色调，灯光落在墙面上很安静。",
                 bounds = RectBounds.FromWeb(-6.4f, 6.4f, -6.6f, 6.4f),
                 camPortrait = WebPos(29.8f, 21.8f, 30.8f),
                 camLandscape = WebPos(22.2f, 16.2f, 23.0f),
@@ -368,7 +368,7 @@ public static class RoomDefinitions
             {
                 id = "ivan", label = "08紫夜卧", shortLabel = "08紫夜卧",
                 introTitle = "08 紫夜卧",
-                introSub = "欢迎来到我梦想中的电竞房。",
+                introSub = "紫夜卧里亮着屏幕光，耳机挂在椅背上。",
                 bounds = RectBounds.FromWeb(-6.65f, 6.65f, -6.65f, 6.65f),
                 camPortrait = WebPos(-25.0f, 18.8f, 25.5f),
                 camLandscape = WebPos(-18.8f, 14.2f, 19.2f),
@@ -403,7 +403,7 @@ public static class RoomDefinitions
             {
                 id = "apt_living", label = "公寓客厅", shortLabel = "公寓客厅",
                 introTitle = "阳光公寓客厅",
-                introSub = "午后的阳光铺满整间客厅，四只小猫正懒洋洋地巡逻。",
+                introSub = "午后的阳光铺满整间客厅，小猫正懒洋洋地巡逻。",
                 bounds = RectBounds.FromWeb(-4.2f * F_APT, 5.2f * F_APT, -4.8f * F_APT, 4.2f * F_APT),
                 camPortrait = WebPos(21.5f * F_APT, 16.0f * F_APT, 21.8f * F_APT),
                 camLandscape = WebPos(15.5f * F_APT, 11.8f * F_APT, 16.0f * F_APT),
@@ -444,7 +444,7 @@ public static class RoomDefinitions
             {
                 id = "gpt6", label = "软陶书房", shortLabel = "软陶书房",
                 introTitle = "软陶书房",
-                introSub = "软陶书房很安静，很适合你学习。",
+                introSub = "软陶书房很安静，书桌上摊着一本翻开的书。",
                 bounds = RectBounds.FromWeb(-4.1f * F_GPT6, 4.4f * F_GPT6, -3.8f * F_GPT6, 4.4f * F_GPT6),
                 camPortrait = WebPos(17.5f * CAM_GPT6, 13.0f * CAM_GPT6, 18.2f * CAM_GPT6),
                 camLandscape = WebPos(12.8f * CAM_GPT6, 9.6f * CAM_GPT6, 13.5f * CAM_GPT6),
@@ -481,7 +481,7 @@ public static class RoomDefinitions
             {
                 id = "apt_kitchen", label = "公寓厨房", shortLabel = "公寓厨房",
                 introTitle = "阳光公寓厨房",
-                introSub = "你做饭很好吃，我也很爱吃，谢谢你",
+                introSub = "厨房飘着饭菜香，台面上还放着刚洗好的碗。",
                 bounds = RectBounds.FromWeb(-2.8f * F_APT, 3.4f * F_APT, -1.4f * F_APT, 2.3f * F_APT),
                 camPortrait = WebPos(14.5f * F_APT, 11.2f * F_APT, 14.8f * F_APT),
                 camLandscape = WebPos(10.8f * F_APT, 8.4f * F_APT, 11.2f * F_APT),
@@ -518,7 +518,7 @@ public static class RoomDefinitions
             {
                 id = "anuj", label = "13暖橘屋", shortLabel = "13暖橘屋",
                 introTitle = "13 暖橘屋",
-                introSub = "橘色灯光裹着小小的房间，陪着四只小猫慢慢消磨夜晚。",
+                introSub = "橘色灯光裹着小小的房间，陪着小猫慢慢消磨夜晚。",
                 bounds = RectBounds.FromWeb(-5.15f, 5.85f, -5.15f, 5.85f),
                 camPortrait = WebPos(24.5f, 18.2f, 24.8f),
                 camLandscape = WebPos(18.5f, 13.8f, 19.0f),

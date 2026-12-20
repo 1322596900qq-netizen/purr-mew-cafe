@@ -433,7 +433,7 @@ public class CatAiCoordinator : MonoBehaviour
                     c.mood = Mathf.Clamp(c.mood + 12f, 0f, 100f);
                     c.ShowBubble("✨", 2.8f);
                 }
-                SetStatus(mochiGone ? "✨ 猫砂盆全部铲干净啦！三只小猫开心心情 +12～" : "✨ 猫砂盆全部铲干净啦！四只小猫开心心情 +12～");
+                SetStatus(mochiGone ? "✨ 猫砂盆全部铲干净啦！小猫开心心情 +12～" : "✨ 猫砂盆全部铲干净啦！小猫开心心情 +12～");
                 ExitScoopMode(true);
             }
             else
@@ -504,7 +504,7 @@ public class CatAiCoordinator : MonoBehaviour
             c.mood = Mathf.Clamp(c.mood + 12f, 0f, 100f);
             c.ShowBubble("✨", 2.8f);
         }
-        SetStatus($"🧹 已清理 {cleaned} 坨猫砂结块！四只小猫开心心情 +12～");
+        SetStatus($"🧹 已清理 {cleaned} 坨猫砂结块！小猫开心心情 +12～");
     }
 
     public void PetCat(RiggedCatController target)

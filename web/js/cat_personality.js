@@ -1,7 +1,7 @@
 /**
  * 对外分支 · 猫猫性格档案（单只中性占位猫）
  * ------------------------------------------------------------------
- * 原有四只猫（七七 / 奶油 / coco / 麻薯）的档案已全部移除。
+ * 原有小猫（七七 / 奶油 / coco / 麻薯）的档案已全部移除。
  * 这里只保留 1 只中性占位猫 cat01（默认毛色 / 无个人皮肤数据），
  * 用来验证需求系统、寻路、玩具球、换装与 HUD 都能正常工作。
  *
@@ -13,24 +13,24 @@ window.CatPersonality = (function () {
   const PROFILES = {
     cat01: {
       key: 'cat01',
-      name: '猫猫',
-      mbti: 'ISFP',
-      trait: '安静乖巧',
+      name: '小胖',
+      mbti: 'ENFP',
+      trait: '活泼好动',
       accent: '#d9a066',
-      desc: '中性占位猫：性情温和，正常吃、睡、玩、抓抓。等待接入新猫模型。',
-      idleScale: 1.0,
-      jumpMult: 1.0,
-      scratchMult: 1.0,
-      cozyGroomMult: 1.0,
-      clingyMult: 1.0,
-      initCraving: 36,
-      cravingRate: 0.95,
-      initToilet: 28,
-      toiletRate: 0.90,
-      initSleepy: 38,
-      sleepyRate: 1.00,
-      initPlay: 46,
-      playRate: 1.00
+      desc: '小胖：自带热闹气场的小猫，爱玩爱闹，看到玩具球就冲过去。',
+      idleScale: 0.25,
+      jumpMult: 2.0,
+      scratchMult: 1.1,
+      cozyGroomMult: 0.72,
+      clingyMult: 1.1,
+      initCraving: 52,
+      cravingRate: 1.22,
+      initToilet: 38,
+      toiletRate: 1.15,
+      initSleepy: 26,
+      sleepyRate: 0.85,
+      initPlay: 64,
+      playRate: 1.35
     }
   };
 

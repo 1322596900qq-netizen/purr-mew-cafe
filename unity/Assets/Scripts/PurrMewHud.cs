@@ -368,8 +368,8 @@ public class PurrMewHud : MonoBehaviour
         cHlg.childForceExpandWidth = true;
         cHlg.childForceExpandHeight = true;
 
-        string[] keys = { "cat01", "all" };
-        string[] names = { "猫猫", "猫猫" };
+        string[] keys = { "all", "cat01" };
+        string[] names = { "全景", "小胖" };
         string[] catEmojis = { "🐾", "🐾" };
 
         for (int i = 0; i < keys.Length; i++)
@@ -1223,7 +1223,7 @@ public class PurrMewHud : MonoBehaviour
                 if (cats[i] != null && cats[i].gameObject.activeInHierarchy)
                     CatOutfitSystem.Instance?.SetOutfit(cats[i], picks[UnityEngine.Random.Range(0, picks.Length)]);
             RefreshOutfitCards();
-            ShowToast(IsMochiGone() ? "已为三只小猫随机混搭新衣服～" : "已为四只小猫随机混搭新衣服～");
+            ShowToast(IsMochiGone() ? "已为小猫随机混搭新衣服～" : "已为小猫随机混搭新衣服～");
         }, out var mixBg, out _, out outfitMixBtnTxt);
         mixBg.rectTransform.anchorMin = new Vector2(0f, 0f);
         mixBg.rectTransform.anchorMax = new Vector2(0.5f, 0f);
