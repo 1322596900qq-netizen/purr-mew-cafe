@@ -152,7 +152,13 @@ public static class PurrMewSetup
         Transform bt = go.transform.Find("BodyMesh");
         if (bt != null) ctrl.bodyRenderer = bt.GetComponent<SkinnedMeshRenderer>();
         Transform ft = go.transform.Find("FurMesh");
-        if (ft != null) ctrl.furRenderer = ft.GetComponent<SkinnedMeshRenderer>();
+        if (ft != null)
+        {
+            ctrl.furRenderer = ft.GetComponent<SkinnedMeshRenderer>();
+            ctrl.furRenderer.enabled = false;
+            ft.gameObject.SetActive(false);
+        }
+        ctrl.furUserEnabled = false;
 
         ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceOpen_{key}.jpg");
         ctrl.faceClosedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceClosed_{key}.jpg");
@@ -165,6 +171,7 @@ public static class PurrMewSetup
             "PurrMew/BakedDayNight",
             "PurrMew/PBRVertexColor",
             "PurrMew/PBRGlass",
+            "PurrMew/SkyDome",
             "Unlit/Texture",
             "Unlit/Color",
             "Sprites/Default"

@@ -355,24 +355,109 @@ public static class PurrMewRoomBuilder
     {
         const int S = 256;
         var tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
-        Color baseC = new Color(0.906f, 0.835f, 0.949f); // #e7d5f2
-        Color aoC = new Color(0.51f, 0.376f, 0.659f);
-        Color sunC = new Color(1f, 0.94f, 0.88f);
+        // 严格对齐 web/js/sooah_room.js: 柔奶油粉紫墙面 (#eadcf5) + 轻柔墙角 AO + 午后暖阳光晕
+        Color baseC = new Color(0.922f, 0.863f, 0.965f);
+        Color aoC = new Color(0.58f, 0.45f, 0.72f);
+        Color sunC = new Color(1f, 0.95f, 0.90f);
         for (int y = 0; y < S; y++)
         {
-            float vy = y / (float)(S - 1); // 0=bottom, 1=top
+            float vy = y / (float)(S - 1);
             for (int x = 0; x < S; x++)
             {
                 float vx = x / (float)(S - 1);
                 Color c = baseC;
-                float cornerDist = isBackWall ? vx : (1f - vx);
-                float cornerAo = Mathf.Clamp01(1f - cornerDist / 0.45f) * 0.24f;
-                float topAo = Mathf.Clamp01((vy - 0.74f) / 0.26f) * 0.22f;
-                float botAo = Mathf.Clamp01((0.18f - vy) / 0.18f) * 0.14f;
+                float cornerDist = isBackWall ? (1f - vx) : vx; // Unity LH mirrored X corner
+                float cornerAo = Mathf.Clamp01(1f - cornerDist / 0.44f) * 0.18f;
+                float topAo = Mathf.Clamp01((vy - 0.76f) / 0.24f) * 0.16f;
+                float botAo = Mathf.Clamp01((0.16f - vy) / 0.16f) * 0.10f;
                 c = Color.Lerp(c, aoC, Mathf.Clamp01(cornerAo + topAo + botAo));
-                Vector2 sunPos = isBackWall ? new Vector2(0.72f, 0.60f) : new Vector2(0.38f, 0.58f);
-                float sunW = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(vx, vy), sunPos) / 0.55f) * 0.28f;
+                Vector2 sunPos = isBackWall ? new Vector2(0.32f, 0.62f) : new Vector2(0.62f, 0.60f);
+                float sunW = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(vx, vy), sunPos) / 0.58f) * 0.34f;
                 c = Color.Lerp(c, sunC, sunW);
+                tex.SetPixel(x, y, c);
+            }
+        }
+        tex.Apply();
+        return SavePngTex(roomId, name, tex, TextureWrapMode.Clamp);
+    }
+
+    static Texture2D MakeSooahDeckTex(string roomId, string name)
+    {
+        // 严格对齐 web/js/sooah_room.js:createPlankDeckTexture — 6 条温和浅桃杏木地板 (#e6b898)，轻柔缝线不过度加深
+        const int S = 256;
+        var tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+        Color baseC = new Color(0.918f, 0.765f, 0.648f);
+        Color lightBand = Color.Lerp(baseC, Color.white, 0.08f);
+        Color darkBand = Color.Lerp(baseC, new Color(0.68f, 0.48f, 0.38f), 0.08f);
+        Color seamC = Color.Lerp(baseC, new Color(0.58f, 0.36f, 0.27f), 0.30f);
+        int planks = 6;
+        float ph = S / (float)planks;
+        for (int y = 0; y < S; y++)
+        {
+            int pIdx = Mathf.FloorToInt(y / ph);
+            float inP = y - pIdx * ph;
+            bool seam = inP < 1.8f;
+            Color row = seam ? seamC : ((pIdx % 2 == 0) ? lightBand : darkBand);
+            for (int x = 0; x < S; x++) tex.SetPixel(x, y, row);
+        }
+        tex.Apply();
+        return SavePngTex(roomId, name, tex, TextureWrapMode.Repeat);
+    }
+
+    static Texture2D MakeIvanWallTex(string roomId, string name)
+    {
+        // 严格对齐 web/js/rooms_extra.js:createIvanWallTexture — 丝滑渐变柔紫墙 + 中心微光（零白横条！）
+        const int S = 256;
+        var tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+        Color topC = new Color(0.486f, 0.427f, 0.600f); // #7c6d99
+        Color midC = new Color(0.588f, 0.529f, 0.710f); // #9687b5
+        Color botC = new Color(0.416f, 0.357f, 0.533f); // #6a5b88
+        Color glowC = new Color(0.922f, 0.871f, 1.0f);
+        for (int y = 0; y < S; y++)
+        {
+            float v = 1f - (y / (float)(S - 1)); // 0=top, 1=bottom
+            Color grad = v < 0.55f ? Color.Lerp(topC, midC, v / 0.55f) : Color.Lerp(midC, botC, (v - 0.55f) / 0.45f);
+            for (int x = 0; x < S; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(128f, 128f));
+                float g = Mathf.Clamp01(1f - d / 145f) * 0.16f;
+                tex.SetPixel(x, y, Color.Lerp(grad, glowC, g));
+            }
+        }
+        tex.Apply();
+        return SavePngTex(roomId, name, tex, TextureWrapMode.Clamp);
+    }
+
+    static Texture2D MakeIvanFloorTex(string roomId, string name)
+    {
+        // 严格对齐 web/js/rooms_extra.js:createIvanWoodFloorTexture — 10 条柔和紫调细纹木板 + 中心柔光 + 墙角 AO
+        const int S = 256;
+        var tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+        int planks = 10;
+        float pw = S / (float)planks;
+        Color grainC = new Color(0.165f, 0.118f, 0.243f);
+        Color glowC = new Color(0.855f, 0.776f, 0.961f);
+        Color aoC = new Color(0.137f, 0.094f, 0.220f);
+        for (int y = 0; y < S; y++)
+        {
+            for (int x = 0; x < S; x++)
+            {
+                int i = Mathf.Clamp(Mathf.FloorToInt(x / pw), 0, planks - 1);
+                float inX = x - i * pw;
+                float shade = (((i * 37) % 15) - 7) / 255f;
+                Color c = new Color(102f / 255f + shade, 88f / 255f + shade, 124f / 255f + shade);
+                if (inX < 1.2f || inX > pw - 1.0f) c = Color.Lerp(c, grainC, 0.34f);
+                else
+                {
+                    float gWave = Mathf.Sin((inX * 0.9f) + Mathf.Sin(y * 0.03f + i) * 1.4f);
+                    if (gWave > 0.85f) c = Color.Lerp(c, grainC, 0.14f);
+                }
+                int seamY = ((i * 173 + 90) % 210) + 22;
+                if (Mathf.Abs(y - seamY) <= 1) c = Color.Lerp(c, grainC, 0.28f);
+
+                float dist = Vector2.Distance(new Vector2(x, y), new Vector2(130f, 120f)) / 180f;
+                if (dist < 0.65f) c = Color.Lerp(c, glowC, (1f - dist / 0.65f) * 0.18f);
+                else c = Color.Lerp(c, aoC, Mathf.Clamp01((dist - 0.65f) / 0.65f) * 0.26f);
                 tex.SetPixel(x, y, c);
             }
         }
@@ -844,7 +929,7 @@ public static class PurrMewRoomBuilder
         var root = new GameObject("Room_" + id);
 
         // 1) 新建干净通透的 14.75 × 14.75 粉紫房壳（严格按 sooah_room.js:165-214 并转换 X -> -X）
-        var deckDayTex = MakeWoodTex(id, "sooah_deck_day", new Color(0.902f, 0.722f, 0.596f), new Color(0.68f, 0.45f, 0.34f), new Color(0.95f, 0.80f, 0.68f), 6);
+        var deckDayTex = MakeSooahDeckTex(id, "sooah_deck_day");
         var corniceTex = MakeWoodTex(id, "sooah_cornice", new Color(0.863f, 0.635f, 0.510f), new Color(0.65f, 0.40f, 0.30f), new Color(0.94f, 0.76f, 0.64f), 4);
         var leftWallTex = MakeSooahWallTex(id, "sooah_wall_left", false);
         var backWallTex = MakeSooahWallTex(id, "sooah_wall_back", true);
@@ -1104,9 +1189,9 @@ public static class PurrMewRoomBuilder
         inner.transform.localScale = Vector3.one * S;
         inner.transform.localPosition = new Vector3(0f, -FLOOR_Y * S, 0f);
 
-        // 程序化紫调木板地板 + 柔和渐变紫墙 + 弯月星空窗
-        var floorTex = MakeWoodTex(id, "ivan_floor_wood", new Color(0.396f, 0.337f, 0.486f), new Color(0.24f, 0.19f, 0.34f), new Color(0.50f, 0.44f, 0.60f), 10);
-        var wallTex = MakeScreenTex(id, "ivan_wall_grad", new Color(0.486f, 0.427f, 0.600f), new Color(0.588f, 0.529f, 0.710f), new Color(0.85f, 0.78f, 0.98f));
+        // 程序化紫调木板地板 + 丝滑渐变紫墙（严禁用 MakeScreenTex，彻底消除白横条！）+ 弯月星空窗
+        var floorTex = MakeIvanFloorTex(id, "ivan_floor_wood");
+        var wallTex = MakeIvanWallTex(id, "ivan_wall_grad");
         var skyTex = MakeStarSkyTex(id, "ivan_night_sky");
 
         var shellFloorMat = CreateTexUnlitMat(id, "ShellFloor", floorTex, Color.white);
@@ -1288,36 +1373,49 @@ public static class PurrMewRoomBuilder
             // Web position (-0.6, 0.02, -0.6) -> Unity (+0.6, 0.02, -0.6)
             model.transform.localPosition = new Vector3(0.6f, 0.02f, -0.6f);
 
-            // 隐藏旧白底座与旧小木地板，并测出旧地板顶面对齐到 y = 0（与 rooms_top4.js:496-520 完全一致）
+            // 隐藏旧白底座与旧小木地板，并测出旧地板顶面对齐到 y = 0（v12.1: 统一规范化空格/下划线，并用真实网格顶点算 inner 局部包围盒！）
             float origPlankTopY = 0f;
             var oldFloors = new List<GameObject>();
+            MeshFilter backWallMF = null, leftWallMF = null, backCrownMF = null, leftCrownMF = null, backSkirtMF = null, leftSkirtMF = null;
             Renderer backWallR = null, leftWallR = null, backCrownR = null, leftCrownR = null, backSkirtR = null, leftSkirtR = null;
+
+            Bounds CalcBoundsInInner(MeshFilter mf)
+            {
+                Matrix4x4 m = inner.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                var verts = mf.sharedMesh.vertices;
+                Vector3 mn = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+                Vector3 mx = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+                for (int vi = 0; vi < verts.Length; vi++)
+                {
+                    Vector3 p = m.MultiplyPoint3x4(verts[vi]);
+                    mn = Vector3.Min(mn, p);
+                    mx = Vector3.Max(mx, p);
+                }
+                Bounds b = new Bounds();
+                b.SetMinMax(mn, mx);
+                return b;
+            }
 
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
             {
-                string nm = r.gameObject.name;
-                if (nm == "Back_plaster_wall") backWallR = r;
-                else if (nm == "Left_wall_lower") leftWallR = r;
-                else if (nm == "Back_oak_crown") backCrownR = r;
-                else if (nm == "Left_oak_crown") leftCrownR = r;
-                else if (nm == "Back_skirting") backSkirtR = r;
-                else if (nm == "Left_skirting") leftSkirtR = r;
+                string norm = r.gameObject.name.Replace("_", " ").Trim();
+                var mf = r.GetComponent<MeshFilter>();
+                if (norm == "Back plaster wall") { backWallR = r; backWallMF = mf; }
+                else if (norm == "Left wall lower") { leftWallR = r; leftWallMF = mf; }
+                else if (norm == "Back oak crown") { backCrownR = r; backCrownMF = mf; }
+                else if (norm == "Left oak crown") { leftCrownR = r; leftCrownMF = mf; }
+                else if (norm == "Back skirting") { backSkirtR = r; backSkirtMF = mf; }
+                else if (norm == "Left skirting") { leftSkirtR = r; leftSkirtMF = mf; }
 
-                if (nm == "Floating_ivory_foundation") { oldFloors.Add(r.gameObject); continue; }
-                bool isOak = false;
-                foreach (var m in r.sharedMaterials)
-                    if (m != null && (m.name.ToLowerInvariant().Contains("oak") || m.name.ToLowerInvariant().Contains("wood")))
-                        isOak = true;
-                if (isOak)
+                if (norm == "Floating ivory foundation" || norm.StartsWith("Oak plank"))
                 {
-                    Bounds b = r.bounds;
-                    float lyMax = b.max.y / F_XZ;
-                    float lyMin = b.min.y / F_XZ;
-                    if (lyMax > 0.01f && lyMax < 0.22f && lyMin > -0.12f)
+                    if (norm.StartsWith("Oak plank") && mf != null && mf.sharedMesh != null)
                     {
-                        if (lyMax > origPlankTopY) origPlankTopY = lyMax;
-                        oldFloors.Add(r.gameObject);
+                        Bounds b = CalcBoundsInInner(mf);
+                        if (b.max.y > origPlankTopY) origPlankTopY = b.max.y;
                     }
+                    oldFloors.Add(r.gameObject);
+                    continue;
                 }
             }
             if (origPlankTopY > 0.01f)
@@ -1335,25 +1433,50 @@ public static class PurrMewRoomBuilder
             extFloor.layer = 8;
             CreateBox(inner.transform, "Gpt6ExtBase", new Vector3(flCX, -0.46f, flCZ), new Vector3(flW + 0.46f, 0.38f, flD + 0.46f), ivoryBaseMat);
 
-            // 无缝延伸两面墙到扩容地板边界（Web 后墙向 +X 延到 5.0 -> Unity 向 -X 延到 -5.0；左墙向 +Z 延到 5.0）
+            // 无缝延伸两面墙 + 橡木顶线 + 白色踢脚线到扩容地板外角（Web 后墙向 +X 延到 5.02 -> Unity 向 -X 延到 -5.02；左墙向 +Z 延到 5.02）
             void AddLocalBox(string bn, float x0, float x1, float y0, float y1, float z0, float z1, Material mat)
             {
                 if (x1 - x0 <= 0.01f || y1 - y0 <= 0.01f || z1 - z0 <= 0.01f || mat == null) return;
                 CreateBox(inner.transform, bn, new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f),
                     new Vector3(x1 - x0, y1 - y0, z1 - z0), mat);
             }
-            Bounds ToInner(Bounds wb) => new Bounds(wb.center / F_XZ, wb.size / F_XZ);
 
-            if (backWallR != null)
+            if (backWallMF != null && backWallMF.sharedMesh != null)
             {
-                var bw = ToInner(backWallR.bounds);
+                var bw = CalcBoundsInInner(backWallMF);
                 var wMat = backWallR.sharedMaterial;
-                if (bw.min.x > -5.0f + 0.02f) AddLocalBox("BackWall_Ext", -5.0f, bw.min.x + 0.02f, bw.min.y, bw.max.y, bw.min.z, bw.max.z, wMat);
-                if (backCrownR != null) { var bc = ToInner(backCrownR.bounds); if (bc.min.x > -5.0f) AddLocalBox("BackCrown_Ext", -5.06f, bc.min.x + 0.02f, bc.min.y, bc.max.y, bc.min.z, bc.max.z, backCrownR.sharedMaterial); }
-                if (backSkirtR != null) { var bs = ToInner(backSkirtR.bounds); if (bs.min.x > -5.0f) AddLocalBox("BackSkirt_Ext", -4.98f, bs.min.x + 0.02f, bs.min.y, bs.max.y, bs.min.z, bs.max.z, backSkirtR.sharedMaterial); }
-                if (leftWallR != null) { var lw = ToInner(leftWallR.bounds); if (lw.max.z < 5.0f - 0.02f) AddLocalBox("LeftWall_Ext", lw.min.x, lw.max.x, bw.min.y, bw.max.y, lw.max.z - 0.02f, 5.0f, wMat); }
-                if (leftCrownR != null) { var lc = ToInner(leftCrownR.bounds); if (lc.max.z < 5.0f) AddLocalBox("LeftCrown_Ext", lc.min.x, lc.max.x, lc.min.y, lc.max.y, lc.max.z - 0.02f, 5.06f, leftCrownR.sharedMaterial); }
-                if (leftSkirtR != null) { var ls = ToInner(leftSkirtR.bounds); if (ls.max.z < 5.0f) AddLocalBox("LeftSkirt_Ext", ls.min.x, ls.max.x, ls.min.y, ls.max.y, ls.max.z - 0.02f, 4.98f, leftSkirtR.sharedMaterial); }
+                Debug.Log($"[BuildGpt6Room] BackWall inner bounds: min={bw.min} max={bw.max}");
+                if (bw.min.x > flMinX + 0.02f) AddLocalBox("BackWall_Ext", flMinX, bw.min.x + 0.03f, bw.min.y, bw.max.y, bw.min.z, bw.max.z, wMat);
+                if (backCrownMF != null && backCrownMF.sharedMesh != null)
+                {
+                    var bc = CalcBoundsInInner(backCrownMF);
+                    if (bc.min.x > flMinX) AddLocalBox("BackCrown_Ext", flMinX - 0.04f, bc.min.x + 0.03f, bc.min.y, bc.max.y, bc.min.z, bc.max.z, backCrownR.sharedMaterial);
+                }
+                if (backSkirtMF != null && backSkirtMF.sharedMesh != null)
+                {
+                    var bs = CalcBoundsInInner(backSkirtMF);
+                    if (bs.min.x > flMinX) AddLocalBox("BackSkirt_Ext", flMinX + 0.02f, bs.min.x + 0.03f, bs.min.y, bs.max.y, bs.min.z, bs.max.z, backSkirtR.sharedMaterial);
+                }
+                if (leftWallMF != null && leftWallMF.sharedMesh != null)
+                {
+                    var lw = CalcBoundsInInner(leftWallMF);
+                    Debug.Log($"[BuildGpt6Room] LeftWall inner bounds: min={lw.min} max={lw.max}");
+                    if (lw.max.z < flMaxZ - 0.02f) AddLocalBox("LeftWall_Ext", lw.min.x, lw.max.x, bw.min.y, bw.max.y, lw.max.z - 0.03f, flMaxZ, wMat);
+                }
+                if (leftCrownMF != null && leftCrownMF.sharedMesh != null)
+                {
+                    var lc = CalcBoundsInInner(leftCrownMF);
+                    if (lc.max.z < flMaxZ) AddLocalBox("LeftCrown_Ext", lc.min.x, lc.max.x, lc.min.y, lc.max.y, lc.max.z - 0.03f, flMaxZ + 0.04f, leftCrownR.sharedMaterial);
+                }
+                if (leftSkirtMF != null && leftSkirtMF.sharedMesh != null)
+                {
+                    var ls = CalcBoundsInInner(leftSkirtMF);
+                    if (ls.max.z < flMaxZ) AddLocalBox("LeftSkirt_Ext", ls.min.x, ls.max.x, ls.min.y, ls.max.y, ls.max.z - 0.03f, flMaxZ - 0.02f, leftSkirtR.sharedMaterial);
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[BuildGpt6Room] Back plaster wall mesh not found — wall extension skipped!");
             }
         }
 

@@ -59,9 +59,15 @@ public class PurrMewAssetPostprocessor : AssetPostprocessor
         {
             ti.textureType = TextureImporterType.Default;
             ti.sRGBTexture = true;
+            ti.alphaIsTransparency = true;
             ti.mipmapEnabled = false;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.maxTextureSize = 1024;
+            if (p.EndsWith("emoji_atlas.png"))
+            {
+                ti.isReadable = true;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+            }
         }
     }
 }

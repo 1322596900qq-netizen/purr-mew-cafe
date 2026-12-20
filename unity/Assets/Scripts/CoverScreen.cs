@@ -158,8 +158,8 @@ public class CoverScreen : MonoBehaviour
         UiSpriteFactory.CreatePillButton("BtnEnter", landBar, "进入", 16, UiSpriteFactory.Hex("#df8752"), Color.white, OnEnterClicked, out var enterBg, out _);
         enterBg.rectTransform.sizeDelta = new Vector2(118f, 42f);
 
-        UiSpriteFactory.CreatePillButton("BtnAlbum", landBar, "相册", 15, new Color(0.96f, 0.93f, 0.89f, 0.86f), UiSpriteFactory.Hex("#3c2b22"), OnAlbumClicked, out var albumBg, out albumLandLabel);
-        albumBg.rectTransform.sizeDelta = new Vector2(118f, 42f);
+        UiSpriteFactory.CreateEmojiPillButton("BtnAlbum", landBar, "📷", 17f, "相册", 15, new Color(0.96f, 0.93f, 0.89f, 0.88f), UiSpriteFactory.Hex("#3c2b22"), OnAlbumClicked, out var albumBg, out _, out albumLandLabel);
+        albumBg.rectTransform.sizeDelta = new Vector2(124f, 42f);
 
         // 1b. 竖屏底部叠放布局（与 00_cover_port.png 1:1 一致）
         portBar = UiSpriteFactory.CreateRect("PortBar", titleRt);
@@ -186,8 +186,8 @@ public class CoverScreen : MonoBehaviour
         UiSpriteFactory.CreatePillButton("BtnEnterPort", portBar, "进入", 16, UiSpriteFactory.Hex("#df8752"), Color.white, OnEnterClicked, out var peBg, out _);
         peBg.rectTransform.sizeDelta = new Vector2(204f, 44f);
 
-        UiSpriteFactory.CreatePillButton("BtnAlbumPort", portBar, "相册", 14, new Color(0.96f, 0.93f, 0.89f, 0.86f), UiSpriteFactory.Hex("#3c2b22"), OnAlbumClicked, out var paBg, out albumPortLabel);
-        paBg.rectTransform.sizeDelta = new Vector2(204f, 38f);
+        UiSpriteFactory.CreateEmojiPillButton("BtnAlbumPort", portBar, "📷", 16f, "相册", 14, new Color(0.96f, 0.93f, 0.89f, 0.88f), UiSpriteFactory.Hex("#3c2b22"), OnAlbumClicked, out var paBg, out _, out albumPortLabel);
+        paBg.rectTransform.sizeDelta = new Vector2(204f, 40f);
 
         // ========== 2. 戴上耳机提示（与 00b_headphone_tip.png 1:1 一致：奶白底 #fdfaf6 + 柔光卡片 + 耳机圆徽章） ==========
         var hpRt = UiSpriteFactory.CreateRect("HeadphonePanel", canvas.transform);

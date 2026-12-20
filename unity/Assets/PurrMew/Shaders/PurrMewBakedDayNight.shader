@@ -43,6 +43,7 @@ Shader "PurrMew/BakedDayNight"
             float _LightGStrength;
             float4 _LightBColor;
             float _LightBStrength;
+            float _PurrFarewellDim;
 
             struct appdata
             {
@@ -73,13 +74,14 @@ Shader "PurrMew/BakedDayNight"
 
             fixed4 frag(v2f i) : SV_Target
             {
+                float dim = (_PurrFarewellDim <= 0.001) ? 1.0 : _PurrFarewellDim;
                 if (_IvanMode > 0.5)
                 {
                     float3 colPurple = LinearToGammaSpace(tex2D(_DayTex, i.uv).rgb);
                     float3 colNeutral = LinearToGammaSpace(tex2D(_NightTex, i.uv).rgb);
-                    float3 dayC = lerp(colPurple, colNeutral * float3(1.05, 1.01, 1.08), 0.44);
+                    float3 dayC = lerp(colPurple, colNeutral * float3(1.06, 1.02, 1.09), 0.46);
                     float3 nightC = colPurple * float3(0.98, 0.94, 1.06);
-                    float3 outSrgb = lerp(dayC, nightC, _NightMix);
+                    float3 outSrgb = lerp(dayC, nightC, _NightMix) * lerp(0.08, 1.02, dim);
                     return fixed4(GammaToLinearSpace(saturate(outSrgb)), 1.0);
                 }
 
@@ -96,6 +98,7 @@ Shader "PurrMew/BakedDayNight"
                     col = blendLighten(col, gCol, lm.g * _LightGStrength);
                     col = blendLighten(col, bCol, lm.b * _LightBStrength);
                 }
+                col *= lerp(0.08, 1.03, dim);
                 return fixed4(GammaToLinearSpace(saturate(col)), 1.0);
             }
             ENDCG

@@ -6,7 +6,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: at_roomFurniture_clean
+  m_Name: room_20(Clone)
   serializedVersion: 13
   m_SubMeshes:
   - serializedVersion: 2

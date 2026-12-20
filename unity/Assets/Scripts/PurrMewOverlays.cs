@@ -53,22 +53,8 @@ public class PurrMewOverlays : MonoBehaviour
     Button snapApplyWallBtn;
     readonly List<Texture2D> loadedSnapThumbs = new List<Texture2D>();
 
-    // 6. Farewell Flow
-    GameObject fwRoot;
-    Text fwBodyTxt;
-    RectTransform fwBtnRow;
-    GameObject fwA2ScrollObj;
-    RectTransform fwA2GridContent;
-    readonly List<Image> fwTagImgs = new List<Image>();
-    readonly List<Text> fwTagTxts = new List<Text>();
-    Image fwCancelBtnBg;
-    Text fwCancelBtnTxt;
-    GameObject fwProgObj;
-    Image fwProgFill;
-    Text fwProgCaption;
-    GameObject fwSuitcaseObj;
-    RawImage fwSuitcaseRaw;
-    FarewellFlow.Step lastFwStep = FarewellFlow.Step.None;
+    // 6. Farewell Flow (100% Web-parity dedicated controller)
+    FarewellUiController farewellUi;
 
     Action<string> showToast;
 
@@ -80,7 +66,8 @@ public class PurrMewOverlays : MonoBehaviour
         BuildNoteEditor(canvasRoot);
         BuildSnapshotSaveModal(canvasRoot);
         BuildSnapshotAlbumModal(canvasRoot);
-        BuildFarewellOverlay(canvasRoot);
+        farewellUi = new FarewellUiController();
+        farewellUi.Init(canvasRoot);
     }
 
     // =========================================================================
@@ -614,192 +601,6 @@ public class PurrMewOverlays : MonoBehaviour
     }
 
     // =========================================================================
-    // 6. 完整告别仪式（原版文案 + 60 挽留标签 + 渐亮取消 + 5 阶段进度条 + 行李箱尾声）
-    // =========================================================================
-    void BuildFarewellOverlay(Transform parent)
-    {
-        var rt = UiSpriteFactory.CreateRect("FarewellOverlay", parent);
-        UiSpriteFactory.StretchFill(rt);
-        fwRoot = rt.gameObject;
-
-        var scrim = UiSpriteFactory.CreateImage("FwScrim", rt, null, new Color(0.04f, 0.03f, 0.06f, 0.88f), true, Image.Type.Simple);
-        UiSpriteFactory.StretchFill(scrim.rectTransform);
-
-        var card = UiSpriteFactory.CreateImage("FwCard", rt, UiSpriteFactory.CardSprite, UiSpriteFactory.Hex("#18131f", 0.96f), true);
-        card.rectTransform.anchorMin = new Vector2(0.10f, 0.08f);
-        card.rectTransform.anchorMax = new Vector2(0.90f, 0.92f);
-        card.rectTransform.offsetMin = Vector2.zero;
-        card.rectTransform.offsetMax = Vector2.zero;
-
-        fwBodyTxt = UiSpriteFactory.CreateText("FwBody", card.transform, "", 19, UiSpriteFactory.Hex("#fff6ee"), TextAnchor.MiddleCenter);
-        fwBodyTxt.lineSpacing = 1.35f;
-        fwBodyTxt.rectTransform.anchorMin = new Vector2(0.06f, 0.72f);
-        fwBodyTxt.rectTransform.anchorMax = new Vector2(0.94f, 0.94f);
-        fwBodyTxt.rectTransform.offsetMin = Vector2.zero;
-        fwBodyTxt.rectTransform.offsetMax = Vector2.zero;
-
-        // A2 60 挽留标签滚动区
-        var a2Scroll = UiSpriteFactory.CreateScrollView("A2TagsScroll", card.transform, false, true, out fwA2GridContent);
-        fwA2ScrollObj = a2Scroll.gameObject;
-        var a2Rt = a2Scroll.GetComponent<RectTransform>();
-        a2Rt.anchorMin = new Vector2(0.04f, 0.22f);
-        a2Rt.anchorMax = new Vector2(0.96f, 0.70f);
-        a2Rt.offsetMin = Vector2.zero;
-        a2Rt.offsetMax = Vector2.zero;
-
-        var glg = fwA2GridContent.gameObject.AddComponent<GridLayoutGroup>();
-        glg.cellSize = new Vector2(186f, 34f);
-        glg.spacing = new Vector2(8f, 8f);
-        glg.padding = new RectOffset(8, 8, 8, 8);
-        var csf = fwA2GridContent.gameObject.AddComponent<ContentSizeFitter>();
-        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        for (int i = 0; i < FarewellFlow.A2Tags.Length; i++)
-        {
-            int idx = i;
-            UiSpriteFactory.CreatePillButton("A2Tag_" + i, fwA2GridContent, FarewellFlow.A2Tags[i], 12,
-                UiSpriteFactory.Hex("#2e243a"), UiSpriteFactory.Hex("#e8dce8"), () =>
-                {
-                    FarewellFlow.Instance?.ClickA2Tag(idx);
-                    RefreshFarewellA2Visuals();
-                }, out var bg, out var tx);
-            fwTagImgs.Add(bg);
-            fwTagTxts.Add(tx);
-        }
-
-        // 5 阶段进度条区
-        var progRt = UiSpriteFactory.CreateRect("FwProgress", card.transform);
-        progRt.anchorMin = new Vector2(0.12f, 0.36f);
-        progRt.anchorMax = new Vector2(0.88f, 0.62f);
-        progRt.offsetMin = Vector2.zero;
-        progRt.offsetMax = Vector2.zero;
-        fwProgObj = progRt.gameObject;
-
-        fwProgCaption = UiSpriteFactory.CreateText("Caption", progRt, "", 16, UiSpriteFactory.Hex("#f5e6d8"), TextAnchor.MiddleCenter);
-        fwProgCaption.rectTransform.anchoredPosition = new Vector2(0f, 34f);
-        fwProgCaption.rectTransform.sizeDelta = new Vector2(520f, 34f);
-
-        var pBg = UiSpriteFactory.CreateImage("Track", progRt, UiSpriteFactory.PillSprite, UiSpriteFactory.Hex("#32293e"), false);
-        pBg.rectTransform.anchoredPosition = new Vector2(0f, -12f);
-        pBg.rectTransform.sizeDelta = new Vector2(460f, 14f);
-
-        fwProgFill = UiSpriteFactory.CreateImage("Fill", pBg.transform, UiSpriteFactory.PillSprite, UiSpriteFactory.Hex("#df8752"), false);
-        fwProgFill.rectTransform.anchorMin = new Vector2(0f, 0f);
-        fwProgFill.rectTransform.anchorMax = new Vector2(0f, 1f);
-        fwProgFill.rectTransform.offsetMin = Vector2.zero;
-        fwProgFill.rectTransform.offsetMax = Vector2.zero;
-
-        // 行李箱尾声图
-        var scRt = UiSpriteFactory.CreateRect("FwSuitcase", card.transform);
-        scRt.anchorMin = new Vector2(0.18f, 0.22f);
-        scRt.anchorMax = new Vector2(0.82f, 0.70f);
-        scRt.offsetMin = Vector2.zero;
-        scRt.offsetMax = Vector2.zero;
-        fwSuitcaseObj = scRt.gameObject;
-        fwSuitcaseRaw = scRt.gameObject.AddComponent<RawImage>();
-        var sf = scRt.gameObject.AddComponent<AspectRatioFitter>();
-        sf.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-
-        // 底部动态按钮排
-        fwBtnRow = UiSpriteFactory.CreateRect("FwBtnRow", card.transform);
-        fwBtnRow.anchorMin = new Vector2(0.05f, 0.04f);
-        fwBtnRow.anchorMax = new Vector2(0.95f, 0.18f);
-        fwBtnRow.offsetMin = Vector2.zero;
-        fwBtnRow.offsetMax = Vector2.zero;
-        var hlg = fwBtnRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-        hlg.spacing = 14f;
-        hlg.childAlignment = TextAnchor.MiddleCenter;
-        hlg.childControlWidth = false;
-        hlg.childControlHeight = false;
-
-        fwRoot.SetActive(false);
-    }
-
-    void RebuildFarewellButtons(FarewellFlow fw)
-    {
-        for (int i = fwBtnRow.childCount - 1; i >= 0; i--)
-            Destroy(fwBtnRow.GetChild(i).gameObject);
-        fwCancelBtnBg = null;
-        fwCancelBtnTxt = null;
-
-        Action<string, Color, float, Action> addBtn = (lbl, col, w, cb) =>
-        {
-            UiSpriteFactory.CreatePillButton("FwBtn", fwBtnRow, lbl, 14, col, Color.white, () => cb?.Invoke(), out var bg, out var tx);
-            bg.rectTransform.sizeDelta = new Vector2(w, 40f);
-            if (lbl.Contains("取消") || lbl.Contains("再想想"))
-            {
-                fwCancelBtnBg = bg;
-                fwCancelBtnTxt = tx;
-            }
-        };
-
-        switch (fw.CurrentStep)
-        {
-            case FarewellFlow.Step.Confirm:
-                addBtn("我再想想", UiSpriteFactory.Hex("#473b56"), 140f, fw.CancelFarewell);
-                addBtn("确定清空回忆", UiSpriteFactory.Hex("#8c3e44"), 154f, () => fw.GoStep(FarewellFlow.Step.Reason));
-                break;
-            case FarewellFlow.Step.Reason:
-                addBtn("只是想放下过去了", UiSpriteFactory.Hex("#5a4468"), 196f, () => fw.GoStep(FarewellFlow.Step.A1));
-                addBtn("我已经遇到新的人了", UiSpriteFactory.Hex("#5a4468"), 206f, () => fw.GoStep(FarewellFlow.Step.B1));
-                addBtn("取消", UiSpriteFactory.Hex("#3d334c"), 100f, fw.CancelFarewell);
-                break;
-            case FarewellFlow.Step.A1:
-                addBtn("继续", UiSpriteFactory.Hex("#78485a"), 130f, () => fw.GoStep(FarewellFlow.Step.A2));
-                addBtn("取消", UiSpriteFactory.Hex("#3d334c"), 110f, fw.CancelFarewell);
-                break;
-            case FarewellFlow.Step.A2:
-                addBtn("继续离开", UiSpriteFactory.Hex("#7c3c44"), 144f, () =>
-                {
-                    if (!fw.AreAllTagsClicked) showToast?.Invoke($"还有 {FarewellFlow.A2Tags.Length - fw.ClickedTagCount} 句心声没点完…");
-                    else fw.GoStep(FarewellFlow.Step.A3);
-                });
-                addBtn("取消（留住回忆）", UiSpriteFactory.Hex("#443754"), 184f, fw.CancelFarewell);
-                break;
-            case FarewellFlow.Step.A3:
-                addBtn("继续", UiSpriteFactory.Hex("#7c3c44"), 130f, () => fw.GoStep(FarewellFlow.Step.FinalConfirm));
-                addBtn("取消", UiSpriteFactory.Hex("#3d334c"), 110f, fw.CancelFarewell);
-                break;
-            case FarewellFlow.Step.B1:
-                addBtn("继续", UiSpriteFactory.Hex("#7c3c44"), 130f, () => fw.GoStep(FarewellFlow.Step.B2));
-                addBtn("取消", UiSpriteFactory.Hex("#3d334c"), 110f, fw.CancelFarewell);
-                break;
-            case FarewellFlow.Step.B2:
-                addBtn("继续", UiSpriteFactory.Hex("#7c3c44"), 130f, () => fw.GoStep(FarewellFlow.Step.B3));
-                addBtn("取消", UiSpriteFactory.Hex("#3d334c"), 110f, fw.CancelFarewell);
-                break;
-            case FarewellFlow.Step.B3:
-                addBtn("继续", UiSpriteFactory.Hex("#7c3c44"), 130f, () => fw.GoStep(FarewellFlow.Step.FinalConfirm));
-                addBtn("取消", UiSpriteFactory.Hex("#3d334c"), 110f, fw.CancelFarewell);
-                break;
-            case FarewellFlow.Step.FinalConfirm:
-                addBtn("取消", UiSpriteFactory.Hex("#df8752"), 136f, fw.CancelFarewell);
-                addBtn("确认，彻底清空", UiSpriteFactory.Hex("#8c303a"), 166f, () => fw.GoStep(FarewellFlow.Step.Progress));
-                break;
-            case FarewellFlow.Step.SuitcaseEpilogue:
-                addBtn("返回主界面", UiSpriteFactory.Hex("#df8752"), 168f, fw.FinishSuitcaseEpilogue);
-                break;
-        }
-    }
-
-    void RefreshFarewellA2Visuals()
-    {
-        var fw = FarewellFlow.Instance;
-        if (fw == null) return;
-        for (int i = 0; i < fwTagImgs.Count && i < fw.TagClicked.Length; i++)
-        {
-            bool clicked = fw.TagClicked[i];
-            fwTagImgs[i].color = clicked ? UiSpriteFactory.Hex("#e08b58", 0.35f) : UiSpriteFactory.Hex("#2e243a", 0.95f);
-            fwTagTxts[i].color = clicked ? new Color(1f, 0.85f, 0.72f, 0.50f) : UiSpriteFactory.Hex("#f2e6f2");
-        }
-        if (fwCancelBtnBg != null)
-        {
-            float g = fw.CancelGlowProgress;
-            fwCancelBtnBg.color = Color.Lerp(UiSpriteFactory.Hex("#443754"), UiSpriteFactory.Hex("#f0944d"), g);
-        }
-    }
-
-    // =========================================================================
     // Frame Sync
     // =========================================================================
     public void Tick()
@@ -865,38 +666,8 @@ public class PurrMewOverlays : MonoBehaviour
             else lastLbGlobalIdx = -1;
         }
 
-        // Farewell sync
-        var fw = FarewellFlow.Instance;
-        bool fwRun = fw != null && fw.IsRunning;
-        if (fwRoot != null)
-        {
-            fwRoot.SetActive(fwRun);
-            if (fwRun)
-            {
-                if (fw.CurrentStep != lastFwStep)
-                {
-                    lastFwStep = fw.CurrentStep;
-                    RebuildFarewellButtons(fw);
-                    fwA2ScrollObj.SetActive(fw.CurrentStep == FarewellFlow.Step.A2);
-                    fwProgObj.SetActive(fw.CurrentStep == FarewellFlow.Step.Progress);
-                    fwSuitcaseObj.SetActive(fw.CurrentStep == FarewellFlow.Step.SuitcaseEpilogue);
-                    if (fw.CurrentStep == FarewellFlow.Step.A2) RefreshFarewellA2Visuals();
-                    if (fw.CurrentStep == FarewellFlow.Step.SuitcaseEpilogue && fw.SuitcaseTexture != null)
-                    {
-                        fwSuitcaseRaw.texture = fw.SuitcaseTexture;
-                        var af = fwSuitcaseObj.GetComponent<AspectRatioFitter>();
-                        if (af != null) af.aspectRatio = fw.SuitcaseTexture.width / (float)Mathf.Max(1, fw.SuitcaseTexture.height);
-                    }
-                }
-                fwBodyTxt.text = fw.CurrentStep == FarewellFlow.Step.Progress ? "正在告别..." : fw.GetVisibleStepText();
-                if (fw.CurrentStep == FarewellFlow.Step.Progress)
-                {
-                    fwProgCaption.text = $"{fw.ProgressCaption} ({fw.ProgressPct:F0}%)";
-                    fwProgFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(fw.ProgressPct / 100f), 1f);
-                }
-            }
-            else lastFwStep = FarewellFlow.Step.None;
-        }
+        // Farewell sync (dedicated Web-parity FarewellUiController)
+        farewellUi?.Tick();
     }
 
     void OnDestroy()

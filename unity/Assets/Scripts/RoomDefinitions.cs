@@ -481,7 +481,7 @@ public static class RoomDefinitions
             {
                 id = "apt_kitchen", label = "公寓厨房", shortLabel = "公寓厨房",
                 introTitle = "阳光公寓厨房",
-                introSub = "空气里飘着淡淡的烘培香气，小猫们都在期待加餐。",
+                introSub = "你做饭很好吃，我也很爱吃，谢谢你",
                 bounds = RectBounds.FromWeb(-2.8f * F_APT, 3.4f * F_APT, -1.4f * F_APT, 2.3f * F_APT),
                 camPortrait = WebPos(14.5f * F_APT, 11.2f * F_APT, 14.8f * F_APT),
                 camLandscape = WebPos(10.8f * F_APT, 8.4f * F_APT, 11.2f * F_APT),

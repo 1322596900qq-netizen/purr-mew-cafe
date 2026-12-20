@@ -1,7 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 1:1 移植 web/js/toy_ball.js（含任务 2 全部修复：真实距离判拍、2.2s 防死追、8.5s 硬超时、墙角放弃、状态复位）
+// 1:1 移植 web/js/toy_ball.js + v12.1 升级：
+// - 球底交互提示光圈（静止灰色呼吸提示可拖拽；拖拽/滚动/猫猫玩耍时变亮蓝色！）
+// - 丢到游离猫猫（发呆/散步/揣手手，除 coco）面前立即触发连续玩 5~6 下
+// - 每次拍球消耗 6 点「想玩」，想玩不足 (< 6) 自动停玩；想玩高时可由 CatAiCoordinator 触发
+// - 严格先转向再沿 forward 前进，零平移/倒退走路
 public class ToyBallSystem : MonoBehaviour
 {
     public static ToyBallSystem Instance { get; private set; }
@@ -11,13 +15,17 @@ public class ToyBallSystem : MonoBehaviour
     public Vector3 Velocity { get; private set; }
     public bool IsHeld { get; private set; }
 
+    const float PlayCostPerHit = 6f;
+
     class CatBallState
     {
         public bool chasing;
+        public bool pausingHit;
+        public float pauseHitTimer;
+        public int hitsLeft;
         public float timer;
         public float cool;
         public float think;
-        public int plays;
         public float stallTimer;
         public Vector2 lastPos;
         public readonly List<Vector2> path = new List<Vector2>(32);
@@ -28,10 +36,15 @@ public class ToyBallSystem : MonoBehaviour
     readonly Dictionary<RiggedCatController, CatBallState> states = new Dictionary<RiggedCatController, CatBallState>();
     readonly HashSet<RiggedCatController> busyCats = new HashSet<RiggedCatController>();
     float lastMoveTime;
+    float lastTossTime = -100f;
     float simClock;
     RoomDefinitions.RoomSpec currentSpec;
+
     Material ballMat;
     Texture2D ballTex;
+    Transform ringTransform;
+    Material ringMat;
+    Mesh ringMesh;
 
     public bool IsCatChasing(RiggedCatController c) => c != null && busyCats.Contains(c);
 
@@ -40,6 +53,7 @@ public class ToyBallSystem : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
         BuildBallVisual();
+        BuildGroundRing();
     }
 
     void BuildBallVisual()
@@ -49,7 +63,7 @@ public class ToyBallSystem : MonoBehaviour
         go.transform.SetParent(transform, false);
         BallTransform = go.transform;
 
-        // 彩色六瓣沙滩球贴图（一次性创建）
+        // 彩色六瓣沙滩球贴图
         ballTex = new Texture2D(128, 64, TextureFormat.RGBA32, false);
         Color[] stripes =
         {
@@ -76,6 +90,44 @@ public class ToyBallSystem : MonoBehaviour
         go.GetComponent<Renderer>().sharedMaterial = ballMat;
     }
 
+    void BuildGroundRing()
+    {
+        var rGo = new GameObject("ToyBallGroundRing");
+        rGo.transform.SetParent(transform, false);
+        ringTransform = rGo.transform;
+
+        const int segs = 40;
+        const float rIn = 1.18f;
+        const float rOut = 1.48f;
+        ringMesh = new Mesh { name = "ToyBallRingMesh" };
+        var verts = new Vector3[segs * 2];
+        var tris = new int[segs * 6];
+        for (int i = 0; i < segs; i++)
+        {
+            float a = (i / (float)segs) * Mathf.PI * 2f;
+            float c = Mathf.Cos(a), s = Mathf.Sin(a);
+            verts[i * 2] = new Vector3(c * rIn, 0f, s * rIn);
+            verts[i * 2 + 1] = new Vector3(c * rOut, 0f, s * rOut);
+            int next = (i + 1) % segs;
+            int ti = i * 6;
+            tris[ti] = i * 2; tris[ti + 1] = i * 2 + 1; tris[ti + 2] = next * 2 + 1;
+            tris[ti + 3] = i * 2; tris[ti + 4] = next * 2 + 1; tris[ti + 5] = next * 2;
+        }
+        ringMesh.vertices = verts;
+        ringMesh.triangles = tris;
+        ringMesh.RecalculateNormals();
+
+        var mf = rGo.AddComponent<MeshFilter>();
+        mf.sharedMesh = ringMesh;
+        var mr = rGo.AddComponent<MeshRenderer>();
+        Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color");
+        ringMat = new Material(sh);
+        ringMat.color = new Color(0.765f, 0.784f, 0.812f, 0.68f); // #c3c8cf 柔和灰圈
+        mr.sharedMaterial = ringMat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+    }
+
     public void SetRoom(RoomDefinitions.RoomSpec spec)
     {
         currentSpec = spec;
@@ -83,13 +135,15 @@ public class ToyBallSystem : MonoBehaviour
         if (spec == null || BallTransform == null) return;
         BallRadius = Mathf.Clamp(0.21f * (spec.bigCatScale / 1.25f), 0.18f, 0.42f);
         BallTransform.localScale = Vector3.one * (BallRadius * 2f);
+        if (ringTransform != null) ringTransform.localScale = new Vector3(BallRadius, 1f, BallRadius);
 
         Vector2 spawn = new Vector2((spec.bounds.minX + spec.bounds.maxX) * 0.5f, (spec.bounds.minZ + spec.bounds.maxZ) * 0.5f);
         if (HpaPathfinder.Instance != null && HpaPathfinder.Instance.FindNearestWalkable(spawn.x, spawn.y, 12, out Vector2 ok))
             spawn = ok;
-        float y = (HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(spawn.x, spawn.y) : 0f) + BallRadius;
-        BallTransform.position = new Vector3(spawn.x, y, spawn.y);
+        float groundY = HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(spawn.x, spawn.y) : 0f;
+        BallTransform.position = new Vector3(spawn.x, groundY + BallRadius, spawn.y);
         Velocity = Vector3.zero;
+        UpdateGroundRing(0f);
     }
 
     public void ResetState()
@@ -99,9 +153,11 @@ public class ToyBallSystem : MonoBehaviour
         foreach (var kv in states)
         {
             kv.Value.chasing = false;
+            kv.Value.pausingHit = false;
+            kv.Value.hitsLeft = 0;
             kv.Value.timer = 0f;
             kv.Value.stallTimer = 0f;
-            kv.Value.cool = 1.0f;
+            kv.Value.cool = 0.8f;
             kv.Value.path.Clear();
             if (kv.Key != null) kv.Key.externalWalk = false;
         }
@@ -115,6 +171,8 @@ public class ToyBallSystem : MonoBehaviour
         if (states.TryGetValue(c, out var st))
         {
             st.chasing = false;
+            st.pausingHit = false;
+            st.hitsLeft = 0;
             st.timer = 0f;
             st.stallTimer = 0f;
             st.cool = Mathf.Max(st.cool, cool);
@@ -144,7 +202,9 @@ public class ToyBallSystem : MonoBehaviour
     {
         IsHeld = false;
         Velocity = Vector3.zero;
+        lastTossTime = simClock;
         GiveImpulse(throwVel);
+        TriggerNearbyFreeCat(true);
     }
 
     public void GiveImpulse(Vector3 impulse)
@@ -160,6 +220,60 @@ public class ToyBallSystem : MonoBehaviour
         lastMoveTime = simClock;
     }
 
+    public bool CanCatPlayBall(RiggedCatController c, CatAiCoordinator ai)
+    {
+        if (c == null || !c.gameObject.activeInHierarchy) return false;
+        if (c.catKey == "coco") return false; // coco 对滚球不感兴趣
+        if (c.play < PlayCostPerHit) return false; // 想玩不足则不玩
+        if (ai != null && (ai.IsCatBusy(c) || !ai.IsCatFree(c))) return false;
+        return true;
+    }
+
+    public bool StartPlaySession(RiggedCatController c, int hits = 5)
+    {
+        if (BallTransform == null) return false;
+        var ai = CatAiCoordinator.Instance;
+        if (!CanCatPlayBall(c, ai)) return false;
+        if (!states.TryGetValue(c, out var st))
+        {
+            st = new CatBallState();
+            states[c] = st;
+        }
+        st.cool = 0f;
+        st.chasing = true;
+        st.pausingHit = false;
+        st.hitsLeft = Mathf.Clamp(hits, 5, 6);
+        st.timer = 9.0f;
+        st.stallTimer = 0f;
+        st.repathTimer = 0f;
+        st.lastPos = new Vector2(c.transform.position.x, c.transform.position.z);
+        st.path.Clear();
+        busyCats.Add(c);
+        c.externalWalk = true;
+        if (c.mode != RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Walk, 9.0f, true);
+        c.ShowBubble("👀", 1.8f);
+        return true;
+    }
+
+    void TriggerNearbyFreeCat(bool fromToss)
+    {
+        if (BallTransform == null) return;
+        var ai = CatAiCoordinator.Instance;
+        var cats = RiggedCatController.AllCats;
+        Vector3 bp = BallTransform.position;
+        RiggedCatController best = null;
+        float bestD = fromToss ? 5.2f : 3.6f;
+        for (int i = 0; i < cats.Count; i++)
+        {
+            var c = cats[i];
+            if (!CanCatPlayBall(c, ai)) continue;
+            if (states.TryGetValue(c, out var s) && (s.chasing || s.pausingHit)) continue;
+            float d = Vector2.Distance(new Vector2(bp.x, bp.z), new Vector2(c.transform.position.x, c.transform.position.z));
+            if (d < bestD) { bestD = d; best = c; }
+        }
+        if (best != null) StartPlaySession(best, Random.Range(5, 7));
+    }
+
     public void Step(float dt, List<RiggedCatController> cats, CatAiCoordinator ai)
     {
         if (BallTransform == null || currentSpec == null) return;
@@ -167,7 +281,28 @@ public class ToyBallSystem : MonoBehaviour
         simClock += dt;
 
         if (!IsHeld) IntegrateBall(dt);
+        UpdateGroundRing(dt);
         UpdateCatChasing(dt, cats, ai);
+    }
+
+    void UpdateGroundRing(float dt)
+    {
+        if (ringTransform == null || ringMat == null || BallTransform == null) return;
+        Vector3 bp = BallTransform.position;
+        float gy = HpaPathfinder.Instance != null ? HpaPathfinder.Instance.SampleHeight(bp.x, bp.z) : 0f;
+        ringTransform.position = new Vector3(bp.x, gy + 0.022f, bp.z);
+        float speed = Mathf.Sqrt(Velocity.x * Velocity.x + Velocity.z * Velocity.z);
+        bool hot = IsHeld || speed > 0.35f || busyCats.Count > 0;
+        if (hot)
+        {
+            float a = IsHeld ? 0.95f : 0.84f;
+            ringMat.color = new Color(0.220f, 0.741f, 0.973f, a); // #38bdf8 交互蓝圈
+        }
+        else
+        {
+            float a = 0.62f + 0.10f * Mathf.Sin(simClock * 2.2f);
+            ringMat.color = new Color(0.765f, 0.784f, 0.812f, a); // #c3c8cf 静止灰圈提示可拖拽
+        }
     }
 
     void IntegrateBall(float dt)
@@ -223,18 +358,42 @@ public class ToyBallSystem : MonoBehaviour
             if (c == null || !c.gameObject.activeInHierarchy) continue;
             if (!states.TryGetValue(c, out var st))
             {
-                st = new CatBallState { think = 0.5f };
+                st = new CatBallState { think = 0.45f };
                 states[c] = st;
             }
             if (st.cool > 0f) st.cool = Mathf.Max(0f, st.cool - dt);
 
+            if (st.pausingHit)
+            {
+                if (IsHeld || ai.IsCatBusy(c)) { EndChase(c, st, 2f); continue; }
+                st.pauseHitTimer -= dt;
+                if (st.pauseHitTimer <= 0f)
+                {
+                    st.pausingHit = false;
+                    if (st.hitsLeft > 0 && c.play >= PlayCostPerHit)
+                    {
+                        st.chasing = true;
+                        st.timer = 9.0f;
+                        st.stallTimer = 0f;
+                        st.repathTimer = 0f;
+                        st.lastPos = new Vector2(c.transform.position.x, c.transform.position.z);
+                        c.externalWalk = true;
+                        if (c.mode != RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Walk, 9.0f, true);
+                    }
+                    else
+                    {
+                        EndChase(c, st, Random.Range(12f, 18f));
+                    }
+                }
+                continue;
+            }
+
             if (st.chasing)
             {
-                if (IsHeld || ai.IsCatBusy(c)) { EndChase(c, st, 4f); continue; }
+                if (IsHeld || ai.IsCatBusy(c)) { EndChase(c, st, 3f); continue; }
                 st.timer -= dt;
-                if (st.timer <= 0f) { EndChase(c, st, 7f); continue; }
+                if (st.timer <= 0f) { EndChase(c, st, 6f); continue; }
 
-                // 2.2s 防原地死追
                 st.stallTimer += dt;
                 if (st.stallTimer >= 0.6f)
                 {
@@ -246,7 +405,7 @@ public class ToyBallSystem : MonoBehaviour
                     }
                     else if (st.stallTimer >= 2.2f)
                     {
-                        EndChase(c, st, 8f);
+                        EndChase(c, st, 6f);
                         continue;
                     }
                 }
@@ -254,17 +413,17 @@ public class ToyBallSystem : MonoBehaviour
                 st.repathTimer -= dt;
                 if (st.repathTimer <= 0f || st.path.Count == 0)
                 {
-                    st.repathTimer = 0.7f;
+                    st.repathTimer = 0.65f;
                     st.wpIdx = 0;
                     if (HpaPathfinder.Instance == null ||
                         !HpaPathfinder.Instance.FindPath(c.transform.position.x, c.transform.position.z, bp.x, bp.z, st.path, 4))
                     {
-                        EndChase(c, st, 8f);
+                        EndChase(c, st, 6f);
                         continue;
                     }
                 }
 
-                float speed = 0.95f * c.ScaleRatio;
+                float speed = 0.98f * c.ScaleRatio;
                 if (st.wpIdx < st.path.Count)
                 {
                     Vector2 wp = st.path[st.wpIdx];
@@ -274,10 +433,17 @@ public class ToyBallSystem : MonoBehaviour
                     if (dWp < 0.25f * c.ScaleRatio) st.wpIdx++;
                     else
                     {
-                        float step = Mathf.Min(dWp, speed * dt);
-                        c.transform.position = new Vector3(cp.x + (dx / dWp) * step, cp.y, cp.z + (dz / dWp) * step);
-                        float yaw = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
-                        c.transform.rotation = Quaternion.RotateTowards(c.transform.rotation, Quaternion.Euler(0, yaw, 0), 240f * dt);
+                        // 严格先转向再沿 forward 前进，零平移/倒退！
+                        float targetYaw = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
+                        c.transform.rotation = Quaternion.RotateTowards(c.transform.rotation, Quaternion.Euler(0f, targetYaw, 0f), 460f * dt);
+                        float yawErrDeg = Mathf.Abs(Mathf.DeltaAngle(c.transform.eulerAngles.y, targetYaw));
+                        float align = yawErrDeg > 45f ? 0f : Mathf.Cos(yawErrDeg * Mathf.Deg2Rad);
+                        if (align > 0.01f)
+                        {
+                            float step = Mathf.Min(dWp, speed * dt) * align;
+                            Vector3 fwd = c.transform.forward;
+                            c.transform.position = new Vector3(cp.x + fwd.x * step, cp.y, cp.z + fwd.z * step);
+                        }
                     }
                 }
 
@@ -288,18 +454,37 @@ public class ToyBallSystem : MonoBehaviour
                     Vector2 dir = new Vector2(bp.x - c.transform.position.x, bp.z - c.transform.position.z);
                     if (dir.sqrMagnitude < 0.0001f) dir = Vector2.right;
                     dir.Normalize();
-                    float power = 1.45f * c.ScaleRatio;
-                    GiveImpulse(new Vector3(dir.x * power, 0.85f, dir.y * power));
+                    // 轻微偏角让球在房间空地弹滚，方便连续追拍 5~6 下
+                    float ang = Random.Range(-0.35f, 0.35f);
+                    float ca = Mathf.Cos(ang), sa = Mathf.Sin(ang);
+                    Vector2 kick = new Vector2(dir.x * ca - dir.y * sa, dir.x * sa + dir.y * ca);
+                    float power = Random.Range(1.35f, 1.80f) * c.ScaleRatio;
+                    GiveImpulse(new Vector3(kick.x * power, 0.85f, kick.y * power));
                     if (CatAudioManager.Instance != null) CatAudioManager.Instance.PlayMeow(c.catKey);
-                    var prof = CatPersonality.Get(c.catKey);
-                    if (prof.ballPlayLimit > 0) st.plays++;
-                    float cd = (c.catKey == "mashu") ? Random.Range(2.2f, 4.2f) : Random.Range(5f, 10f);
-                    EndChase(c, st, cd);
+                    c.ShowBubble("😆", 1.6f);
+
+                    // 每次拍球消耗 6 点想玩，心情提升
+                    c.play = Mathf.Max(0f, c.play - PlayCostPerHit);
+                    c.mood = Mathf.Min(100f, c.mood + 3.5f);
+                    st.hitsLeft = Mathf.Max(0, st.hitsLeft - 1);
+
+                    if (st.hitsLeft > 0 && c.play >= PlayCostPerHit)
+                    {
+                        st.chasing = false;
+                        st.pausingHit = true;
+                        st.pauseHitTimer = Random.Range(0.45f, 0.75f);
+                        c.externalWalk = false;
+                        if (c.mode == RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Idle, 0f, true);
+                    }
+                    else
+                    {
+                        EndChase(c, st, Random.Range(12f, 18f));
+                    }
                     continue;
                 }
                 if (st.wpIdx >= st.path.Count && realDist >= hitDist + 0.15f)
                 {
-                    EndChase(c, st, 10f);
+                    EndChase(c, st, 8f);
                     continue;
                 }
                 continue;
@@ -307,16 +492,12 @@ public class ToyBallSystem : MonoBehaviour
 
             st.think -= dt;
             if (st.think > 0f || st.cool > 0f) continue;
-            st.think = 0.6f;
+            st.think = 0.45f;
+            if (!CanCatPlayBall(c, ai)) continue;
 
-            var pInfo = CatPersonality.Get(c.catKey);
-            if (pInfo.ballInterest <= 0f) continue; // coco 不理球
-            if (ai.IsCatBusy(c) || !ai.IsCatFree(c)) continue;
-
-            bool movedRecently = (simClock - lastMoveTime) < 2.5f;
+            bool movedRecently = (simClock - lastMoveTime) < 3.5f;
+            bool tossedRecently = (simClock - lastTossTime) < 5.0f;
             float dist = Vector2.Distance(new Vector2(bp.x, bp.z), new Vector2(c.transform.position.x, c.transform.position.z));
-            if ((!movedRecently && dist >= 3.2f) || dist > 10f) continue;
-
             if (!movedRecently && HpaPathfinder.Instance != null && !HpaPathfinder.Instance.IsWalkable(bp.x, bp.z))
             {
                 if (!HpaPathfinder.Instance.FindNearestWalkable(bp.x, bp.z, 3, out Vector2 nw) ||
@@ -324,17 +505,14 @@ public class ToyBallSystem : MonoBehaviour
                     continue;
             }
 
-            if (Random.value < (movedRecently ? pInfo.ballInterest * 0.8f : pInfo.ballInterest * 0.55f))
+            if ((tossedRecently && dist < 4.4f) || (movedRecently && dist < 3.6f))
             {
-                st.chasing = true;
-                st.timer = 8.5f;
-                st.stallTimer = 0f;
-                st.repathTimer = 0f;
-                st.lastPos = new Vector2(c.transform.position.x, c.transform.position.z);
-                st.path.Clear();
-                busyCats.Add(c);
-                c.externalWalk = true;
-                if (c.mode != RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Walk, 8.5f);
+                StartPlaySession(c, Random.Range(5, 7));
+                continue;
+            }
+            if (dist < 2.8f && c.play >= 25f && Random.value < 0.55f)
+            {
+                StartPlaySession(c, Random.Range(5, 7));
             }
         }
     }
@@ -342,24 +520,22 @@ public class ToyBallSystem : MonoBehaviour
     void EndChase(RiggedCatController c, CatBallState st, float cool)
     {
         st.chasing = false;
+        st.pausingHit = false;
+        st.hitsLeft = 0;
         st.timer = 0f;
         st.stallTimer = 0f;
         st.path.Clear();
-        var prof = CatPersonality.Get(c.catKey);
-        if (prof.ballPlayLimit > 0 && st.plays >= prof.ballPlayLimit)
-        {
-            st.plays = 0;
-            cool = 90f;
-        }
         st.cool = cool;
         busyCats.Remove(c);
         c.externalWalk = false;
-        if (c.mode == RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Idle);
+        if (c.mode == RiggedCatController.CatMode.Walk) c.SetMode(RiggedCatController.CatMode.Idle, 0f, true);
     }
 
     void OnDestroy()
     {
         if (ballMat != null) Destroy(ballMat);
         if (ballTex != null) Destroy(ballTex);
+        if (ringMat != null) Destroy(ringMat);
+        if (ringMesh != null) Destroy(ringMesh);
     }
 }

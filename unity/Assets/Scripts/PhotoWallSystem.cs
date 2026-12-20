@@ -198,15 +198,16 @@ public class PhotoWallSystem : MonoBehaviour
         wallRoot.transform.rotation = Quaternion.Euler(0f, spec.photoWallRotYDeg, 0f);
         wallRoot.transform.localScale = Vector3.one * Mathf.Max(0.25f, spec.photoWallScale);
 
-        walnutMat = MakeLitMat(new Color(0.294f, 0.180f, 0.106f), null, 0.45f, 0.06f);
-        brassMat = MakeLitMat(new Color(0.851f, 0.678f, 0.357f), null, 0.72f, 0.75f);
-        corkMat = MakeLitMat(Color.white, corkTex, 0.08f, 0f);
+        // v12.1: 画廊顶部暖射灯均匀自发光补光（由 PurrMew/PBRVertexColor 的 _PurrFarewellDim 统一随告别变暗），彻底修复 Bruno 暖光等背光墙面发灰问题！
+        walnutMat = MakeLitMat(new Color(0.36f, 0.22f, 0.13f), null, 0.45f, 0.06f, new Color(0.14f, 0.08f, 0.04f));
+        brassMat = MakeLitMat(new Color(0.90f, 0.72f, 0.38f), null, 0.72f, 0.75f, new Color(0.34f, 0.26f, 0.12f));
+        corkMat = MakeLitMat(Color.white, corkTex, 0.08f, 0f, new Color(0.40f, 0.34f, 0.26f));
         corkMat.mainTextureScale = new Vector2(3f, 2f);
-        twineMat = MakeLitMat(new Color(0.608f, 0.478f, 0.333f), null, 0.1f, 0f);
-        paperMat = MakeLitMat(new Color(0.985f, 0.968f, 0.942f), null, 0.18f, 0f);
-        lampGlowMat = MakeLitMat(new Color(1f, 0.95f, 0.82f), null, 0.6f, 0f, new Color(1f, 0.82f, 0.48f) * 1.1f);
-        backCardMat = MakeLitMat(Color.white, vintageBackTex, 0.16f, 0f);
-        noteStripMat = MakeLitMat(Color.white, noteStripTex, 0.2f, 0f);
+        twineMat = MakeLitMat(new Color(0.66f, 0.52f, 0.36f), null, 0.1f, 0f, new Color(0.24f, 0.18f, 0.12f));
+        paperMat = MakeLitMat(new Color(0.99f, 0.975f, 0.95f), null, 0.18f, 0f, new Color(0.46f, 0.44f, 0.40f));
+        lampGlowMat = MakeLitMat(new Color(1f, 0.96f, 0.85f), null, 0.6f, 0f, new Color(1f, 0.86f, 0.54f) * 1.3f);
+        backCardMat = MakeLitMat(Color.white, vintageBackTex, 0.16f, 0f, new Color(0.42f, 0.39f, 0.34f));
+        noteStripMat = MakeLitMat(Color.white, noteStripTex, 0.2f, 0f, new Color(0.46f, 0.42f, 0.36f));
 
         // 1. 软木亚麻背板
         var board = CreatePart(PrimitiveType.Cube, "CorkBoard", wallRoot.transform,
@@ -237,8 +238,8 @@ public class PhotoWallSystem : MonoBehaviour
         lightGo.transform.localPosition = new Vector3(0f, BoardH * 0.5f - 0.06f, 0.48f);
         var pl = lightGo.AddComponent<Light>();
         pl.type = LightType.Point;
-        pl.color = new Color(1.0f, 0.875f, 0.690f);
-        pl.intensity = 0.65f;
+        pl.color = new Color(1.0f, 0.90f, 0.74f);
+        pl.intensity = 1.15f;
         pl.range = 4.6f * Mathf.Max(0.8f, spec.photoWallScale);
         pl.shadows = LightShadows.None;
 
@@ -329,8 +330,8 @@ public class PhotoWallSystem : MonoBehaviour
             new Vector3(NoteStripW * 0.47f, NoteStripY + NoteStripH * 0.34f, BoardD + 0.024f),
             Vector3.zero, Vector3.one * 0.044f, brassMat, false);
 
-        BaseIndex = PhotoAlbumData.Instance != null ? PhotoAlbumData.Instance.GetRoomStartIndex(spec.id) : 0;
-        CurrentPage = 0;
+        BaseIndex = 0;
+        CurrentPage = PhotoAlbumData.Instance != null ? PhotoAlbumData.Instance.GetRoomStartPage(spec.id) : 0;
         FocusedCard = -1;
         RefreshCards();
     }
@@ -447,9 +448,11 @@ public class PhotoWallSystem : MonoBehaviour
         FocusedCard = -1;
         ResetAllFlips();
 
+        BaseIndex = 0;
         if (PhotoAlbumData.Instance != null && RoomManager.Instance != null)
-            BaseIndex = PhotoAlbumData.Instance.GetRoomStartIndex(RoomManager.Instance.ActiveRoomId);
-        CurrentPage = 0;
+            CurrentPage = PhotoAlbumData.Instance.GetRoomStartPage(RoomManager.Instance.ActiveRoomId);
+        else
+            CurrentPage = 0;
         RefreshCards();
 
         var orb = OrbitCameraTouch.Instance;

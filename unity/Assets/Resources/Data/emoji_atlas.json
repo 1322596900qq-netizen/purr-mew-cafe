@@ -1,0 +1,489 @@
+{
+  "cell": 64,
+  "cols": 12,
+  "rows": 8,
+  "width": 768,
+  "height": 512,
+  "entries": [
+    {
+      "glyph": "🎅",
+      "col": 0,
+      "row": 0
+    },
+    {
+      "glyph": "🎄",
+      "col": 1,
+      "row": 0
+    },
+    {
+      "glyph": "🔥",
+      "col": 2,
+      "row": 0
+    },
+    {
+      "glyph": "🛏️",
+      "col": 3,
+      "row": 0
+    },
+    {
+      "glyph": "🌸",
+      "col": 4,
+      "row": 0
+    },
+    {
+      "glyph": "💜",
+      "col": 5,
+      "row": 0
+    },
+    {
+      "glyph": "🌌",
+      "col": 6,
+      "row": 0
+    },
+    {
+      "glyph": "🛋️",
+      "col": 7,
+      "row": 0
+    },
+    {
+      "glyph": "🧸",
+      "col": 8,
+      "row": 0
+    },
+    {
+      "glyph": "🍳",
+      "col": 9,
+      "row": 0
+    },
+    {
+      "glyph": "🍑",
+      "col": 10,
+      "row": 0
+    },
+    {
+      "glyph": "🟠",
+      "col": 11,
+      "row": 0
+    },
+    {
+      "glyph": "🤍",
+      "col": 0,
+      "row": 1
+    },
+    {
+      "glyph": "🔵",
+      "col": 1,
+      "row": 1
+    },
+    {
+      "glyph": "🤎",
+      "col": 2,
+      "row": 1
+    },
+    {
+      "glyph": "🐾",
+      "col": 3,
+      "row": 1
+    },
+    {
+      "glyph": "🐱",
+      "col": 4,
+      "row": 1
+    },
+    {
+      "glyph": "😊",
+      "col": 5,
+      "row": 1
+    },
+    {
+      "glyph": "😋",
+      "col": 6,
+      "row": 1
+    },
+    {
+      "glyph": "🚽",
+      "col": 7,
+      "row": 1
+    },
+    {
+      "glyph": "😴",
+      "col": 8,
+      "row": 1
+    },
+    {
+      "glyph": "🧶",
+      "col": 9,
+      "row": 1
+    },
+    {
+      "glyph": "🥰",
+      "col": 10,
+      "row": 1
+    },
+    {
+      "glyph": "😍",
+      "col": 11,
+      "row": 1
+    },
+    {
+      "glyph": "🥺",
+      "col": 0,
+      "row": 2
+    },
+    {
+      "glyph": "👀",
+      "col": 1,
+      "row": 2
+    },
+    {
+      "glyph": "🐟",
+      "col": 2,
+      "row": 2
+    },
+    {
+      "glyph": "💨",
+      "col": 3,
+      "row": 2
+    },
+    {
+      "glyph": "✨",
+      "col": 4,
+      "row": 2
+    },
+    {
+      "glyph": "😆",
+      "col": 5,
+      "row": 2
+    },
+    {
+      "glyph": "😵",
+      "col": 6,
+      "row": 2
+    },
+    {
+      "glyph": "😏",
+      "col": 7,
+      "row": 2
+    },
+    {
+      "glyph": "💩",
+      "col": 8,
+      "row": 2
+    },
+    {
+      "glyph": "❤️",
+      "col": 9,
+      "row": 2
+    },
+    {
+      "glyph": "💔",
+      "col": 10,
+      "row": 2
+    },
+    {
+      "glyph": "😢",
+      "col": 11,
+      "row": 2
+    },
+    {
+      "glyph": "🎉",
+      "col": 0,
+      "row": 3
+    },
+    {
+      "glyph": "🥳",
+      "col": 1,
+      "row": 3
+    },
+    {
+      "glyph": "🕯️",
+      "col": 2,
+      "row": 3
+    },
+    {
+      "glyph": "🧳",
+      "col": 3,
+      "row": 3
+    },
+    {
+      "glyph": "💐",
+      "col": 4,
+      "row": 3
+    },
+    {
+      "glyph": "🌈",
+      "col": 5,
+      "row": 3
+    },
+    {
+      "glyph": "💌",
+      "col": 6,
+      "row": 3
+    },
+    {
+      "glyph": "🕊️",
+      "col": 7,
+      "row": 3
+    },
+    {
+      "glyph": "🤗",
+      "col": 8,
+      "row": 3
+    },
+    {
+      "glyph": "🌅",
+      "col": 9,
+      "row": 3
+    },
+    {
+      "glyph": "🥣",
+      "col": 10,
+      "row": 3
+    },
+    {
+      "glyph": "🧹",
+      "col": 11,
+      "row": 3
+    },
+    {
+      "glyph": "🖐️",
+      "col": 0,
+      "row": 4
+    },
+    {
+      "glyph": "📷",
+      "col": 1,
+      "row": 4
+    },
+    {
+      "glyph": "👕",
+      "col": 2,
+      "row": 4
+    },
+    {
+      "glyph": "🛡️",
+      "col": 3,
+      "row": 4
+    },
+    {
+      "glyph": "☀️",
+      "col": 4,
+      "row": 4
+    },
+    {
+      "glyph": "🌙",
+      "col": 5,
+      "row": 4
+    },
+    {
+      "glyph": "🖼️",
+      "col": 6,
+      "row": 4
+    },
+    {
+      "glyph": "🔍",
+      "col": 7,
+      "row": 4
+    },
+    {
+      "glyph": "🎵",
+      "col": 8,
+      "row": 4
+    },
+    {
+      "glyph": "⚙️",
+      "col": 9,
+      "row": 4
+    },
+    {
+      "glyph": "📦",
+      "col": 10,
+      "row": 4
+    },
+    {
+      "glyph": "🪵",
+      "col": 11,
+      "row": 4
+    },
+    {
+      "glyph": "📺",
+      "col": 0,
+      "row": 5
+    },
+    {
+      "glyph": "☕",
+      "col": 1,
+      "row": 5
+    },
+    {
+      "glyph": "🪑",
+      "col": 2,
+      "row": 5
+    },
+    {
+      "glyph": "💻",
+      "col": 3,
+      "row": 5
+    },
+    {
+      "glyph": "💡",
+      "col": 4,
+      "row": 5
+    },
+    {
+      "glyph": "🪴",
+      "col": 5,
+      "row": 5
+    },
+    {
+      "glyph": "🌿",
+      "col": 6,
+      "row": 5
+    },
+    {
+      "glyph": "🌵",
+      "col": 7,
+      "row": 5
+    },
+    {
+      "glyph": "🌼",
+      "col": 8,
+      "row": 5
+    },
+    {
+      "glyph": "📚",
+      "col": 9,
+      "row": 5
+    },
+    {
+      "glyph": "🏐",
+      "col": 10,
+      "row": 5
+    },
+    {
+      "glyph": "🍞",
+      "col": 11,
+      "row": 5
+    },
+    {
+      "glyph": "📝",
+      "col": 0,
+      "row": 6
+    },
+    {
+      "glyph": "🎁",
+      "col": 1,
+      "row": 6
+    },
+    {
+      "glyph": "💫",
+      "col": 2,
+      "row": 6
+    },
+    {
+      "glyph": "🌱",
+      "col": 3,
+      "row": 6
+    },
+    {
+      "glyph": "🌳",
+      "col": 4,
+      "row": 6
+    },
+    {
+      "glyph": "🐝",
+      "col": 5,
+      "row": 6
+    },
+    {
+      "glyph": "🍟",
+      "col": 6,
+      "row": 6
+    },
+    {
+      "glyph": "👽",
+      "col": 7,
+      "row": 6
+    },
+    {
+      "glyph": "⭐",
+      "col": 8,
+      "row": 6
+    },
+    {
+      "glyph": "🎀",
+      "col": 9,
+      "row": 6
+    },
+    {
+      "glyph": "🧧",
+      "col": 10,
+      "row": 6
+    },
+    {
+      "glyph": "🔪",
+      "col": 11,
+      "row": 6
+    },
+    {
+      "glyph": "🐍",
+      "col": 0,
+      "row": 7
+    },
+    {
+      "glyph": "🦌",
+      "col": 1,
+      "row": 7
+    },
+    {
+      "glyph": "⛪",
+      "col": 2,
+      "row": 7
+    },
+    {
+      "glyph": "🖤",
+      "col": 3,
+      "row": 7
+    },
+    {
+      "glyph": "🦴",
+      "col": 4,
+      "row": 7
+    },
+    {
+      "glyph": "🦖",
+      "col": 5,
+      "row": 7
+    },
+    {
+      "glyph": "🍄",
+      "col": 6,
+      "row": 7
+    },
+    {
+      "glyph": "👑",
+      "col": 7,
+      "row": 7
+    },
+    {
+      "glyph": "🔮",
+      "col": 8,
+      "row": 7
+    },
+    {
+      "glyph": "🎃",
+      "col": 9,
+      "row": 7
+    },
+    {
+      "glyph": "🦇",
+      "col": 10,
+      "row": 7
+    },
+    {
+      "glyph": "🐉",
+      "col": 11,
+      "row": 7
+    }
+  ]
+}

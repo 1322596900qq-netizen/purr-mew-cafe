@@ -21,6 +21,10 @@ public class RoomManager : MonoBehaviour
     public bool IsNight { get; private set; }
     public float FarewellDimFactor { get; private set; } = 1.0f;
 
+    GameObject skyDomeGo;
+    Material skyDomeMat;
+    float skyNightMix;
+
     public void ToggleNight() => SetNight(!IsNight);
 
     public int CachedRoomCount => roomCache.Count;
@@ -31,6 +35,43 @@ public class RoomManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
         if (mainCamera == null) mainCamera = Camera.main;
+        Shader.SetGlobalFloat("_PurrFarewellDim", 1.0f);
+        Shader.SetGlobalFloat("_PurrAmbientLift", 0.24f);
+        RenderSettings.reflectionIntensity = 0.22f;
+        EnsureSkyDome();
+    }
+
+    void EnsureSkyDome()
+    {
+        if (skyDomeGo != null) return;
+        Shader sh = Shader.Find("PurrMew/SkyDome");
+        if (sh == null) return;
+        skyDomeGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        skyDomeGo.name = "AtmosphericSkyDome";
+        var col = skyDomeGo.GetComponent<Collider>();
+        if (col != null) Destroy(col);
+        skyDomeGo.transform.SetParent(transform, false);
+        skyDomeGo.transform.localScale = Vector3.one * 120f;
+        skyDomeMat = new Material(sh);
+        skyDomeMat.SetFloat("_NightMix", IsNight ? 1f : 0f);
+        var mr = skyDomeGo.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = skyDomeMat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        skyDomeGo.SetActive(false);
+    }
+
+    void LateUpdate()
+    {
+        if (skyDomeGo != null && skyDomeGo.activeSelf)
+        {
+            if (mainCamera == null) mainCamera = Camera.main;
+            if (mainCamera != null) skyDomeGo.transform.position = mainCamera.transform.position;
+            float target = IsNight ? 1f : 0f;
+            // Smooth 1.3s natural sunset/twilight day<->night transition
+            skyNightMix = Mathf.MoveTowards(skyNightMix, target, Time.deltaTime * 0.78f);
+            if (skyDomeMat != null) skyDomeMat.SetFloat("_NightMix", skyNightMix);
+        }
     }
 
     int GetMaxCache()
@@ -152,30 +193,61 @@ public class RoomManager : MonoBehaviour
         ApplyLightingAndBg();
     }
 
+    public void SnapSkyNightMix()
+    {
+        skyNightMix = IsNight ? 1f : 0f;
+        if (skyDomeMat != null) skyDomeMat.SetFloat("_NightMix", skyNightMix);
+    }
+
     void ApplyLightingAndBg()
     {
         if (ActiveSpec == null) return;
+        bool useSkyDome = ActiveSpec.id == "sakura";
+        EnsureSkyDome();
+        if (skyDomeGo != null)
+        {
+            skyDomeGo.SetActive(useSkyDome);
+            if (useSkyDome && skyDomeMat != null && Time.timeSinceLevelLoad < 0.5f)
+            {
+                skyNightMix = IsNight ? 1f : 0f;
+                skyDomeMat.SetFloat("_NightMix", skyNightMix);
+            }
+        }
+
         Color bg = IsNight ? ActiveSpec.bgNight : ActiveSpec.bgDay;
         if (mainCamera != null)
         {
             mainCamera.clearFlags = CameraClearFlags.SolidColor;
-            mainCamera.backgroundColor = bg * Mathf.Lerp(0.35f, 1.0f, FarewellDimFactor);
+            mainCamera.backgroundColor = bg * Mathf.Lerp(0.18f, 1.0f, FarewellDimFactor);
         }
+        // Calibrated vivid daytime lighting paired with ACESFilmic rolloff in PurrMewPBRVertexColor
+        bool isBrightPastel = ActiveSpec.id == "sooah" || ActiveSpec.id == "gpt6";
+        float dayBoost = isBrightPastel ? 0.88f : (useSkyDome ? 1.18f : 1.26f);
         if (sunLight != null)
         {
-            sunLight.intensity = (IsNight ? ActiveSpec.sunNightIntensity : ActiveSpec.sunDayIntensity) * FarewellDimFactor;
-            sunLight.color = IsNight ? new Color(0.75f, 0.78f, 1.0f) : new Color(1.0f, 0.95f, 0.88f);
+            float baseSun = IsNight ? ActiveSpec.sunNightIntensity : (ActiveSpec.sunDayIntensity * dayBoost);
+            sunLight.intensity = baseSun * FarewellDimFactor;
+            sunLight.color = IsNight ? new Color(0.72f, 0.80f, 1.0f) : new Color(1.0f, 0.96f, 0.90f);
         }
         if (fillLight != null)
         {
-            fillLight.intensity = (IsNight ? ActiveSpec.fillNightIntensity : ActiveSpec.fillDayIntensity) * FarewellDimFactor;
-            fillLight.color = IsNight ? ActiveSpec.fillNightColor : new Color(0.83f, 0.55f, 1.0f);
+            float fillMul = isBrightPastel ? 0.85f : 1.30f;
+            float baseFill = IsNight ? ActiveSpec.fillNightIntensity : Mathf.Max(isBrightPastel ? 0.28f : 0.42f, ActiveSpec.fillDayIntensity * fillMul);
+            fillLight.intensity = baseFill * FarewellDimFactor;
+            fillLight.color = IsNight ? ActiveSpec.fillNightColor : new Color(1.0f, 0.94f, 0.88f);
         }
         float h = (IsNight ? ActiveSpec.hemiNightIntensity : ActiveSpec.hemiDayIntensity) * FarewellDimFactor;
+        float hMul = IsNight ? 1.12f : (isBrightPastel ? 0.85f : 1.24f);
+        float hLin = Mathf.Pow(Mathf.Clamp(h * hMul, 0.04f, 1.65f), 0.65f);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(1.0f, 0.956f, 0.918f) * h;
-        RenderSettings.ambientEquatorColor = new Color(0.76f, 0.70f, 0.78f) * h;
-        RenderSettings.ambientGroundColor = new Color(0.478f, 0.408f, 0.510f) * h;
+        RenderSettings.ambientSkyColor = new Color(1.0f, 0.975f, 0.945f) * hLin;
+        RenderSettings.ambientEquatorColor = new Color(0.88f, 0.85f, 0.90f) * hLin;
+        RenderSettings.ambientGroundColor = new Color(0.66f, 0.59f, 0.68f) * hLin;
+
+        // Global PBR vibrancy & warm bounce fill lift (scales cleanly with day/night & Farewell dim!)
+        float lift = IsNight ? 0.06f : (isBrightPastel ? 0.05f : (useSkyDome ? 0.14f : 0.18f));
+        Shader.SetGlobalFloat("_PurrAmbientLift", lift);
+        Shader.SetGlobalFloat("_PurrFarewellDim", FarewellDimFactor);
     }
 
     public void ClearCacheForTest()

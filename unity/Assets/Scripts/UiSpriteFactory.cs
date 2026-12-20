@@ -8,6 +8,7 @@ public static class UiSpriteFactory
 {
     static Font s_font;
     static Sprite s_pill;
+    static Sprite s_tinyPill;
     static Sprite s_card;
     static Sprite s_smallCard;
     static Sprite s_outlinePill;
@@ -54,10 +55,12 @@ public static class UiSpriteFactory
         go.AddComponent<StandaloneInputModule>();
     }
 
-    public static Sprite PillSprite => s_pill ?? (s_pill = MakeRoundedRectSprite(64, 64, 30, Color.white, Color.clear, 0f));
-    public static Sprite CardSprite => s_card ?? (s_card = MakeRoundedRectSprite(64, 64, 18, Color.white, Color.clear, 0f));
-    public static Sprite SmallCardSprite => s_smallCard ?? (s_smallCard = MakeRoundedRectSprite(48, 48, 10, Color.white, Color.clear, 0f));
-    public static Sprite OutlinePillSprite => s_outlinePill ?? (s_outlinePill = MakeRoundedRectSprite(64, 64, 30, new Color(1, 1, 1, 0.14f), new Color(1, 1, 1, 0.55f), 2.2f));
+    // v12.1: 精确比例 9-Slice 圆角半径，彻底解决细长胶囊/进度条拉伸成椭圆的问题！
+    public static Sprite PillSprite => s_pill ?? (s_pill = MakeRoundedRectSprite(32, 32, 13, Color.white, Color.clear, 0f));
+    public static Sprite TinyPillSprite => s_tinyPill ?? (s_tinyPill = MakeRoundedRectSprite(16, 16, 6, Color.white, Color.clear, 0f));
+    public static Sprite CardSprite => s_card ?? (s_card = MakeRoundedRectSprite(48, 48, 14, Color.white, Color.clear, 0f));
+    public static Sprite SmallCardSprite => s_smallCard ?? (s_smallCard = MakeRoundedRectSprite(36, 36, 9, Color.white, Color.clear, 0f));
+    public static Sprite OutlinePillSprite => s_outlinePill ?? (s_outlinePill = MakeRoundedRectSprite(32, 32, 13, new Color(1, 1, 1, 0.14f), new Color(1, 1, 1, 0.55f), 1.6f));
     public static Sprite CircleSprite => s_circle ?? (s_circle = MakeCircleSprite(64, 0f));
     public static Sprite RingSprite => s_ring ?? (s_ring = MakeCircleSprite(96, 0.74f));
     public static Sprite BottomGradSprite => s_bottomGrad ?? (s_bottomGrad = MakeBottomGradientSprite());
@@ -441,6 +444,61 @@ public static class UiSpriteFactory
         return btn;
     }
 
+    // 带彩色 Emoji 精灵图标的圆角胶囊按钮（1:1 对标 Web emoji + 文字胶囊，零缺字方框）
+    public static Button CreateEmojiPillButton(string name, Transform parent, string emoji, float emojiSize, string label, int fontSize, Color bgColor, Color textColor, UnityEngine.Events.UnityAction onClick, out Image bgImg, out Image emojiImg, out Text txt, Sprite sprite = null)
+    {
+        bgImg = CreateImage(name, parent, sprite ?? PillSprite, bgColor, true);
+        var btn = bgImg.gameObject.AddComponent<Button>();
+        btn.targetGraphic = bgImg;
+        var cb = btn.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
+        cb.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+        cb.fadeDuration = 0.08f;
+        btn.colors = cb;
+        if (onClick != null) btn.onClick.AddListener(onClick);
+
+        var row = CreateRect("ContentRow", bgImg.transform);
+        StretchFill(row, 8f, 0f, 8f, 0f);
+        var hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = string.IsNullOrEmpty(label) ? 0f : 5f;
+        hlg.childAlignment = TextAnchor.MiddleCenter;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+
+        emojiImg = EmojiAtlas.CreateEmojiImage(row, emoji, emojiSize, "Emoji");
+        if (!string.IsNullOrEmpty(label))
+        {
+            txt = CreateText("Label", row, label, fontSize, textColor, TextAnchor.MiddleLeft, FontStyle.Bold, false);
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.rectTransform.sizeDelta = new Vector2(Mathf.Max(20f, label.Length * fontSize * 0.92f), fontSize + 8f);
+            var csf = txt.gameObject.AddComponent<ContentSizeFitter>();
+            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+        else
+        {
+            txt = null;
+        }
+        return btn;
+    }
+
+    // 圆角遮罩进度条（圆角轨道带 Mask，内部渐变填充条永不变形为椭圆！）
+    public static Image CreateMaskedBar(string name, Transform parent, Color trackColor, Sprite fillSprite, Color fillTint, out Image trackImg)
+    {
+        trackImg = CreateImage(name, parent, TinyPillSprite, trackColor, false, Image.Type.Sliced);
+        var mask = trackImg.gameObject.AddComponent<Mask>();
+        mask.showMaskGraphic = true;
+        var fill = CreateImage("Fill", trackImg.transform, fillSprite, fillTint, false, Image.Type.Simple);
+        fill.rectTransform.anchorMin = new Vector2(0f, 0f);
+        fill.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+        fill.rectTransform.offsetMin = Vector2.zero;
+        fill.rectTransform.offsetMax = Vector2.zero;
+        return fill;
+    }
+
     public static Button CreateIconButton(string name, Transform parent, Sprite bgSprite, Color bgColor, Sprite iconSprite, Color iconColor, float iconSize, UnityEngine.Events.UnityAction onClick, out Image bgImg, out Image iconImg)
     {
         bgImg = CreateImage(name, parent, bgSprite ?? CircleSprite, bgColor, true);
@@ -469,17 +527,17 @@ public static class UiSpriteFactory
         slider.maxValue = max;
         slider.value = val;
 
-        var bg = CreateImage("Bg", root, PillSprite, new Color(1f, 1f, 1f, 0.16f), true);
+        var bg = CreateImage("Bg", root, TinyPillSprite, new Color(1f, 1f, 1f, 0.16f), true);
         bg.rectTransform.anchorMin = new Vector2(0f, 0.5f);
         bg.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        bg.rectTransform.sizeDelta = new Vector2(0f, 5f);
+        bg.rectTransform.sizeDelta = new Vector2(0f, 6f);
 
         var fillArea = CreateRect("FillArea", root);
         fillArea.anchorMin = new Vector2(0f, 0.5f);
         fillArea.anchorMax = new Vector2(1f, 0.5f);
-        fillArea.sizeDelta = new Vector2(0f, 5f);
+        fillArea.sizeDelta = new Vector2(0f, 6f);
 
-        var fill = CreateImage("Fill", fillArea, PillSprite, fillColor, false);
+        var fill = CreateImage("Fill", fillArea, TinyPillSprite, fillColor, false);
         fill.rectTransform.anchorMin = Vector2.zero;
         fill.rectTransform.anchorMax = Vector2.one;
         fill.rectTransform.sizeDelta = Vector2.zero;

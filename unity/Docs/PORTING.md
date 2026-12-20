@@ -4,8 +4,9 @@
 > 目标平台：Windows x64 (`Mono2x`) + Android ARM64 (`IL2CPP`，API 24+，APK Signature Scheme v2)，共用同一套代码与资产  
 > 分支：`perf/unity-port`  
 > 产物：
+> - Web 单文件版：`web/index_standalone.html`（85.47 MB，已同步更新，gitignored）
 > - Windows：`unity/Build/Windows/PurrMewCafe.exe`（gitignored）
-> - Android：`unity/Build/Android/PurrMewCafe.apk`（**131.42 MB**，gitignored）
+> - Android：`unity/Build/Android/PurrMewCafe.apk`（**164.71 MB**，gitignored）
 
 ---
 
@@ -73,12 +74,25 @@
 
 ---
 
-## 5. Windows 与 Android ARM64 双端构建验收记录
+## 5. Windows 与 Android ARM64 双端构建验收记录（v3 全 18 项问题彻底重制版）
 
-- **Windows 产物**：`D:\gitcode\purr-mew-cafe\unity\Build\Windows\PurrMewCafe.exe`（Mono2x + LZ4，横屏 `1280×720` 与模拟手机竖屏 `390×844` 全量 21 图对照通过）
+- **18 项双端核心升级与修复清单**：
+  1. **光影与鲜艳度对齐**：`PurrMewPBRVertexColor.shader` 接入平滑 ACESFilmic 色调映射 + `+12%` 彩度活力与柔和环境补光，`RoomManager.cs` 校准 Linear 环境光与亮色房间 (`sooah`/`gpt6`) 曝光，消除暗沉与过曝。
+  2. **圆角 UI 与全彩 Emoji**：重构 `UiSpriteFactory.cs` 9-Slice 胶囊与 `CreateMaskedBar` 圆角遮罩进度条；离线生成 96 枚全彩 `emoji_atlas.png` + `EmojiAtlas.cs`，覆盖全部房间/猫咪/心情条/底栏/换装/装修/封面/告别流程与 3D 浮标，并修复竖屏 `ModeBanner` 重叠。
+  3. **猫咪走路朝向修复（Web + Unity）**：修复转向速度过慢导致的平移与倒退走路问题，确保移动前及时对齐朝向。
+  4. **玩具球交互圆环 & 连续主动玩耍（Web + Unity）**：补回沙滩球底灰/蓝交互圆环；抛至游离非 `coco` 猫附近时自动连续拍球 5~6 次（每次 `-6` 想玩、不足 6 停止），自主想玩高时 50/50 选择滚球或固定猫抓球。
+  5. **永久移除猫猫「绒毛」选项（Web + Unity）**：双端隐藏/禁用毛茸茸壳层与开关。
+  6. **Sculta 0.4.7 精细建模 5 件猫猫道具（Web + Unity）**：使用本地 Sculta 0.4.7 精雕 `scratch_ball`（橡木 A 字架+缠绕剑麻球）、`scratch_board`（S 型人体工学瓦楞板）、`litter_box`（北欧高边防溅盆+实木踏板+凹陷砂床零 Z-fighting+结块绿色光环+`💩` 浮标）、`food_bowl`（增高双陶瓷碗+水波）、`cat_bed`（15 瓣奶油猫耳甜甜圈窝），同步打包进 Web `cat_props_pack.js` 与 Unity `Resources/Props/*.glb`。
+  7. **樱花庭院大气昼夜天空穹顶（Web + Unity）**：双端新增程序化吉卜力风天空球（蓝天渐变、立体飘动白云、暖金太阳光晕、玫瑰杏黄日落过渡、靛蓝星空与弯月清辉）。
+  8. **房间与相册修复**：修复 `bruno` 照片墙亮度与暖色、`sooah`/`ivan` 墙面地板贴图（清除 `ivan` 白色横条）、`gpt6` 扩展墙壁/踢脚线/顶线；Web 与 Unity 双端统一相册全局列表与房间起始页 `(索引-1)*2`（如房间 3 `Bruno` 从第 5 页起始且可自由往前翻回第 1 页）；双端同步全部 11 间房进入提示语（厨房为 `你做饭很好吃，我也很爱吃，谢谢你`）。
+  9. **31 套真蒙皮 3D 猫猫换装（100% Web 一致）**：从 Web 精确导出全部 31 套换装为 `.pmoutfit`（`PurrMewOutfitImporter.cs` 原生导入），绑定猫猫 22 根骨骼与 4 组姿态混合形 + 高清布料贴图 + 独立脚本挂载的帽子/皇冠/触角/翅膀/领结/圣诞铃铛与动态摇摆动画（`MISSING_SCRIPTS=0`）。
+  10. **告别/分手流程 100% Web 原版逐字复刻**：`FarewellFlow.cs` + `FarewellUiController.cs` 完整复刻四档慢速情绪打字节奏、紧凑自适应卡片与暖白/暮色/炭黑主题、全部原版文案与彩色 Emoji、A2 3.2s 赛博青粉花屏微颤与扫描线、周边 60 个漂浮标签（点击变黑→晶亮星芒→消失、逐次点亮底部纯「取消」按钮至金光、点满 60 解锁并二次确认「再点一次，真的要分开吗…」）、场景逐层变黑、全屏慢速 5 阶段进度条 + 2.2s 渐白幕布 + 全屏行李箱背影尾声自动返回标题页（无手动返回按钮）。
+
+- **6 场景自动化回归（`PurrMewVerificationTest.RunMatrix`）**：**6/6 PASS**（`allPassed=True`，11 房 1720 Mesh、4 猫 60s 0 越界 0 NaN、22 次切房 LRU=2、188 回忆 + 157 留言、360 次装修增删 1-DC、14 音频 + 32 换装 + 60 告别标签）
+- **Windows 产物**：`D:\gitcode\purr-mew-cafe\unity\Build\Windows\PurrMewCafe.exe`（横屏 `1280×720` 与竖屏 `390×844` 全项视觉自测通过）
 - **Android APK 产物**：`D:\gitcode\purr-mew-cafe\unity\Build\Android\PurrMewCafe.apk`
-  - 大小：**131.42 MB**（LZ4 压缩，构建 0 Errors）
+  - 大小：**164.71 MB**（LZ4 压缩，构建 0 Errors）
   - 包名：`com.purrmew.cafe`，应用名：`呼噜喵语馆`，版本：`1.0.0` (versionCode `100`)
-  - 架构：`arm64-v8a`（IL2CPP，`libil2cpp.so` 22.06 MB + `libtuanjie.so` 33.35 MB + `libmain.so` 0.21 MB + `libunity.so`）
-  - 内置资源：`assets/Memories/` 完整包含 **188 张回忆 JPG**；`assets/bin/Data/` 包含 11 房 Prefab、4 只高模骨骼猫、4 张原生 PNG 头像与 14 份音频
+  - 架构：`arm64-v8a`（IL2CPP，`libil2cpp.so` 22.23 MB）
+  - 内置资源：`assets/Memories/` 完整包含 **188 张回忆 JPG**；`assets/bin/Data/` 包含 11 房 Prefab、4 只高模骨骼猫、31 套真蒙皮换装、5 件 Sculta 道具、96 枚全彩 Emoji 图集与 14 份音频
   - 签名校验：`apksigner verify --verbose` 返回 **`Verifies`**（APK Signature Scheme v2: `true`，1 signer），可直接安装至 Android 手机运行。

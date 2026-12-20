@@ -1,12 +1,12 @@
 {
-    "timestamp": "2026-12-20 00:12:12",
+    "timestamp": "2026-12-20 10:47:08",
     "unityVersion": "2022.3.62t16",
     "allPassed": true,
-    "managedMemBeforeMB": 12.48046875,
-    "managedMemAfterMB": 9.37890625,
-    "totalAllocBeforeMB": 114.69556427001953,
-    "totalAllocPeakMB": 704.153076171875,
-    "totalAllocAfterMB": 704.153076171875,
+    "managedMemBeforeMB": 10.3125,
+    "managedMemAfterMB": 8.40234375,
+    "totalAllocBeforeMB": 114.89125061035156,
+    "totalAllocPeakMB": 888.7704467773438,
+    "totalAllocAfterMB": 888.7704467773438,
     "totalRoomPrefabs": 11,
     "totalMemoryFiles": 188,
     "totalAudioResources": 14,
@@ -15,42 +15,42 @@
             "id": "A",
             "name": "11 房 Prefab + 4 高模骨骼猫与贴图校验",
             "passed": true,
-            "elapsedMs": 462.1351013183594,
-            "details": "rooms=11/11 (meshes=1714), riggedCats=4/4"
+            "elapsedMs": 459.5614929199219,
+            "details": "rooms=11/11 (meshes=1720), riggedCats=4/4"
         },
         {
             "id": "B",
             "name": "4 猫 AI 调度与玩具球 60s 物理/寻路回归",
             "passed": true,
-            "elapsedMs": 227.8986053466797,
-            "details": "ticks=1200(60s), completed=4 (eat=2,lit=1,slp=0,ply=1), oob=0, nan=0, timeouts=0"
+            "elapsedMs": 296.2912902832031,
+            "details": "ticks=1200(60s), completed=3 (eat=2,lit=1,slp=0,ply=0), oob=0, nan=0, timeouts=0"
         },
         {
             "id": "C",
             "name": "11 房双轮连续切房 (22 次) + LRU 缓存上限",
             "passed": true,
-            "elapsedMs": 3116.381591796875,
+            "elapsedMs": 3106.82470703125,
             "details": "switches=22, maxCached=2 (limit=2), active=anuj"
         },
         {
             "id": "D",
             "name": "188 回忆 + 157 留言原样保留 + 20 次翻页校验",
             "passed": true,
-            "elapsedMs": 621.0405883789063,
+            "elapsedMs": 2460.638671875,
             "details": "manifest=188/188, filesOnDisk=188/188, firstNoteOk=True, emptyPreserved=2, texLRU=16/16"
         },
         {
             "id": "E",
             "name": "装修 9 件新绿植/家具 × 20 轮增删 & 1-DC 静态合批",
             "passed": true,
-            "elapsedMs": 658.5418701171875,
+            "elapsedMs": 520.0150146484375,
             "details": "ops=360 (20x9 add+del), meshFiltersPerItem=1 (1 DC each), finalItems=3==base(3)"
         },
         {
             "id": "F",
             "name": "音频资产/并发上限 + 31 换装 + 60 告别挽留标签",
             "passed": true,
-            "elapsedMs": 13.013099670410157,
+            "elapsedMs": 16.391399383544923,
             "details": "audio=14/14 (5 meows+9 bgms), covers=4/4, suitcase=True, farewellA2Tags=60, outfits=32 (none+31)"
         }
     ]

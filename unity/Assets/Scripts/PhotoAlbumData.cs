@@ -170,6 +170,23 @@ public class PhotoAlbumData : MonoBehaviour
         ClearTextureCache();
     }
 
+    static readonly string[] PhotoWallRoomOrder =
+    {
+        "xmas_duplex", "christmas", "bruno", "at", "sakura",
+        "sooah", "ivan", "apt_living", "gpt6", "anuj"
+    };
+
+    // v12.1: 整本相册统一为全局列表，房间 k (1-based) 起始页数组索引 = (k - 1) * 2
+    // 房间1 -> 0(第1页), 房间2 -> 2(第3页), 房间3 -> 4(第5页)... 且可自由往回翻页！
+    public int GetRoomStartPage(string roomId)
+    {
+        if (!IsMemoryMode || string.IsNullOrEmpty(roomId)) return 0;
+        int idx = Array.IndexOf(PhotoWallRoomOrder, roomId);
+        if (idx <= 0) return 0;
+        int totalPages = Mathf.Max(1, Mathf.CeilToInt(GetAlbumTotal() / (float)PerPage));
+        return Mathf.Clamp(idx * 2, 0, totalPages - 1);
+    }
+
     public int GetRoomStartIndex(string roomId)
     {
         if (!IsMemoryMode || Manifest == null || Manifest.roomStarts == null) return 0;

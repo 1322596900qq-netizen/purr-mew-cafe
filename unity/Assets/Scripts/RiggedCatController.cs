@@ -50,7 +50,7 @@ public class RiggedCatController : MonoBehaviour
     public float play = 42f;
 
     [System.NonSerialized] public bool externalWalk;
-    [System.NonSerialized] public bool furUserEnabled = true;
+    [System.NonSerialized] public bool furUserEnabled = false;
     [System.NonSerialized] public float walkCooldown;
     [System.NonSerialized] public float facilityBackoff;
     [System.NonSerialized] public string currentBubbleEmoji = "";
@@ -173,6 +173,13 @@ public class RiggedCatController : MonoBehaviour
             Transform ft = transform.Find("FurMesh");
             if (ft != null) furRenderer = ft.GetComponent<SkinnedMeshRenderer>();
         }
+        // v12.1: 永久关闭实体绒毛（取消不可选，避免刺猬观感并提升手机帧率）
+        furUserEnabled = false;
+        if (furRenderer != null)
+        {
+            furRenderer.enabled = false;
+            furRenderer.gameObject.SetActive(false);
+        }
 
         // Map all 22 bones by name
         var map = new Dictionary<string, Transform>();
@@ -222,30 +229,17 @@ public class RiggedCatController : MonoBehaviour
 
     public void SetFurEnabled(bool enabled)
     {
-        furUserEnabled = enabled;
-        if (furRenderer != null) furRenderer.enabled = enabled;
+        furUserEnabled = false;
+        if (furRenderer != null)
+        {
+            furRenderer.enabled = false;
+            if (furRenderer.gameObject.activeSelf) furRenderer.gameObject.SetActive(false);
+        }
     }
 
     public void UpdateFurLod(Camera cam)
     {
-        if (furRenderer == null) return;
-        if (!furUserEnabled) { furRenderer.enabled = false; return; }
-        var qm = QualityManager.Instance;
-        if (qm != null && qm.CurrentTier == QualityManager.Tier.Low)
-        {
-            // 低画质远景隐藏 12,000 毛簇以保帧率，近距离（< 11m）仍保留丝绒质感
-            float d = cam != null ? Vector3.Distance(cam.transform.position, transform.position) : 10f;
-            furRenderer.enabled = d < 11f;
-        }
-        else if (qm != null && qm.CurrentTier == QualityManager.Tier.Medium)
-        {
-            float d = cam != null ? Vector3.Distance(cam.transform.position, transform.position) : 10f;
-            furRenderer.enabled = d < 24f;
-        }
-        else
-        {
-            furRenderer.enabled = true;
-        }
+        if (furRenderer != null && furRenderer.enabled) furRenderer.enabled = false;
     }
 
     public Vector3 GetFocusPoint()
@@ -652,10 +646,10 @@ public class RiggedCatController : MonoBehaviour
                     ? courtyard.ComputeSteering(cur2, delta, CollisionRadius, this, AllCats)
                     : delta.normalized;
                 float desiredYaw = Mathf.Atan2(steer.x, steer.y);
-                facingYaw = DampAngleRad(facingYaw, desiredYaw, mode == CatMode.Call ? 6.5f : 4.6f, dt);
+                facingYaw = DampAngleRad(facingYaw, desiredYaw, mode == CatMode.Call ? 9.0f : 8.0f, dt);
 
                 float yawErr = Mathf.Abs(Mathf.DeltaAngle(facingYaw * Mathf.Rad2Deg, desiredYaw * Mathf.Rad2Deg) * Mathf.Deg2Rad);
-                float turnFactor = Mathf.Clamp(1f - yawErr / 1.4f, 0.25f, 1f);
+                float turnFactor = yawErr > 0.78f ? 0f : Mathf.Cos(yawErr);
                 float speed = (mode == CatMode.Call ? 0.92f : 0.56f) * ScaleRatio * turnFactor;
                 float step = Mathf.Min(speed * dt, dist);
 

@@ -341,6 +341,7 @@ public class CatAiCoordinator : MonoBehaviour
         }
         IsScoopMode = true;
         ScoopTargetBox = dirty;
+        DecorSystem.Instance.SetScoopHighlight(true);
         GlideCameraToFacility(dirty.root.transform.position, 2.6f, 2.0f);
         SetStatus($"🧹 已进入铲屎模式！点击猫砂盆里的猫屎结块清理（剩余 {dirty.litterClumps} 坨）");
         return true;
@@ -351,6 +352,7 @@ public class CatAiCoordinator : MonoBehaviour
         if (!IsScoopMode) return;
         IsScoopMode = false;
         ScoopTargetBox = null;
+        if (DecorSystem.Instance != null) DecorSystem.Instance.SetScoopHighlight(false);
         if (glideBack && OrbitCameraTouch.Instance != null)
             OrbitCameraTouch.Instance.ApplyDefaultOverview(false);
     }
@@ -1241,10 +1243,17 @@ public class CatAiCoordinator : MonoBehaviour
                 var bed = DecorSystem.Instance?.FindByTypes("cat_bed", "sofa_cream", "sofa_walnut");
                 if (bed != null && TryAssignFacilityTask(c, TaskKind.Sleep, bed)) continue;
             }
-            if (c.play >= 75f)
+            if (c.play >= 60f)
             {
+                // v12.1: 想玩较高(>=60)时，非 coco 猫咪 50/50 选择去玩滚动玩具球或去抓固定猫抓球/猫抓板
+                bool isCoco = c.catKey == "coco";
+                bool tryBallFirst = !isCoco && ToyBallSystem.Instance != null && UnityEngine.Random.value < 0.5f;
+                if (tryBallFirst && ToyBallSystem.Instance.StartPlaySession(c, UnityEngine.Random.Range(5, 7)))
+                    continue;
                 var toy = DecorSystem.Instance?.FindByTypes("scratch_ball", "scratch_board", "cat_tree");
                 if (toy != null && TryAssignFacilityTask(c, TaskKind.Play, toy)) continue;
+                if (!isCoco && !tryBallFirst && ToyBallSystem.Instance != null && ToyBallSystem.Instance.StartPlaySession(c, UnityEngine.Random.Range(5, 7)))
+                    continue;
             }
 
             float roll = UnityEngine.Random.value;
@@ -1380,10 +1389,17 @@ public class CatAiCoordinator : MonoBehaviour
             wpIdx++;
             return wpIdx >= path.Count;
         }
-        float step = Mathf.Min(dist, speed * dt);
-        c.transform.position = new Vector3(p.x + (dx / dist) * step, p.y, p.z + (dz / dist) * step);
-        float yaw = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
-        c.transform.rotation = Quaternion.RotateTowards(c.transform.rotation, Quaternion.Euler(0, yaw, 0), 240f * dt);
+        // v12.1: 先原地顺滑转向对准前进方向，再严格沿猫身 forward 迈步（彻底杜绝平移与倒退走路！）
+        float targetYaw = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
+        c.transform.rotation = Quaternion.RotateTowards(c.transform.rotation, Quaternion.Euler(0f, targetYaw, 0f), 460f * dt);
+        float yawErrDeg = Mathf.Abs(Mathf.DeltaAngle(c.transform.eulerAngles.y, targetYaw));
+        float align = yawErrDeg > 45f ? 0f : Mathf.Cos(yawErrDeg * Mathf.Deg2Rad);
+        if (align > 0.01f)
+        {
+            float step = Mathf.Min(dist, speed * dt) * align;
+            Vector3 fwd = c.transform.forward;
+            c.transform.position = new Vector3(p.x + fwd.x * step, p.y, p.z + fwd.z * step);
+        }
         return false;
     }
 
