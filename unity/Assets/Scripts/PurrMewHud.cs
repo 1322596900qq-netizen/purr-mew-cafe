@@ -375,7 +375,9 @@ public class PurrMewHud : MonoBehaviour
         for (int i = 0; i < keys.Length; i++)
         {
             string k = keys[i];
-            UiSpriteFactory.CreateEmojiPillButton("CatTab_" + k, row2Bg.transform, catEmojis[i], 13f, names[i], 13, Color.clear, Color.white, () => OnCatTabClicked(k), out var bg, out _, out var tx);
+            UiSpriteFactory.CreateEmojiPillButton("CatTab_" + k, row2Bg.transform, catEmojis[i], 13f, names[i], 13, Color.clear, Color.white, () => OnCatTabClicked(k), out var bg, out var emojiImg, out var tx);
+            // 名字在左、猫图标在右（把 Emoji 挪到 Label 后面，横向布局按子节点顺序排）
+            if (emojiImg != null && tx != null) emojiImg.transform.SetSiblingIndex(tx.transform.GetSiblingIndex() + 1);
 
             if (k == "mashu") mashuTabGo = bg.gameObject;
             catTabBgs.Add(bg);

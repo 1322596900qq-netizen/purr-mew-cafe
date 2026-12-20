@@ -130,8 +130,8 @@ MonoBehaviour:
   swayAngleDeg: 18
   warmLights:
   - {fileID: 1937742474289579270}
-  - {fileID: 8704789561051161251}
-  - {fileID: 7227498833353909974}
+  - {fileID: 5901429519543764695}
+  - {fileID: 2506422542720631617}
 --- !u!1 &3251606164790318627
 GameObject:
   m_ObjectHideFlags: 0
@@ -5063,7 +5063,7 @@ Light:
   m_ShadowRadius: 0
   m_ShadowAngle: 0
   m_UseOcclusionCulling: 1
---- !u!1 &7142891889076872430
+--- !u!1 &5007517812074430429
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5071,8 +5071,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 7
   m_Component:
-  - component: {fileID: 95819979529207792}
-  - component: {fileID: 7227498833353909974}
+  - component: {fileID: 4155966827276029399}
+  - component: {fileID: 5901429519543764695}
   m_Layer: 0
   m_HasEditorInfo: 1
   m_Name: LanternGlow
@@ -5081,28 +5081,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &95819979529207792
+--- !u!4 &4155966827276029399
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7142891889076872430}
+  m_GameObject: {fileID: 5007517812074430429}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.28, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4977110750480201657}
+  m_Father: {fileID: 2274852071008219259}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!108 &7227498833353909974
+--- !u!108 &5901429519543764695
 Light:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7142891889076872430}
+  m_GameObject: {fileID: 5007517812074430429}
   m_Enabled: 1
   serializedVersion: 10
   m_Type: 2
@@ -5159,7 +5159,7 @@ Light:
   m_ShadowRadius: 0
   m_ShadowAngle: 0
   m_UseOcclusionCulling: 1
---- !u!1 &7172739722031333988
+--- !u!1 &6752472510927147372
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5167,8 +5167,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 7
   m_Component:
-  - component: {fileID: 8856576889732926068}
-  - component: {fileID: 8704789561051161251}
+  - component: {fileID: 1789971669042045900}
+  - component: {fileID: 2506422542720631617}
   m_Layer: 0
   m_HasEditorInfo: 1
   m_Name: LanternGlow
@@ -5177,28 +5177,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &8856576889732926068
+--- !u!4 &1789971669042045900
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7172739722031333988}
+  m_GameObject: {fileID: 6752472510927147372}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.28, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2274852071008219259}
+  m_Father: {fileID: 4977110750480201657}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!108 &8704789561051161251
+--- !u!108 &2506422542720631617
 Light:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7172739722031333988}
+  m_GameObject: {fileID: 6752472510927147372}
   m_Enabled: 1
   serializedVersion: 10
   m_Type: 2
@@ -10164,7 +10164,7 @@ PrefabInstance:
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -2641313660827334202, guid: dd643989ec4d39948b741e2e0edec8a9, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 8856576889732926068}
+      addedObject: {fileID: 4155966827276029399}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 679501999466587676, guid: dd643989ec4d39948b741e2e0edec8a9, type: 3}
       insertIndex: -1
@@ -10743,7 +10743,7 @@ PrefabInstance:
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -6979988193268192759, guid: f4fa8adfb45cddc4db8b32839151a82f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 95819979529207792}
+      addedObject: {fileID: 1789971669042045900}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: -7789535334106434250, guid: f4fa8adfb45cddc4db8b32839151a82f, type: 3}
       insertIndex: -1
