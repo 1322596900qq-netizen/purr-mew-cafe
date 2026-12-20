@@ -6,23 +6,6 @@ using UnityEditor.AssetImporters;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Ensures HD cat face textures import with Clamp wrap mode, sRGB color, and Aniso 4.
-public class PurrMewTexturePostprocessor : AssetPostprocessor
-{
-    void OnPreprocessTexture()
-    {
-        if (assetPath.Replace('\\', '/').Contains("Assets/PurrMew/Cats/Textures/"))
-        {
-            var ti = (TextureImporter)assetImporter;
-            ti.sRGBTexture = true;
-            ti.wrapMode = TextureWrapMode.Clamp;
-            ti.anisoLevel = 4;
-            ti.mipmapEnabled = true;
-            ti.maxTextureSize = 512;
-        }
-    }
-}
-
 // Native Unity ScriptedImporter for Purr Mew Cafe high-poly rigged cats (.pmcat).
 // Imports the exact 21,006-vert, 42,000-tri body mesh (HD Face UV + vertex-colored body),
 // 22-bone anatomical skeleton, 4 pose-space corrective blendshapes (sleep/groom/scratch/eat),
