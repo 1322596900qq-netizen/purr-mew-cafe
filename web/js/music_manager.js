@@ -584,41 +584,7 @@ window.MusicManager = (function () {
     showPlayer();
     const u = cacheUI();
     if (u.panel) u.panel.classList.add('hidden');
-    // 分手已完成：相册里不再切换任何歌曲，保持当前房间歌单继续播放
-    const farewellDone = !!(window.PhotoAlbumData && window.PhotoAlbumData.isMemoryMode
-      && !window.PhotoAlbumData.isMemoryMode());
-    if (farewellDone) { updateUI(); return; }
-    // 已经在回忆 / 分手歌单里：直接续播分手歌单
-    if (state.mode === 'album' || state.mode === 'farewell') {
-      state.mode = 'album';
-      if (state.farewell) {
-        if (state.farewell.playing) setDeckLevel(state.farewell, 1, CROSSFADE_MS);
-        else if (state.farewell.el.src) resumeDeck(state.farewell, CROSSFADE_MS);
-        else playTrack(state.farewell, 0, CROSSFADE_MS);
-      }
-      updateUI();
-      return;
-    }
-    // 打开相册就播放分手歌单（无论当前在猫咖还是圣诞房）
-    const fromXmas = state.mode === 'xmas';
-    state.albumFrom = fromXmas ? 'xmas' : 'cafe';
-    state.mode = 'album';
-    state.cafePausedOnEnter = !!(state.cafe && (state.cafe.el.paused || !state.cafe.playing));
-    if (state.farewell) {
-      if (state.farewell.playing) setDeckLevel(state.farewell, 1, CROSSFADE_MS);
-      else if (state.farewell.el.src) resumeDeck(state.farewell, CROSSFADE_MS);
-      else playTrack(state.farewell, 0, CROSSFADE_MS);
-    }
-    const fadeDeck = fromXmas ? state.christmas : state.cafe;
-    if (fadeDeck) {
-      setDeckLevel(fadeDeck, 0, CROSSFADE_MS);
-      later(function () {
-        if (state.mode === 'album' && fadeDeck) {
-          fadeDeck.playing = false;
-          try { fadeDeck.el.pause(); } catch (e) {}
-        }
-      }, CROSSFADE_MS + 60);
-    }
+    // v12.2：歌单只剩猫咖 / 圣诞两路，翻相册不再切歌，保持当前房间音乐继续播放
     updateUI();
   }
 
@@ -690,14 +656,25 @@ window.MusicManager = (function () {
   }
 
   function cancelFarewell() {
-    // 人还在回忆相册里点「取消」：只退出分手流程，相册仍开着，分手歌单继续播
+    // 人还在回忆相册里点「取消」：只退出告别流程，相册仍开着，并回到当前房间的原有歌单
     if (state.albumOpen) {
       window.__PURR_CATS_PAUSED = true;
-      state.mode = 'album';
+      const backXmas = isChristmasRoomId(roomIdNow());
+      state.mode = backXmas ? 'xmas' : 'cafe';
       if (state.farewell) {
-        if (state.farewell.playing) setDeckLevel(state.farewell, 1, 600);
-        else if (state.farewell.el.src) resumeDeck(state.farewell, 600);
-        else playTrack(state.farewell, 0, 600);
+        setDeckLevel(state.farewell, 0, 600);
+        later(function () {
+          if (state.mode !== 'album' && state.mode !== 'farewell' && state.farewell) {
+            state.farewell.playing = false;
+            try { state.farewell.el.pause(); } catch (e) {}
+          }
+        }, 660);
+      }
+      const deck = backXmas ? state.christmas : state.cafe;
+      if (deck) {
+        deck.pausedByUser = false;
+        if (deck.el.src && deck.el.currentTime > 0 && !deck.el.ended) resumeDeck(deck, 600);
+        else playTrack(deck, 0, 600);
       }
       if (window.CatAudio && typeof window.CatAudio.setMuted === 'function') window.CatAudio.setMuted(true);
       showPlayer();

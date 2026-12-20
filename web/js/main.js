@@ -962,7 +962,7 @@
       const mem = (api.getAllMemoryPhotos && api.getAllMemoryPhotos()) || [];
       mem.forEach((m) => {
         if (!m || !m.src) return;
-        items.push({ kind: 'memory', src: m.src, title: m.title || '我们的回忆', date: m.date || '', note: m.note || '' });
+        items.push({ kind: 'memory', src: m.src, title: m.title || '猫猫回忆', date: m.date || '', note: m.note || '' });
       });
     } else if (api && api.getPhotosSync) {
       api.getPhotosSync().forEach((p) => {
@@ -1756,7 +1756,7 @@
       if (pwBarWall) pwBarWall.classList.add('hidden');
       if (pwBarCard) pwBarCard.classList.remove('hidden');
     } else {
-      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 我们的回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
+      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 猫猫回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
       if (pwSubEl) pwSubEl.textContent = readOnly ? '轻点照片放大 · 再点一下或点「🔍 看大图」看原比例全图，留言在照片下方' : '轻点照片放大 · 再点一下看大图，可导入照片 / 给照片下方写留言';
       if (pwBarWall) pwBarWall.classList.remove('hidden');
       if (pwBarCard) pwBarCard.classList.add('hidden');

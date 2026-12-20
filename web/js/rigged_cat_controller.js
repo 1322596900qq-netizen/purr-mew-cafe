@@ -593,31 +593,40 @@ window.RiggedCatController = (function () {
       geo.morphAttributes.position = mAttrs;
     }
 
-    // 高清 512x512 面部五官纹理 + Banana3 真实闭眼照片无缝融合纹理
+    // v12.2：新猫（小胖）的扫描贴图集是碎片化 UV 岛，正脸整片贴图会采到暗区，
+    // 这里脸部组改为和身体一样使用顶点色（UV 采样已烘焙进顶点色），脸部依旧清晰可辨。
+    // 皮肤数据里若显式带了 faceAtlasDataUrl，仍按旧逻辑走高清五官贴图。
+    const skinFaceUrl = skin && skin.faceAtlasDataUrl;
+    const useFaceAtlas = !!skinFaceUrl;
     let currentEyeState = 'open';
-    const openFaceUrl = (skin && skin.faceAtlasDataUrl) ? skin.faceAtlasDataUrl : data.faceAtlasDataUrl;
-    const closedFaceUrl = (skin && skin.faceClosedDataUrl) ? skin.faceClosedDataUrl : data.faceClosedDataUrl;
-    const faceTex = new THREE.TextureLoader().load(openFaceUrl);
-    faceTex.encoding = THREE.sRGBEncoding;
-    faceTex.anisotropy = 4;
-
-    const faceTexClosed = closedFaceUrl
+    const faceTex = useFaceAtlas ? new THREE.TextureLoader().load(skinFaceUrl) : null;
+    if (faceTex) {
+      faceTex.encoding = THREE.sRGBEncoding;
+      faceTex.anisotropy = 4;
+    }
+    const closedFaceUrl = (skin && skin.faceClosedDataUrl) || null;
+    const faceTexClosed = (useFaceAtlas && closedFaceUrl)
       ? new THREE.TextureLoader().load(closedFaceUrl)
       : faceTex;
-    faceTexClosed.encoding = THREE.sRGBEncoding;
-    faceTexClosed.anisotropy = 4;
 
-    const matFace = new THREE.MeshStandardMaterial({
+    const matFace = new THREE.MeshStandardMaterial(useFaceAtlas ? {
       map: faceTex,
       skinning: true,
       morphTargets: true,
       roughness: 0.72,
       metalness: 0.03
+    } : {
+      vertexColors: true,
+      skinning: true,
+      morphTargets: true,
+      roughness: 0.90,
+      metalness: 0.02
     });
 
     function setEyeState(mode) {
       if (mode === currentEyeState) return;
       currentEyeState = mode;
+      if (!useFaceAtlas) return;
       if ((mode === 'happy' || mode === 'sleep') && faceTexClosed) matFace.map = faceTexClosed;
       else matFace.map = faceTex;
       matFace.needsUpdate = true;
