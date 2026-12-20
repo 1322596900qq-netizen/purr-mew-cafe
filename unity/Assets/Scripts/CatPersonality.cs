@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 对外分支：原四只猫（七七 / 奶油 / coco / 麻薯）档案已移除，只保留 1 只中性占位猫 cat01。
+// 对外分支：原四只猫（七七 / 奶油 / coco / 猫猫）档案已移除，只保留 1 只中性占位猫 cat01。
 // 接入新猫：在 Profiles 里加一条即可（key 与 Cat_xxx.pmcat / SpawnCat 保持一致）。
 public static class CatPersonality
 {

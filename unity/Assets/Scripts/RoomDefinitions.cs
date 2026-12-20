@@ -143,7 +143,7 @@ public static class RoomDefinitions
             {
                 id = "xmas_duplex", label = "圣诞双层小屋", shortLabel = "圣诞双层小屋",
                 introTitle = "圣诞双层小屋",
-                introSub = "欢迎回来，坤坤，2026 年圣诞快乐！这是送给你的圣诞礼物。",
+                introSub = "欢迎回来，小可爱，2026 年圣诞快乐！这是送给你的圣诞礼物。",
                 bounds = RectBounds.FromWeb(-5.6f, 5.6f, -5.6f, 5.2f),
                 camPortrait = WebPos(12.8f, 9.6f, -13.0f),
                 camLandscape = WebPos(11.2f, 8.4f, -11.4f),

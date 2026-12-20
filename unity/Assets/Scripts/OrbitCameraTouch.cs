@@ -417,7 +417,7 @@ public class OrbitCameraTouch : MonoBehaviour
             var cat = hit.collider.GetComponentInParent<RiggedCatController>();
             if (cat != null && cat.gameObject.activeInHierarchy) return cat;
         }
-        // 2. Web 1:1 34px 屏幕容差兜底（移动猫猫或小奶猫麻薯极易点中）
+        // 2. Web 1:1 34px 屏幕容差兜底（移动猫猫或小奶猫猫猫极易点中）
         var cam = GetComponent<Camera>();
         if (cam == null) return null;
         float tolPx = 34f * Mathf.Clamp(Screen.dpi > 0 ? Screen.dpi / 160f : 1f, 1f, 2.2f);

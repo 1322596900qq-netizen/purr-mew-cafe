@@ -75,15 +75,15 @@ public class FarewellFlow : MonoBehaviour
     public static readonly string[] A2Tags =
     {
         "我真的很舍不得你...", "我还是很想你...", "我还是很喜欢你...", "还是放不下你...", "心里一直都有你...",
-        "你对我真的很重要...", "还是好想见你...", "想起你还是会心软...", "我一直都没忘...", "坤坤，我好想你...",
+        "你对我真的很重要...", "还是好想见你...", "想起你还是会心软...", "我一直都没忘...", "小可爱，我好想你...",
         "想再抱抱你...", "还没好好抱够你...", "还想牵你的手...", "想再听听你的声音...", "想再看看你笑...",
-        "还想待在你身边...", "再一起吃顿饭好不好...", "想再认真看你一眼...", "好想再见你一面...", "坤坤，再抱一下好不好...",
+        "还想待在你身边...", "再一起吃顿饭好不好...", "想再认真看你一眼...", "好想再见你一面...", "小可爱，再抱一下好不好...",
         "我还是很在意你...", "一直都在牵挂你...", "舍不得看你难过...", "别自己偷偷哭...", "别委屈自己...",
         "记得按时吃饭...", "怕你太累了...", "要好好照顾自己...", "我一直都在...", "别忘了我...",
         "总是不自觉想起你...", "有好多话想跟你说...", "你是我最舍不得的人...", "没有你总觉得少了点什么...", "满脑子都是你...",
-        "这份喜欢一直都在...", "关于你的一切我都记得...", "坤坤，我还在想你...", "好怀念有你在的时候...", "心里最念着的还是你...",
-        "想再静静陪着你...", "想再牵着你慢慢走...", "想再叫你一声坤坤...", "想再听你跟我分享日常...", "想把温柔都留给你...",
-        "还想再陪你吹吹风...", "还想再摸摸你的头...", "还想再看看你的眼睛...", "坤坤公主，我想你了...", "还想再陪你散散步...",
+        "这份喜欢一直都在...", "关于你的一切我都记得...", "小可爱，我还在想你...", "好怀念有你在的时候...", "心里最念着的还是你...",
+        "想再静静陪着你...", "想再牵着你慢慢走...", "想再叫你一声小可爱...", "想再听你跟我分享日常...", "想把温柔都留给你...",
+        "还想再陪你吹吹风...", "还想再摸摸你的头...", "还想再看看你的眼睛...", "小可爱，我想你了...", "还想再陪你散散步...",
         "怕你一个人难过...", "希望你每天都开心...", "难过的时候记得找我...", "累了就好好休息...", "晚上记得早点睡...",
         "别把委屈憋在心里...", "你真的很好...", "想到你就会觉得很温暖...", "我还是很心疼你...", "随时都可以来找我..."
     };
@@ -393,7 +393,7 @@ public class FarewellFlow : MonoBehaviour
             ProgressDisplayPct = Mathf.FloorToInt(ProgressPct);
             int idx = Mathf.Clamp(Mathf.FloorToInt((ProgressPct / 100f) * progStages.Length), 0, progStages.Length - 1);
             progStageIdx = idx;
-            ProgressCaption = ProgressPct >= 99.9f ? "已将小陈归于人海。" : progStages[idx].text;
+            ProgressCaption = ProgressPct >= 99.9f ? "已将对方归于人海。" : progStages[idx].text;
             WhiteCurtainAlpha = 0f;
             return;
         }
@@ -426,7 +426,7 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🐾🥺", pacing = PacingKind.Normal, dim = DimLevel.Soft,
                     theme = CardTheme.Normal, showCancel = false,
-                    text = "接下来将会保留猫咖只会清空与小陈的全部回忆，确定要这么做吗？",
+                    text = "接下来将会保留猫咖只会清空与对方的全部回忆，确定要这么做吗？",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "确定", kind = BtnKind.Primary, targetStep = Step.Reason, transitionPacing = PacingKind.Normal },
@@ -441,7 +441,7 @@ public class FarewellFlow : MonoBehaviour
                     text = "真的要这么做吗？是什么原因呢？",
                     buttons = new[]
                     {
-                        new StepButtonSpec { label = "想要忘记小陈开始新的生活", kind = BtnKind.Soft, targetStep = Step.A1, transitionPacing = PacingKind.Dusk },
+                        new StepButtonSpec { label = "想要忘记对方开始新的生活", kind = BtnKind.Soft, targetStep = Step.A1, transitionPacing = PacingKind.Dusk },
                         new StepButtonSpec { label = "已经遇见对的人了", kind = BtnKind.Soft, targetStep = Step.B1, transitionPacing = PacingKind.Normal }
                     }
                 };
@@ -462,7 +462,7 @@ public class FarewellFlow : MonoBehaviour
                     step = s, emoji = "🌙😢💔", pacing = PacingKind.Abyss, dim = DimLevel.Deep,
                     theme = CardTheme.DarkLeave, showCancel = true,
                     sobGlitch = true, requireDoubleConfirm = true, hasTagCloud = true,
-                    text = "再见了坤坤公主。晚安，刘宇坤。麻薯我也会带走哦",
+                    text = "再见了小可爱。晚安，你。猫猫我也会带走哦",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "好的，分开吧...", kind = BtnKind.Sad, targetStep = Step.A3, transitionPacing = PacingKind.Abyss, setsDeleteMochi = true }
@@ -477,7 +477,7 @@ public class FarewellFlow : MonoBehaviour
                     text = "希望你早早治好病，早日考上编，遇到对的人。愿我们在彼此看不见的岁月熠熠生辉",
                     buttons = new[]
                     {
-                        new StepButtonSpec { label = "将小陈归于人海", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Abyss }
+                        new StepButtonSpec { label = "将对方归于人海", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Abyss }
                     }
                 };
             case Step.B1:
@@ -496,7 +496,7 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🥺🐾", pacing = PacingKind.Dusk, dim = DimLevel.Medium,
                     theme = CardTheme.Dusk, showCancel = true,
-                    text = "小陈就要永远的从你的记忆中离开啦，麻薯我也要带走哦。",
+                    text = "对方就要永远的从你的记忆中离开啦，猫猫我也要带走哦。",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "确定", kind = BtnKind.Primary, targetStep = Step.B3, transitionPacing = PacingKind.Dusk, setsDeleteMochi = true }
@@ -511,7 +511,7 @@ public class FarewellFlow : MonoBehaviour
                     text = "希望你早早治好病，早日考上编。恭喜你遇到对的人。愿我们在彼此看不见的岁月熠熠生辉。祝你们幸福",
                     buttons = new[]
                     {
-                        new StepButtonSpec { label = "将小陈归于人海", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Dusk }
+                        new StepButtonSpec { label = "将对方归于人海", kind = BtnKind.Final, targetStep = Step.FinalConfirm, transitionPacing = PacingKind.Dusk }
                     }
                 };
             default: // FinalConfirm
@@ -629,7 +629,7 @@ public class FarewellFlow : MonoBehaviour
             new ProgressStage { from = 0f,  to = 20f,  sec = 10.2f, text = "正在把墙上的照片一张张取下…" },
             new ProgressStage { from = 20f, to = 42f,  sec = 10.4f, text = "正在清空回忆…" },
             new ProgressStage { from = 42f, to = 64f,  sec = 10.0f, text = "正在擦去留言…" },
-            new ProgressStage { from = 64f, to = 84f,  sec = 10.8f, text = deleteMochiChoice ? "麻薯正在和大家告别…" : "麻薯会留下来，继续陪着你…" },
+            new ProgressStage { from = 64f, to = 84f,  sec = 10.8f, text = deleteMochiChoice ? "猫猫正在和大家告别…" : "猫猫会留下来，继续陪着你…" },
             new ProgressStage { from = 84f, to = 100f, sec = 10.2f, text = "正在换上新的空白相框…" }
         };
         progStageIdx = 0;
@@ -729,7 +729,7 @@ public class FarewellFlow : MonoBehaviour
                     {
                         ProgressPct = 100f;
                         ProgressDisplayPct = 100;
-                        ProgressCaption = "已将小陈归于人海。";
+                        ProgressCaption = "已将对方归于人海。";
                         progPhase = 1;
                         progPhaseTimer = 0f;
                     }

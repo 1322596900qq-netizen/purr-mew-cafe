@@ -257,7 +257,7 @@ public class CatAiCoordinator : MonoBehaviour
         {
             var c = cats[i];
             if (c == null) continue;
-            // 若告别删除了麻薯，保持隐藏
+            // 若告别删除了猫猫，保持隐藏
             if (c.catKey == "mashu" && FarewellFlow.Instance != null && FarewellFlow.Instance.IsDone && FarewellFlow.Instance.State.deleteMochi)
             {
                 c.gameObject.SetActive(false);

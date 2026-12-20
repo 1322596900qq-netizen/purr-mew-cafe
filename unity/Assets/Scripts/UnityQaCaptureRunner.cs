@@ -411,7 +411,7 @@ public class UnityQaCaptureRunner : MonoBehaviour
         yield return new WaitForSecondsRealtime(0.35f);
         yield return Snap("v122_11_post_fw_3cats_hud.png");
 
-        // Open Photo Wall after farewell -> verify easter egg "曾经有个叫小陈的人带着麻薯来过"!
+        // Open Photo Wall after farewell -> verify easter egg "曾经有个叫对方的人带着猫猫来过"!
         PhotoWallSystem.Instance?.EnterPhotoWallMode(true);
         yield return new WaitForSecondsRealtime(0.85f);
         yield return Snap("v122_12_post_fw_easter_egg.png");

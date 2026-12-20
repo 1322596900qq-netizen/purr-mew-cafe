@@ -184,14 +184,14 @@ public class PurrMewOverlays : MonoBehaviour
         fwLe.preferredHeight = 36f;
         fwLe.minHeight = 36f;
 
-        // 分手后相册右下角彩蛋（1:1 Web #pw-easter-egg 原话：曾经有个叫小陈的人带着麻薯来过）
+        // 分手后相册右下角彩蛋（1:1 Web #pw-easter-egg 原话：曾经有个叫对方的人带着猫猫来过）
         var eggBg = UiSpriteFactory.CreateImage("PwEasterEgg", rt, UiSpriteFactory.SmallCardSprite, new Color(0.063f, 0.043f, 0.078f, 0.56f), false);
         eggBg.rectTransform.anchorMin = new Vector2(1f, 0f);
         eggBg.rectTransform.anchorMax = new Vector2(1f, 0f);
         eggBg.rectTransform.pivot = new Vector2(1f, 0f);
         eggBg.rectTransform.anchoredPosition = new Vector2(-16f, 148f);
         eggBg.rectTransform.sizeDelta = new Vector2(236f, 26f);
-        var eggTxt = UiSpriteFactory.CreateText("EggTxt", eggBg.transform, "曾经有个叫小陈的人带着麻薯来过", 11, new Color(0.973f, 0.925f, 0.894f, 0.84f), TextAnchor.MiddleCenter);
+        var eggTxt = UiSpriteFactory.CreateText("EggTxt", eggBg.transform, "曾经有个叫对方的人带着猫猫来过", 11, new Color(0.973f, 0.925f, 0.894f, 0.84f), TextAnchor.MiddleCenter);
         UiSpriteFactory.StretchFill(eggTxt.rectTransform, 8f, 2f, 8f, 2f);
         var eggSh = eggTxt.gameObject.AddComponent<Shadow>();
         eggSh.effectColor = new Color(0f, 0f, 0f, 0.72f);
