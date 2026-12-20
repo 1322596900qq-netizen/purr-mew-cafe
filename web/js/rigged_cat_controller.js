@@ -593,10 +593,10 @@ window.RiggedCatController = (function () {
       geo.morphAttributes.position = mAttrs;
     }
 
-    // v12.2：新猫（小胖）的扫描贴图集是碎片化 UV 岛，正脸整片贴图会采到暗区，
-    // 这里脸部组改为和身体一样使用顶点色（UV 采样已烘焙进顶点色），脸部依旧清晰可辨。
-    // 皮肤数据里若显式带了 faceAtlasDataUrl，仍按旧逻辑走高清五官贴图。
-    const skinFaceUrl = skin && skin.faceAtlasDataUrl;
+    // v12.3：面部贴图优先级 —— 单猫皮肤自带 > 网格数据自带（>3000 字符才认为是真图集）
+    // 都没有时（例如贴图集碎片化会发黑的旧扫描）整只猫退回顶点色。
+    const isValidAtlas = function (url) { return !!url && url.length > 3000; };
+    const skinFaceUrl = (skin && skin.faceAtlasDataUrl) || (isValidAtlas(data.faceAtlasDataUrl) ? data.faceAtlasDataUrl : null);
     const useFaceAtlas = !!skinFaceUrl;
     let currentEyeState = 'open';
     const faceTex = useFaceAtlas ? new THREE.TextureLoader().load(skinFaceUrl) : null;
@@ -604,7 +604,8 @@ window.RiggedCatController = (function () {
       faceTex.encoding = THREE.sRGBEncoding;
       faceTex.anisotropy = 4;
     }
-    const closedFaceUrl = (skin && skin.faceClosedDataUrl) || null;
+    const closedFaceUrl = (skin && skin.faceClosedDataUrl)
+      || (isValidAtlas(data.faceClosedDataUrl) ? data.faceClosedDataUrl : null);
     const faceTexClosed = (useFaceAtlas && closedFaceUrl)
       ? new THREE.TextureLoader().load(closedFaceUrl)
       : faceTex;
