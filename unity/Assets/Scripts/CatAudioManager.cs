@@ -133,7 +133,7 @@ public class CatAudioManager : MonoBehaviour
         if (muted || volume <= 0.001f) { MeowDropped++; return false; }
         if (FarewellFlow.Instance != null && FarewellFlow.Instance.IsCatsPaused) { MeowDropped++; return false; }
 
-        string key = string.IsNullOrEmpty(catKey) ? "qiqi" : catKey;
+        string key = string.IsNullOrEmpty(catKey) ? "cat01" : catKey;
         float now = Time.unscaledTime;
 
         // 1) 同猫防重入 + 寻找空闲槽位

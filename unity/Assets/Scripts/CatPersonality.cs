@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// 1:1 移植 web/js/cat_personality.js（完整保留四只猫的中文档案、MBTI、速率与评级文案）
+// 对外分支：原四只猫（七七 / 奶油 / coco / 麻薯）档案已移除，只保留 1 只中性占位猫 cat01。
+// 接入新猫：在 Profiles 里加一条即可（key 与 Cat_xxx.pmcat / SpawnCat 保持一致）。
 public static class CatPersonality
 {
     public struct Profile
@@ -28,51 +29,15 @@ public static class CatPersonality
     {
         new Profile
         {
-            key = "qiqi", name = "七七", mbti = "INFJ", trait = "黏人争宠",
-            accent = new Color(0.96f, 0.65f, 0.26f),
-            desc = "温柔敏感爱贴贴，见你摸别的猫会吃醋跑来蹭蹭求关注。",
-            idleScale = 0.95f, jumpMult = 1.0f, scratchMult = 0.9f, cozyGroomMult = 1.0f, clingyMult = 2.2f,
-            initCraving = 34f, cravingRate = 0.95f,
-            initToilet = 26f, toiletRate = 0.88f,
+            key = "cat01", name = "猫猫", mbti = "ISFP", trait = "安静乖巧",
+            accent = new Color(0.85f, 0.63f, 0.40f),
+            desc = "中性占位猫：性情温和，正常吃、睡、玩、抓抓，等待接入新猫模型。",
+            idleScale = 1.0f, jumpMult = 1.0f, scratchMult = 1.0f, cozyGroomMult = 1.0f, clingyMult = 1.0f,
+            initCraving = 36f, cravingRate = 0.95f,
+            initToilet = 28f, toiletRate = 0.90f,
             initSleepy = 38f, sleepyRate = 1.00f,
-            initPlay = 42f, playRate = 1.00f,
-            ballInterest = 0.35f, ballPlayLimit = 2
-        },
-        new Profile
-        {
-            key = "naiyou", name = "奶油", mbti = "ISTP", trait = "到处抓抓",
-            accent = new Color(0.94f, 0.83f, 0.69f),
-            desc = "极度手痒磨爪狂魔，一半行为都在抓沙发、床、键盘和猫抓板！",
-            idleScale = 0.80f, jumpMult = 1.0f, scratchMult = 2.0f, cozyGroomMult = 0.85f, clingyMult = 1.0f,
-            initCraving = 44f, cravingRate = 1.02f,
-            initToilet = 32f, toiletRate = 0.96f,
-            initSleepy = 30f, sleepyRate = 0.90f,
-            initPlay = 58f, playRate = 1.25f,
-            ballInterest = 0.35f, ballPlayLimit = 2
-        },
-        new Profile
-        {
-            key = "coco", name = "coco", mbti = "ISFP", trait = "乖乖安静",
-            accent = new Color(0.48f, 0.65f, 0.91f),
-            desc = "温顺慢节奏，一半时间都在沙发、床、猫窝或桌上乖乖揣手手，偶尔安静舔毛打盹。",
-            idleScale = 1.25f, jumpMult = 0.65f, scratchMult = 0.45f, cozyGroomMult = 2.35f, clingyMult = 0.9f,
-            initCraving = 24f, cravingRate = 0.82f,
-            initToilet = 22f, toiletRate = 0.80f,
-            initSleepy = 54f, sleepyRate = 1.25f,
-            initPlay = 28f, playRate = 0.72f,
-            ballInterest = 0.0f, ballPlayLimit = 0
-        },
-        new Profile
-        {
-            key = "mashu", name = "麻薯", mbti = "ENTP", trait = "活泼好动",
-            accent = new Color(0.85f, 0.60f, 0.42f),
-            desc = "精力爆棚小马达，几乎停不下来（发呆极短），跳来跳去概率翻倍。",
-            idleScale = 0.25f, jumpMult = 2.0f, scratchMult = 1.1f, cozyGroomMult = 0.72f, clingyMult = 1.1f,
-            initCraving = 52f, cravingRate = 1.22f,
-            initToilet = 38f, toiletRate = 1.15f,
-            initSleepy = 26f, sleepyRate = 0.85f,
-            initPlay = 64f, playRate = 1.35f,
-            ballInterest = 0.95f, ballPlayLimit = 0
+            initPlay = 46f, playRate = 1.00f,
+            ballInterest = 0.6f, ballPlayLimit = 0
         }
     };
 

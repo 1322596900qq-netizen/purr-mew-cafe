@@ -59,23 +59,12 @@ public static class PurrMewSetup
         RenderSettings.ambientGroundColor = new Color(0.34f, 0.31f, 0.36f);
         RenderSettings.fog = false;
 
-        // 3. 四只真实高模骨骼猫（21,006 顶点 / 22 骨骼 / 4 表情混合形 / 12,000 丝绒毛发）
+        // 3. 对外分支：原四只猫（七七 / 奶油 / coco / 麻薯）已移除，只保留 1 只中性占位猫 cat01。
+        //    接入新猫：把新的 Cat_xxx.pmcat 放进 Assets/PurrMew/Cats，并在这里加一行 SpawnCat 即可。
         var catsRoot = new GameObject("Cats");
-        SpawnCat(catsRoot.transform, "qiqi", "七七", "INFJ", "黏人争宠",
-            scale: 1.75f, pos: new Vector3(-1.2f, 0.05f, 1.4f), yawDeg: 44f,
-            idleScale: 0.95f, scratchMult: 0.9f, cozyMult: 1.0f, rubHand: true);
-
-        SpawnCat(catsRoot.transform, "naiyou", "奶油", "ISTP", "到处抓抓",
-            scale: 1.75f, pos: new Vector3(1.4f, 0.05f, 1.6f), yawDeg: 32f,
-            idleScale: 0.80f, scratchMult: 2.0f, cozyMult: 0.85f, rubHand: false);
-
-        SpawnCat(catsRoot.transform, "coco", "coco", "ISFP", "乖乖安静",
-            scale: 1.75f, pos: new Vector3(-2.2f, 0.05f, 0.2f), yawDeg: 52f,
-            idleScale: 1.25f, scratchMult: 0.45f, cozyMult: 2.35f, rubHand: false);
-
-        SpawnCat(catsRoot.transform, "mashu", "麻薯", "ENTP", "活泼好动",
-            scale: 1.32f, pos: new Vector3(2.2f, 0.05f, 0.2f), yawDeg: 24f,
-            idleScale: 0.25f, scratchMult: 1.1f, cozyMult: 0.72f, rubHand: false);
+        SpawnCat(catsRoot.transform, "cat01", "猫猫", "ISFP", "安静乖巧",
+            scale: 1.6f, pos: new Vector3(0.2f, 0.05f, 0.6f), yawDeg: 30f,
+            idleScale: 1.0f, scratchMult: 1.0f, cozyMult: 1.0f, rubHand: false);
 
         // 4. 主相机 + 触摸轨道控制器
         var camGo = new GameObject("Main Camera");
@@ -160,8 +149,9 @@ public static class PurrMewSetup
         }
         ctrl.furUserEnabled = false;
 
-        ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceOpen_{key}.jpg");
-        ctrl.faceClosedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceClosed_{key}.jpg");
+        // 对外分支：统一使用中性面部贴图（不再引用任何一只原有猫咪的脸）
+        ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceNeutral.png");
+        ctrl.faceClosedTexture = ctrl.faceOpenTexture;
     }
 
     public static void EnsureAlwaysIncludedShaders()

@@ -111,7 +111,7 @@ public class PhotoAlbumData : MonoBehaviour
             {
                 perPage = 10, totalCount = 0,
                 defaultWallNoteText = "这里的每一张，都是我们一起走过的日子。",
-                defaultWallNoteAuthor = "小陈",
+                defaultWallNoteAuthor = "",
                 roomStarts = Array.Empty<RoomStart>(),
                 entries = Array.Empty<MemoryEntry>()
             };
@@ -200,7 +200,9 @@ public class PhotoAlbumData : MonoBehaviour
         int snaps = SnapshotAlbum.Instance != null ? SnapshotAlbum.Instance.Count : 0;
         if (!IsMemoryMode) return BlankTotalPhotos + snaps;
         int memCount = Manifest != null && Manifest.entries != null ? Manifest.entries.Length : 0;
-        return memCount + SnapPadSlots + snaps;
+        // 对外分支：相册为空时不再保留第 19 页的留白格
+        int pad = memCount > 0 ? SnapPadSlots : 0;
+        return memCount + pad + snaps;
     }
 
     public int GetPageCount() => Mathf.Max(1, Mathf.CeilToInt(GetAlbumTotal() / (float)PerPage));
@@ -233,6 +235,7 @@ public class PhotoAlbumData : MonoBehaviour
         }
 
         int memLen = Manifest != null && Manifest.entries != null ? Manifest.entries.Length : 0;
+        int padSlots = memLen > 0 ? SnapPadSlots : 0;
         if (globalIdx >= 0 && globalIdx < memLen)
         {
             var e = Manifest.entries[globalIdx];
@@ -247,7 +250,7 @@ public class PhotoAlbumData : MonoBehaviour
                 isMemory = true
             };
         }
-        if (globalIdx < memLen + SnapPadSlots)
+        if (globalIdx < memLen + padSlots)
         {
             return new PhotoView
             {
@@ -256,7 +259,7 @@ public class PhotoAlbumData : MonoBehaviour
                 isBlank = true, isMemory = true
             };
         }
-        int snapI = globalIdx - memLen - SnapPadSlots;
+        int snapI = globalIdx - memLen - padSlots;
         if (SnapshotAlbum.Instance != null && snapI >= 0 && snapI < snaps)
         {
             var sh = SnapshotAlbum.Instance.GetOldestFirst(snapI);
@@ -300,7 +303,7 @@ public class PhotoAlbumData : MonoBehaviour
     }
 
     public string GetWallNoteText() => IsMemoryMode ? (Manifest?.defaultWallNoteText ?? "") : userAlbum.wallNoteText;
-    public string GetWallNoteAuthor() => IsMemoryMode ? (Manifest?.defaultWallNoteAuthor ?? "小陈") : userAlbum.wallNoteAuthor;
+    public string GetWallNoteAuthor() => IsMemoryMode ? (Manifest?.defaultWallNoteAuthor ?? "") : userAlbum.wallNoteAuthor;
 
     public void SetWallNote(string text, string author)
     {

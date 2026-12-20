@@ -174,7 +174,7 @@ public class PurrMewOverlays : MonoBehaviour
         clBg.rectTransform.sizeDelta = new Vector2(88f, 30f);
 
         // Row 3: 告别回忆入口（仅回忆模式显示）
-        pwFarewellBtn = UiSpriteFactory.CreatePillButton("BtnFarewell", botBar.transform, "只想要猫咖？不想要与小陈的回忆？", 13,
+        pwFarewellBtn = UiSpriteFactory.CreatePillButton("BtnFarewell", botBar.transform, "", 13,
             UiSpriteFactory.Hex("#2c2235", 0.90f), new Color(0.95f, 0.90f, 0.88f, 0.94f), () =>
             {
                 PhotoWallSystem.Instance?.ExitPhotoWallMode();
@@ -641,7 +641,8 @@ public class PurrMewOverlays : MonoBehaviour
                     ? (port ? "轻点照片看原比例全图，留言在下方" : "轻点照片放大 · 再点一下或点「逐张浏览」看原比例全图，留言在照片下方")
                     : "轻点照片放大/翻面 · 点击底部留言条可编辑墙面留言";
                 pwPageTxt.text = $"{pw.CurrentPage + 1} / {pw.GetRoomPageCount()} 页";
-                if (pwFarewellBtn != null) pwFarewellBtn.gameObject.SetActive(mem);
+                // 对外分支：告别/分手流程已移除，不再显示入口
+                if (pwFarewellBtn != null) pwFarewellBtn.gameObject.SetActive(false);
                 if (pwEasterEggObj != null) pwEasterEggObj.SetActive(FarewellFlow.Instance != null && FarewellFlow.Instance.IsDone);
                 if (pwEditNoteBtn != null) pwEditNoteBtn.gameObject.SetActive(!mem);
                 if (pwEditStripBtn != null) pwEditStripBtn.gameObject.SetActive(!mem);

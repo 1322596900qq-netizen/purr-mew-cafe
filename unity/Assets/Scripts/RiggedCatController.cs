@@ -27,8 +27,8 @@ public class RiggedCatController : MonoBehaviour
     }
 
     [Header("Identity & Personality")]
-    public string catKey = "qiqi";
-    public string displayName = "七七";
+    public string catKey = "cat01";
+    public string displayName = "猫猫";
     public string mbti = "INFJ";
     public string trait = "黏人争宠";
     public float idleScale = 1.0f;

@@ -29,7 +29,7 @@ public class PurrMewHud : MonoBehaviour
 
     bool lastPortrait;
     string selectedCatKey = "all"; // "all" or catKey
-    string hudFocusCatKey = "mashu";
+    string hudFocusCatKey = "cat01";
     bool colliderDebugOn;
     bool moodHudCollapsed;
     bool personalityOpen;
@@ -159,7 +159,7 @@ public class PurrMewHud : MonoBehaviour
         UiSpriteFactory.EnsureEventSystem();
         CatOutfitSystem.Ensure();
 
-        string[] keys = { "qiqi", "naiyou", "coco", "mashu" };
+        string[] keys = { "cat01" };
         for (int i = 0; i < keys.Length; i++)
         {
             var av = Resources.Load<Texture2D>("UI/avatar_" + keys[i]);
@@ -368,9 +368,9 @@ public class PurrMewHud : MonoBehaviour
         cHlg.childForceExpandWidth = true;
         cHlg.childForceExpandHeight = true;
 
-        string[] keys = { "qiqi", "naiyou", "coco", "mashu", "all" };
-        string[] names = { "七七", "奶油", "coco", "麻薯", "四猫" };
-        string[] catEmojis = { "🟠", "🤍", "🔵", "🤎", "🐾" };
+        string[] keys = { "cat01", "all" };
+        string[] names = { "猫猫", "猫猫" };
+        string[] catEmojis = { "🐾", "🐾" };
 
         for (int i = 0; i < keys.Length; i++)
         {
@@ -470,7 +470,7 @@ public class PurrMewHud : MonoBehaviour
         if (key == "all")
         {
             OrbitCameraTouch.Instance?.ApplyDefaultOverview(false);
-            CatAiCoordinator.Instance?.SetStatusMessage(IsMochiGone() ? "已切回三猫全览视角～" : "已切回四猫全览视角～");
+            CatAiCoordinator.Instance?.SetStatusMessage("已切回猫猫全览视角～");
         }
         else
         {
@@ -524,7 +524,7 @@ public class PurrMewHud : MonoBehaviour
         moodAvatarRaw.raycastTarget = false;
 
         // 头部：猫名 + MBTI + 性格标签 + ✕
-        moodNameTxt = UiSpriteFactory.CreateText("Name", card.transform, "麻薯", 13, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+        moodNameTxt = UiSpriteFactory.CreateText("Name", card.transform, "猫猫", 13, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
         moodNameTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
         moodNameTxt.rectTransform.anchorMax = new Vector2(0f, 1f);
         moodNameTxt.rectTransform.pivot = new Vector2(0f, 1f);
@@ -890,7 +890,7 @@ public class PurrMewHud : MonoBehaviour
         headEm.rectTransform.pivot = new Vector2(0f, 1f);
         headEm.rectTransform.anchoredPosition = new Vector2(12f, -13f);
 
-        persHeaderTxt = UiSpriteFactory.CreateText("PersHeader", card.transform, "猫咪档案 · 麻薯", 13, UiSpriteFactory.Hex("#ffebd2"), TextAnchor.MiddleLeft, FontStyle.Bold);
+        persHeaderTxt = UiSpriteFactory.CreateText("PersHeader", card.transform, "猫咪档案 · 猫猫", 13, UiSpriteFactory.Hex("#ffebd2"), TextAnchor.MiddleLeft, FontStyle.Bold);
         persHeaderTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
         persHeaderTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
         persHeaderTxt.rectTransform.offsetMin = new Vector2(30f, -34f);
@@ -922,7 +922,7 @@ public class PurrMewHud : MonoBehaviour
         csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        UiSpriteFactory.CreatePillButton("BtnExpandAll", card.transform, "展开全部四猫 ▼", 12, UiSpriteFactory.Hex("#443354"), UiSpriteFactory.Hex("#ffebd2"), () =>
+        UiSpriteFactory.CreatePillButton("BtnExpandAll", card.transform, "展开全部猫猫 ▼", 12, UiSpriteFactory.Hex("#443354"), UiSpriteFactory.Hex("#ffebd2"), () =>
         {
             personalityExpandedAll = !personalityExpandedAll;
             UpdatePersonalityPanelSize();
@@ -954,11 +954,11 @@ public class PurrMewHud : MonoBehaviour
         bool mochiGone = IsMochiGone();
         var active = GetFocusCat();
         persHeaderTxt.text = personalityExpandedAll
-            ? (mochiGone ? "三猫性格档案" : "四猫性格档案")
-            : ("猫咪档案 · " + (active != null ? active.displayName : "七七"));
+            ? "猫猫性格档案"
+            : ("猫咪档案 · " + (active != null ? active.displayName : "猫猫"));
         persExpandBtnTxt.text = personalityExpandedAll
             ? "收起只看当前 ▲"
-            : (mochiGone ? "展开全部三猫 ▼" : "展开全部四猫 ▼");
+            : "展开全部猫猫 ▼";
 
         var list = new List<RiggedCatController>();
         if (personalityExpandedAll)
@@ -1215,7 +1215,7 @@ public class PurrMewHud : MonoBehaviour
         }
 
         // 底部两按钮：✨ 四/三猫混搭试穿 | 全部脱下
-        UiSpriteFactory.CreateEmojiPillButton("BtnMixOutfits", card.transform, "✨", 14f, "四猫混搭试穿", 12, UiSpriteFactory.Hex("#5c4428"), UiSpriteFactory.Hex("#ffd085"), () =>
+        UiSpriteFactory.CreateEmojiPillButton("BtnMixOutfits", card.transform, "✨", 14f, "猫猫试穿", 12, UiSpriteFactory.Hex("#5c4428"), UiSpriteFactory.Hex("#ffd085"), () =>
         {
             string[] picks = { "bee", "mcd", "star_wizard", "santa", "green_dino", "royal_king", "purple_witch", "mushroom", "toothless", "floral_dress", "reindeer" };
             var cats = RiggedCatController.AllCats;
@@ -1268,8 +1268,8 @@ public class PurrMewHud : MonoBehaviour
     {
         bool mochiGone = IsMochiGone();
         var activeCat = selectedCatKey == "all" ? GetFocusCat() : CatAiCoordinator.Instance?.FindCatByKey(selectedCatKey);
-        outfitTargetBadgeTxt.text = selectedCatKey == "all" ? (mochiGone ? "当前：三猫" : "当前：四猫") : ("当前：" + (activeCat != null ? activeCat.displayName : selectedCatKey));
-        if (outfitMixBtnTxt != null) outfitMixBtnTxt.text = mochiGone ? "三猫混搭试穿" : "四猫混搭试穿";
+        outfitTargetBadgeTxt.text = selectedCatKey == "all" ? "当前：猫猫" : ("当前：" + (activeCat != null ? activeCat.displayName : selectedCatKey));
+        if (outfitMixBtnTxt != null) outfitMixBtnTxt.text = "猫猫试穿";
         string wornId = activeCat != null && CatOutfitSystem.Instance != null ? CatOutfitSystem.Instance.GetOutfit(activeCat) : "none";
         for (int i = 0; i < outfitCardIds.Count; i++)
         {
@@ -1703,13 +1703,13 @@ public class PurrMewHud : MonoBehaviour
         if (mochiGone)
         {
             if (selectedCatKey == "mashu") selectedCatKey = "all";
-            if (hudFocusCatKey == "mashu") hudFocusCatKey = "qiqi";
+            if (hudFocusCatKey == "mashu") hudFocusCatKey = "cat01";
         }
 
         for (int i = 0; i < catTabKeys.Count; i++)
         {
             if (catTabKeys[i] == "all")
-                catTabTxts[i].text = mochiGone ? "三猫" : "四猫";
+                catTabTxts[i].text = "猫猫";
             bool active = catTabKeys[i] == selectedCatKey;
             catTabBgs[i].color = active ? ColAmberActive : Color.clear;
             catTabTxts[i].color = active ? UiSpriteFactory.Hex("#261608") : new Color(0.95f, 0.92f, 0.98f);
