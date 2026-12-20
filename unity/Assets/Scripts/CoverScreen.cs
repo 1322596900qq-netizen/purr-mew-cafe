@@ -7,10 +7,11 @@ using UnityEngine.UI;
 public class CoverScreen : MonoBehaviour
 {
     public const string FarewellKey = "purr_mew_farewell_v1";
-    const string BeforeLandscapeRes = "Covers/cover_before_mashu_landscape";
-    const string BeforePortraitRes = "Covers/cover_before_mashu_portrait";
-    const string AfterLandscapeRes = "Covers/cover_after_no_mashu_landscape";
-    const string AfterPortraitRes = "Covers/cover_after_no_mashu_portrait";
+    // 对外分支：统一使用新猫咖插画（分手前后同一张，横屏用同一张裁切）
+    const string BeforeLandscapeRes = "Covers/cover_new_landscape";
+    const string BeforePortraitRes = "Covers/cover_new_portrait";
+    const string AfterLandscapeRes = "Covers/cover_new_landscape";
+    const string AfterPortraitRes = "Covers/cover_new_portrait";
     const string AppLogoRes = "UI/app_logo";
 
     public static CoverScreen Instance => instance;

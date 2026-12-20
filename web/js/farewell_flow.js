@@ -38,9 +38,9 @@ window.FarewellFlow = (function () {
     root.className = 'fw-root fw-white-mode fw-cover-mode';
     root.setAttribute('data-step', 'boot_title');
     root.innerHTML =
-      '<div class="fw-cover" aria-hidden="true" style="background:radial-gradient(120% 90% at 50% 18%, #f6e7d6 0%, #e9cdb4 38%, #c99a76 72%, #8a5a3c 100%);"></div>' +
+      '<div class="fw-cover" aria-hidden="true" style="background:#f3e6d6 url(\'assets/cover_new.jpg\') center/cover no-repeat;"></div>' +
       '<div class="fw-epilogue-stage fw-epi-show" id="fw-title-stage">' +
-        '<div class="fw-title-logo" style="display:flex;align-items:center;justify-content:center;font-size:34px;border-radius:22px;background:rgba(255,248,239,0.9);color:#7c583c;box-shadow:0 8px 24px rgba(58,34,16,0.18)">🐾</div>' +
+        '<img class="fw-title-logo" src="assets/logo_new.jpg" alt="呼噜喵语馆" style="object-fit:contain;border-radius:18px;" />' +
         '<h1 class="fw-title-name">呼噜喵语馆</h1>' +
         '<p class="fw-title-sub">温暖的小屋，一直在这里等你</p>' +
         '<div class="fw-title-actions">' +
