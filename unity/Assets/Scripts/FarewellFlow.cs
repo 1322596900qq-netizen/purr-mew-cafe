@@ -76,7 +76,7 @@ public class FarewellFlow : MonoBehaviour
     {
         "午后的光落在木地板上。", "相册翻开时有点旧了。", "书架上还摆着一排小书。", "窗外的风很轻。", "桌上有一杯温水。",
         "墙角的绿植长高了。", "地毯上留着几个脚印。", "猫窝里还有余温。", "灯一直亮着。", "相框安静地挂着。",
-        "小胖在屋里绕了一圈。", "窗帘被风吹起一点。", "木门开着一条缝。", "走廊尽头是暖光。", "沙发看起来很软。",
+        "臭臭在屋里绕了一圈。", "窗帘被风吹起一点。", "木门开着一条缝。", "走廊尽头是暖光。", "沙发看起来很软。",
         "唱片机停在一首歌上。", "柜子上有半盒茶叶。", "冰箱上贴着便签。", "院子里有细细的水声。", "石阶被磨得发亮。",
         "壁炉里的火还在响。", "圣诞树上挂着旧挂饰。", "雪落在窗台上。", "桌上的电脑没关。", "两个人偶坐在角落。",
         "书页被翻到中间。", "台灯罩着黄色的光。", "厨房飘着饭菜香。", "餐具洗好放在架子上。", "屋里保持着原样。",
@@ -496,7 +496,7 @@ public class FarewellFlow : MonoBehaviour
                 {
                     step = s, emoji = "🥺🐾", pacing = PacingKind.Dusk, dim = DimLevel.Medium,
                     theme = CardTheme.Dusk, showCancel = true,
-                    text = "旧照片会全部清空，小胖会留在猫咖里。",
+                    text = "旧照片会全部清空，臭臭会留在猫咖里。",
                     buttons = new[]
                     {
                         new StepButtonSpec { label = "确定", kind = BtnKind.Primary, targetStep = Step.B3, transitionPacing = PacingKind.Dusk, setsDeleteMochi = true }
@@ -629,7 +629,7 @@ public class FarewellFlow : MonoBehaviour
             new ProgressStage { from = 0f,  to = 20f,  sec = 10.2f, text = "正在把墙上的照片一张张取下…" },
             new ProgressStage { from = 20f, to = 42f,  sec = 10.4f, text = "正在清空回忆…" },
             new ProgressStage { from = 42f, to = 64f,  sec = 10.0f, text = "正在擦去留言…" },
-            new ProgressStage { from = 64f, to = 84f,  sec = 10.8f, text = deleteMochiChoice ? "小胖正在离开这面墙…" : "小胖会留在猫咖里…" },
+            new ProgressStage { from = 64f, to = 84f,  sec = 10.8f, text = deleteMochiChoice ? "臭臭正在离开这面墙…" : "臭臭会留在猫咖里…" },
             new ProgressStage { from = 84f, to = 100f, sec = 10.2f, text = "正在换上新的空白相框…" }
         };
         progStageIdx = 0;

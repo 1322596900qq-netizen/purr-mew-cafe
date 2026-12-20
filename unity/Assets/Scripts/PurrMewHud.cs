@@ -369,7 +369,7 @@ public class PurrMewHud : MonoBehaviour
         cHlg.childForceExpandHeight = true;
 
         string[] keys = { "all", "cat01" };
-        string[] names = { "全景", "小胖" };
+        string[] names = { "全景", "臭臭" };
         string[] catEmojis = { "🐾", "🐾" };
 
         for (int i = 0; i < keys.Length; i++)

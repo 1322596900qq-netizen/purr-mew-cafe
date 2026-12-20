@@ -13,29 +13,29 @@ window.CatPersonality = (function () {
   const PROFILES = {
     cat01: {
       key: 'cat01',
-      name: '小胖',
-      mbti: 'ENFP',
-      trait: '活泼好动',
-      accent: '#d9a066',
-      desc: '小胖：自带热闹气场的小猫，爱玩爱闹，看到玩具球就冲过去。',
-      idleScale: 0.25,
-      jumpMult: 2.0,
-      scratchMult: 1.1,
-      cozyGroomMult: 0.72,
-      clingyMult: 1.1,
-      initCraving: 52,
-      cravingRate: 1.22,
-      initToilet: 38,
-      toiletRate: 1.15,
-      initSleepy: 26,
-      sleepyRate: 0.85,
-      initPlay: 64,
-      playRate: 1.35
+      name: '臭臭',
+      mbti: 'ISFP',
+      trait: '懒懒的',
+      accent: '#cfc9c2',
+      desc: '臭臭：银白色的长毛小猫，慢热又温柔，最爱瘫在阳光里发呆打盹。',
+      idleScale: 1.65,
+      jumpMult: 0.7,
+      scratchMult: 0.6,
+      cozyGroomMult: 1.3,
+      clingyMult: 1.0,
+      initCraving: 28,
+      cravingRate: 0.85,
+      initToilet: 22,
+      toiletRate: 0.85,
+      initSleepy: 58,
+      sleepyRate: 1.3,
+      initPlay: 22,
+      playRate: 0.7
     }
   };
 
   const NAME_TO_KEY = {
-    '猫猫': 'cat01'
+    '臭臭': 'cat01'
   };
 
   function resolveKey(keyOrCat) {

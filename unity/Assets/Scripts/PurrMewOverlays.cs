@@ -88,7 +88,7 @@ public class PurrMewOverlays : MonoBehaviour
         topBar.rectTransform.offsetMin = new Vector2(14f, -66f);
         topBar.rectTransform.offsetMax = new Vector2(-14f, -10f);
 
-        pwTitleTxt = UiSpriteFactory.CreateText("PwTitle", topBar.transform, "小胖回忆（共 190 张 · 每页 10 张）", 15, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+        pwTitleTxt = UiSpriteFactory.CreateText("PwTitle", topBar.transform, "臭臭回忆（共 190 张 · 每页 10 张）", 15, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
         pwTitleTxt.rectTransform.anchorMin = new Vector2(0f, 0.5f);
         pwTitleTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
         pwTitleTxt.rectTransform.offsetMin = new Vector2(16f, -2f);
@@ -635,7 +635,7 @@ public class PurrMewOverlays : MonoBehaviour
                 pwTitleTxt.fontSize = port ? 13 : 15;
                 pwSubTxt.fontSize = port ? 10 : 11;
                 pwTitleTxt.text = mem
-                    ? (port ? $"小胖回忆（{total} 张）" : $"小胖回忆（共 {total} 张 · 每页 10 张）")
+                    ? (port ? $"臭臭回忆（{total} 张）" : $"臭臭回忆（共 {total} 张 · 每页 10 张）")
                     : (port ? $"我的照片墙（{total} 张）" : $"我的照片墙（共 {total} 张 · 每页 10 张）");
                 pwSubTxt.text = mem
                     ? (port ? "轻点照片看原比例全图，留言在下方" : "轻点照片放大 · 再点一下或点「逐张浏览」看原比例全图，留言在照片下方")

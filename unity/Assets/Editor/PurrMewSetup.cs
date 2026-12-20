@@ -62,9 +62,9 @@ public static class PurrMewSetup
         // 3. 对外分支：原四只猫（七七 / 奶油 / coco / 麻薯）已移除，只保留 1 只中性占位猫 cat01。
         //    接入新猫：把新的 Cat_xxx.pmcat 放进 Assets/PurrMew/Cats，并在这里加一行 SpawnCat 即可。
         var catsRoot = new GameObject("Cats");
-        SpawnCat(catsRoot.transform, "cat01", "小胖", "ENFP", "活泼好动",
+        SpawnCat(catsRoot.transform, "cat01", "臭臭", "ISFP", "懒懒的",
             scale: 1.6f, pos: new Vector3(0.2f, 0.05f, 0.6f), yawDeg: 30f,
-            idleScale: 1.0f, scratchMult: 1.0f, cozyMult: 1.0f, rubHand: false);
+            idleScale: 1.65f, scratchMult: 0.6f, cozyMult: 1.3f, rubHand: false);
 
         // 4. 主相机 + 触摸轨道控制器
         var camGo = new GameObject("Main Camera");
@@ -150,7 +150,7 @@ public static class PurrMewSetup
         ctrl.furUserEnabled = false;
 
         // 对外分支：统一使用中性面部贴图（不再引用任何一只原有猫咪的脸）
-        ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceNeutral.png");
+        ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceChouchou.png");
         ctrl.faceClosedTexture = ctrl.faceOpenTexture;
     }
 

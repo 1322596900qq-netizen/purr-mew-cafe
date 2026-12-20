@@ -586,7 +586,7 @@
   // 接入新猫：把模型放进 cat_mesh_data.js，再往 CAT_ROSTER 里加一项即可；
   // 若想一只猫都不要，把 CAT_ROSTER 设为 []（HUD 与交互会自动降级）。
   const CAT_ROSTER = [
-    { key: 'cat01', name: '小胖', scale: 1.1, startPos: { x: 0.2, z: 0.6 }, startYaw: 0.4 }
+    { key: 'cat01', name: '臭臭', scale: 1.1, startPos: { x: 0.2, z: 0.6 }, startYaw: 0.4 }
   ];
   const cats = [];
   const catByKey = {};
@@ -962,7 +962,7 @@
       const mem = (api.getAllMemoryPhotos && api.getAllMemoryPhotos()) || [];
       mem.forEach((m) => {
         if (!m || !m.src) return;
-        items.push({ kind: 'memory', src: m.src, title: m.title || '小胖回忆', date: m.date || '', note: m.note || '' });
+        items.push({ kind: 'memory', src: m.src, title: m.title || '臭臭回忆', date: m.date || '', note: m.note || '' });
       });
     } else if (api && api.getPhotosSync) {
       api.getPhotosSync().forEach((p) => {
@@ -1756,7 +1756,7 @@
       if (pwBarWall) pwBarWall.classList.add('hidden');
       if (pwBarCard) pwBarCard.classList.remove('hidden');
     } else {
-      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 小胖回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
+      if (pwTitleEl) pwTitleEl.textContent = readOnly ? ('🖼️ 臭臭回忆（共 ' + shownTotal + ' 张 · 每页 10 张）') : ('🖼️ 我的相册（共 ' + total + ' 格 · 每页 10 张）');
       if (pwSubEl) pwSubEl.textContent = readOnly ? '轻点照片放大 · 再点一下或点「🔍 看大图」看原比例全图，留言在照片下方' : '轻点照片放大 · 再点一下看大图，可导入照片 / 给照片下方写留言';
       if (pwBarWall) pwBarWall.classList.remove('hidden');
       if (pwBarCard) pwBarCard.classList.add('hidden');
