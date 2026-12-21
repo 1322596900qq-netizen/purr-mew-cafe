@@ -1728,7 +1728,7 @@ window.DecorSystem = (function () {
     };
 
     // v10.9.2：不放相册墙的房间（公寓厨房保留为空）
-    const NO_PHOTO_WALL_ROOMS = { apt_kitchen: true };
+    const NO_PHOTO_WALL_ROOMS = { apt_kitchen: true, fuji_station: true, fuji_shrine: true };
 
     function getBackWalls(meta) {
       const spec = ROOM_WALL_SPECS[currentRoomId];
