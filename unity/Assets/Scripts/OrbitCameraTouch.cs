@@ -62,6 +62,9 @@ public class OrbitCameraTouch : MonoBehaviour
     Vector3 ballThrowVel;
     bool pressedPhotoWallEntry;
     float lastPinch;
+    Vector2 lastTwoFingerMid;
+    bool twoFingerGesture;
+    bool suppressSingleUntilRelease;
     bool lastPortrait;
 
     static readonly List<RaycastResult> s_uiHits = new List<RaycastResult>(16);
@@ -350,24 +353,44 @@ public class OrbitCameraTouch : MonoBehaviour
 
     void HandleInput()
     {
+        if (Input.touchCount == 0)
+        {
+            twoFingerGesture = false;
+            suppressSingleUntilRelease = false;
+        }
+
         if (Input.touchCount >= 2)
         {
-            if (CatAiCoordinator.Instance != null && CatAiCoordinator.Instance.HeldCat != null)
-                CatAiCoordinator.Instance.ReleaseHeldCat();
-            pressCandidateCat = null;
-            IsShowingHoldRing = false;
-            if (PhotoWallSystem.Instance != null && PhotoWallSystem.Instance.IsPhotoWallMode) return;
             Touch a = Input.GetTouch(0);
             Touch b = Input.GetTouch(1);
+            Vector2 mid = (a.position + b.position) * 0.5f;
             float d = Vector2.Distance(a.position, b.position);
-            if (a.phase == TouchPhase.Began || b.phase == TouchPhase.Began) lastPinch = d;
-            else
+            bool gestureStart = !twoFingerGesture || a.phase == TouchPhase.Began || b.phase == TouchPhase.Began;
+            if (gestureStart)
+            {
+                CancelPress();
+                lastPinch = d;
+                lastTwoFingerMid = mid;
+            }
+            twoFingerGesture = true;
+            suppressSingleUntilRelease = true;
+            IsShowingHoldRing = false;
+            if (PhotoWallSystem.Instance != null && PhotoWallSystem.Instance.IsPhotoWallMode)
+            {
+                dragged = true;
+                return;
+            }
+            if (!gestureStart)
             {
                 gliding = false;
+                // 双指捏合缩放
                 float step = (d - lastPinch) * Mathf.Max(0.02f, targetDistance * 0.0028f);
                 targetDistance = Mathf.Clamp(targetDistance - step, minDistance, maxDistance);
+                // 双指同时拖动平移镜头（沿地面跟随手指）
+                PanByScreenDelta(mid - lastTwoFingerMid);
             }
             lastPinch = d;
+            lastTwoFingerMid = mid;
             dragged = true;
             return;
         }
@@ -375,6 +398,17 @@ public class OrbitCameraTouch : MonoBehaviour
         if (Input.touchCount == 1)
         {
             Touch t = Input.GetTouch(0);
+            if (suppressSingleUntilRelease)
+            {
+                // 双指手势中抬起一根手指：避免剩余手指误触发旋转/点击；只有全新落指才恢复正常单指操作
+                if (t.phase != TouchPhase.Began)
+                {
+                    lastPointerPos = t.position;
+                    return;
+                }
+                twoFingerGesture = false;
+                suppressSingleUntilRelease = false;
+            }
             if (t.phase == TouchPhase.Began) BeginPress(t.position);
             else if ((t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary) && !pointerStartedOnUI)
             {
@@ -385,6 +419,21 @@ public class OrbitCameraTouch : MonoBehaviour
             }
             else if ((t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) && !pointerStartedOnUI)
                 EndPress(t.position);
+            return;
+        }
+
+        // 桌面端调试：鼠标右键/中键拖动同样平移镜头（与 Web OrbitControls 右键平移一致）
+        if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !IsPointerOverUI(Input.mousePosition))
+        {
+            CancelPress();
+            lastPointerPos = Input.mousePosition;
+        }
+        if ((Input.GetMouseButton(1) || Input.GetMouseButton(2)) && !IsPointerOverUI(Input.mousePosition))
+        {
+            Vector2 panCur = Input.mousePosition;
+            gliding = false;
+            PanByScreenDelta(panCur - lastPointerPos);
+            lastPointerPos = panCur;
             return;
         }
 
@@ -406,6 +455,35 @@ public class OrbitCameraTouch : MonoBehaviour
             gliding = false;
             float zoomStep = Mathf.Max(0.45f, targetDistance * 0.12f);
             targetDistance = Mathf.Clamp(targetDistance - wheel * zoomStep, minDistance, maxDistance);
+        }
+    }
+
+    // 双指（或鼠标右/中键）拖动平移：镜头目标沿地面跟随手指，并限制在当前房间边界内
+    void PanByScreenDelta(Vector2 screenDelta)
+    {
+        if (screenDelta.sqrMagnitude < 0.0001f) return;
+        var cam = GetComponent<Camera>();
+        if (cam == null) return;
+
+        followCat = null;
+        float worldPerPixel = 2f * targetDistance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1f, Screen.height);
+        Vector3 right = transform.right;
+        right.y = 0f;
+        Vector3 forward = transform.forward;
+        forward.y = 0f;
+        if (right.sqrMagnitude < 0.0001f || forward.sqrMagnitude < 0.0001f) return;
+        right.Normalize();
+        forward.Normalize();
+        float foreshorten = Mathf.Max(0.45f, Mathf.Abs(transform.forward.y));
+        Vector3 move = (-right * screenDelta.x - forward * (screenDelta.y / foreshorten)) * worldPerPixel;
+        targetFocus += move;
+        targetFocus.y = focusPoint.y;
+
+        var spec = RoomManager.Instance != null ? RoomManager.Instance.ActiveSpec : null;
+        if (spec != null)
+        {
+            targetFocus.x = Mathf.Clamp(targetFocus.x, spec.bounds.minX, spec.bounds.maxX);
+            targetFocus.z = Mathf.Clamp(targetFocus.z, spec.bounds.minZ, spec.bounds.maxZ);
         }
     }
 

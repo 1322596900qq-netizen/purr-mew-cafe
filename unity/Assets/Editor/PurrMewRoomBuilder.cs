@@ -65,7 +65,7 @@ public static class PurrMewRoomBuilder
         public SakuraInstance[] instances;
     }
 
-    [MenuItem("PurrMew/Build All 11 Room Prefabs")]
+    [MenuItem("PurrMew/Build All 13 Room Prefabs")]
     public static int BuildAllRooms()
     {
         Directory.CreateDirectory(RoomsResDir);
@@ -82,10 +82,11 @@ public static class PurrMewRoomBuilder
         built += BuildGpt6Room() ? 1 : 0;
         built += BuildAptRoom("apt_living") ? 1 : 0;
         built += BuildAptRoom("apt_kitchen") ? 1 : 0;
+        built += PurrMewFujiRoomsBuilder.BuildAllFujiRooms();
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-        Debug.Log($"[PurrMewRoomBuilder] Built {built}/11 room prefabs into {RoomsResDir}");
+        Debug.Log($"[PurrMewRoomBuilder] Built {built}/{RoomDefinitions.Catalog.Length} room prefabs into {RoomsResDir}");
         return built;
     }
 

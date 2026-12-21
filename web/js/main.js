@@ -5990,7 +5990,7 @@
   window._photoWallDebug = {
     enter: function () {
       let pw = decor && decor.findPhotoWall ? decor.findPhotoWall() : null;
-      const noPwRoom = room && (room.id === 'sakura' || room.id === 'apt_kitchen');
+      const noPwRoom = room && (room.id === 'sakura' || room.id === 'apt_kitchen' || room.id === 'fuji_station' || room.id === 'fuji_shrine');
       if (!pw && decor && decor.addItem && !noPwRoom) {
         decor.addItem('photo_wall', 0, -4, 0, true, false);
         pw = decor.findPhotoWall();
@@ -6204,7 +6204,7 @@
     };
   })();
 
-  // 进入房间时的场景提示卡（v12.1: 全 11 间房与 Unity 100% 同步）
+  // 进入房间时的场景提示卡（全 13 间房与 Unity 100% 同步）
   const ROOM_INTRO_TEXTS = {
     xmas_duplex: { title: '圣诞双层小屋', sub: '双层木屋里亮着暖灯，壁炉烧得正旺，窗外的雪落得很轻。' },
     christmas:   { title: '圣诞阁楼',     sub: '壁炉噼啪作响，暖光里藏着整个冬天的温柔。' },
@@ -6216,7 +6216,9 @@
     apt_living:  { title: '阳光公寓客厅', sub: '午后的阳光铺满整间客厅，小猫正懒洋洋地巡逻。' },
     gpt6:        { title: '软陶书房',     sub: '软陶书房很安静，书桌上摊着一本翻开的书。' },
     apt_kitchen: { title: '阳光公寓厨房', sub: '厨房飘着饭菜香，台面上还放着刚洗好的碗。' },
-    anuj:        { title: '13 暖橘屋',    sub: '橘色灯光裹着小小的房间，陪着小猫慢慢消磨夜晚。' }
+    anuj:        { title: '13 暖橘屋',    sub: '橘色灯光裹着小小的房间，陪着小猫慢慢消磨夜晚。' },
+    fuji_station: { title: '富士山樱花站', sub: '开往春天的小火车停满樱花，小猫在站台边等下一班车。' },
+    fuji_shrine:  { title: '樱花神社',    sub: '穿过鸟居与石灯笼，在樱花树下许一个愿望。' }
   };
   let roomIntroTimer = null;
   function hideRoomIntro() {

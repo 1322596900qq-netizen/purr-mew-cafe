@@ -203,7 +203,9 @@ window.RoomManager = (function () {
     { id: 'apt_living',  label: '🛋️ 公寓客厅',   short: '公寓客厅' },
     { id: 'gpt6',        label: '🧸 软陶书房',   short: '软陶书房' },
     { id: 'apt_kitchen', label: '🍳 公寓厨房',   short: '公寓厨房' },
-    { id: 'anuj',        label: '🍑 13 暖橘屋',  short: '13暖橘屋' }
+    { id: 'anuj',        label: '🍑 13 暖橘屋',  short: '13暖橘屋' },
+    { id: 'fuji_station', label: '🚉 富士山樱花站', short: '富士樱站' },
+    { id: 'fuji_shrine',  label: '⛩️ 樱花神社',   short: '樱花神社' }
   ];
 
   function createManager(scene, lights) {
@@ -278,6 +280,8 @@ window.RoomManager = (function () {
           });
         } else if (roomId === 'sakura') {
           built = await window.SakuraRoom.buildSakura(scene);
+        } else if (roomId === 'fuji_station' || roomId === 'fuji_shrine') {
+          built = await window.FujiSceneRoom.build(scene, roomId);
         } else if (roomId === 'christmas') {
           built = await window.ChristmasLoftRoom.buildChristmas(scene);
         } else if (roomId === 'xmas_duplex') {

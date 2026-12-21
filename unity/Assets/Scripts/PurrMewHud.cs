@@ -150,7 +150,7 @@ public class PurrMewHud : MonoBehaviour
     };
     static readonly string[] BarLabels = { "心情", "馋度", "如厕", "困困", "想玩" };
     static readonly string[] BarEmojis = { "😊", "😋", "🚽", "😴", "🧶" };
-    static readonly string[] RoomEmojis = { "🎅", "🎄", "🔥", "🛏️", "🌸", "💜", "🌌", "🛋️", "🧸", "🍳", "🍑" };
+    static readonly string[] RoomEmojis = { "🎅", "🎄", "🔥", "🛏️", "🌸", "💜", "🌌", "🛋️", "🧸", "🍳", "🍑", "🚉", "⛩️" };
 
     void Awake()
     {
