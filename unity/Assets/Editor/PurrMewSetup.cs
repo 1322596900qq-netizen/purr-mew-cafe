@@ -23,7 +23,7 @@ public static class PurrMewSetup
 
         // 1. 预装配全部 11 套房间到 Assets/Resources/Rooms/<id>.prefab
         int builtRooms = PurrMewRoomBuilder.BuildAllRooms();
-        Debug.Log($"[PurrMewSetup] Pre-built {builtRooms}/11 rooms.");
+        Debug.Log($"[PurrMewSetup] Pre-built {builtRooms}/{RoomDefinitions.Catalog.Length} rooms.");
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -103,7 +103,7 @@ public static class PurrMewSetup
 
         ConfigurePlayer();
         AssetDatabase.SaveAssets();
-        Debug.Log("[PurrMewSetup] Built complete 11-room + 4-cat Purr Mew Cafe scene: " + ScenePath);
+        Debug.Log("[PurrMewSetup] Built complete " + RoomDefinitions.Catalog.Length + "-room + 4-cat Purr Mew Cafe scene: " + ScenePath);
     }
 
     static void SpawnCat(

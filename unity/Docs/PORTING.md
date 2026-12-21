@@ -14,7 +14,7 @@
 
 | Web 原模块 (`web/js/`) | Unity C# 模块 (`unity/Assets/Scripts/` & `Editor/`) | 核心职责与任务 1/2 修复承接 |
 |---|---|---|
-| `main.js`（启动、质量档位、总控） | `GameManager.cs`、`QualityManager.cs`、`PurrMewHud.cs`、`OrbitCameraTouch.cs` | 封面→耳机提示→首房启动流；低/中/高三档画质 + 120 帧 P95/FPS/内存采样；触摸旋转/双指缩放/长按拎猫/点击摸头与踢球 |
+| `main.js`（启动、质量档位、总控） | `GameManager.cs`、`QualityManager.cs`、`PurrMewHud.cs`、`OrbitCameraTouch.cs` | 封面→耳机提示→首房启动流；低/中/高三档画质 + 120 帧 P95/FPS/内存采样；触摸旋转/双指缩放与平移（右键/中键拖动亦可平移）/长按拎猫/点击摸头与踢球 |
 | `main.js`（猫咪 AI 调度、互动、跳跃） | `CatAiCoordinator.cs` | **完整承接任务 2 修复**：统一 `IsCatFree`/`IsCatBusy` 仲裁、设施单槽位原子抢占 + 2.5s 退避、全异步阶段硬超时（approach 11.5s / stall 3.2s / enter 2s / jump 4.5s / exit 1.5s）、高台急需如厕/饥饿下跳、统一 `ResetAllCatAI()` |
 | `rigged_cat_controller.js` | `RiggedCatController.cs` | 22 骨骼动画、4 姿态混合形、睁/闭眼贴图切换、12,000 丝绒绒毛 LOD、5 维需求（心情/馋意/便意/困意/玩心）、悬浮表情气泡 |
 | `cat_personality.js` | `CatPersonality.cs` | 原样保留四猫中文性格档案（七七 INFJ / 奶油 ISTP / coco ISFP / 麻薯 ENTP）、需求增长速率与评级文案 |

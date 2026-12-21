@@ -19,6 +19,8 @@ window.RoomRenovation = (function () {
     ivan:        { floor: 0x52426e, wall: 0x6f5d8f },
     anuj:        { floor: 0xd9a882, wall: 0xf0c9ab },
     sakura:      { floor: 0x7fae6a, wall: 0xd9c3a5 },
+    fuji_station: { floor: 0x7fae6a, wall: 0xcfe7ff },
+    fuji_shrine:  { floor: 0x7fae6a, wall: 0xcfe7ff },
     christmas:   { floor: 0x6b3f2a, wall: 0x3d2a45 },
     xmas_duplex: { floor: 0x8a6238, wall: 0x3f6b45 }
   };

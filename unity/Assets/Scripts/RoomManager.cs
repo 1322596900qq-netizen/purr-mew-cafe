@@ -202,7 +202,8 @@ public class RoomManager : MonoBehaviour
     void ApplyLightingAndBg()
     {
         if (ActiveSpec == null) return;
-        bool isSakura = ActiveSpec.id == "sakura";
+        bool isOutdoor = ActiveSpec.id == "sakura";
+        bool isFujiGarden = ActiveSpec.id == "fuji_station" || ActiveSpec.id == "fuji_shrine";
         // 所有 11 套房间外侧统一使用樱花庭院的大气蓝天白云日月星空穹顶！
         EnsureSkyDome();
         if (skyDomeGo != null)
@@ -237,7 +238,7 @@ public class RoomManager : MonoBehaviour
         }
         // Calibrated vivid daytime lighting paired with ACESFilmic rolloff in PurrMewPBRVertexColor
         bool isBrightPastel = ActiveSpec.id == "sooah" || ActiveSpec.id == "gpt6";
-        float dayBoost = isBrightPastel ? 0.88f : (isSakura ? 1.18f : 1.26f);
+        float dayBoost = isBrightPastel ? 0.88f : (isFujiGarden ? 1.0f : (isOutdoor ? 1.18f : 1.26f));
         if (sunLight != null)
         {
             float baseSun = IsNight ? ActiveSpec.sunNightIntensity : (ActiveSpec.sunDayIntensity * dayBoost);
@@ -246,13 +247,14 @@ public class RoomManager : MonoBehaviour
         }
         if (fillLight != null)
         {
-            float fillMul = isBrightPastel ? 0.85f : 1.30f;
-            float baseFill = IsNight ? ActiveSpec.fillNightIntensity : Mathf.Max(isBrightPastel ? 0.28f : 0.42f, ActiveSpec.fillDayIntensity * fillMul);
+            float fillMul = isBrightPastel ? 0.85f : (isFujiGarden ? 1.0f : 1.30f);
+            float fillFloor = isBrightPastel ? 0.28f : (isFujiGarden ? 0.12f : 0.42f);
+            float baseFill = IsNight ? ActiveSpec.fillNightIntensity : Mathf.Max(fillFloor, ActiveSpec.fillDayIntensity * fillMul);
             fillLight.intensity = baseFill * FarewellDimFactor;
             fillLight.color = IsNight ? ActiveSpec.fillNightColor : new Color(1.0f, 0.94f, 0.88f);
         }
         float h = (IsNight ? ActiveSpec.hemiNightIntensity : ActiveSpec.hemiDayIntensity) * FarewellDimFactor;
-        float hMul = IsNight ? 1.12f : (isBrightPastel ? 0.85f : 1.24f);
+        float hMul = IsNight ? 1.12f : (isBrightPastel ? 0.85f : (isFujiGarden ? 1.0f : 1.24f));
         float hLin = Mathf.Pow(Mathf.Clamp(h * hMul, 0.04f, 1.65f), 0.65f);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = new Color(1.0f, 0.975f, 0.945f) * hLin;
@@ -260,7 +262,7 @@ public class RoomManager : MonoBehaviour
         RenderSettings.ambientGroundColor = new Color(0.66f, 0.59f, 0.68f) * hLin;
 
         // Global PBR vibrancy & warm bounce fill lift (scales cleanly with day/night & Farewell dim!)
-        float lift = IsNight ? 0.06f : (isBrightPastel ? 0.05f : (isSakura ? 0.14f : 0.18f));
+        float lift = IsNight ? 0.06f : (isBrightPastel ? 0.05f : (isFujiGarden ? 0.04f : (isOutdoor ? 0.14f : 0.18f)));
         Shader.SetGlobalFloat("_PurrAmbientLift", lift);
         Shader.SetGlobalFloat("_PurrFarewellDim", FarewellDimFactor);
     }

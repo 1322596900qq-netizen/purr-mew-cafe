@@ -84,7 +84,7 @@ public static class PurrMewVerificationTest
             InvokeMethod(gm, "Start");
 
             // ---------- Scenario A: 11 房资源 + 4 高模骨骼猫完整装配 ----------
-            report.scenarios.Add(RunScenario("A", "11 房 Prefab + 4 高模骨骼猫与贴图校验", () =>
+            report.scenarios.Add(RunScenario("A", $"{RoomDefinitions.Catalog.Length} 房 Prefab + 4 高模骨骼猫与贴图校验", () =>
             {
                 int okRooms = 0;
                 int totalMeshes = 0;
@@ -104,8 +104,8 @@ public static class PurrMewVerificationTest
                     if (c != null && c.bodyRenderer != null && c.furRenderer != null && c.faceOpenTexture != null && c.faceClosedTexture != null)
                         okCats++;
                 }
-                bool pass = okRooms == 11 && okCats == 4;
-                return (pass, $"rooms={okRooms}/11 (meshes={totalMeshes}), riggedCats={okCats}/4");
+                bool pass = okRooms == RoomDefinitions.Catalog.Length && okCats == 4;
+                return (pass, $"rooms={okRooms}/{RoomDefinitions.Catalog.Length} (meshes={totalMeshes}), riggedCats={okCats}/4");
             }));
 
             // ---------- Scenario B: 4 猫 AI + ToyBall 60s (1200 ticks) 稳定性模拟 ----------
@@ -144,7 +144,7 @@ public static class PurrMewVerificationTest
             }));
 
             // ---------- Scenario C: 11 房双轮高频切房 (22 次) 与 LRU 显存淘汰 ----------
-            report.scenarios.Add(RunScenario("C", "11 房双轮连续切房 (22 次) + LRU 缓存上限", () =>
+            report.scenarios.Add(RunScenario("C", $"{RoomDefinitions.Catalog.Length} 房双轮连续切房 ({RoomDefinitions.Catalog.Length * 2} 次) + LRU 缓存上限", () =>
             {
                 var rm = RoomManager.Instance;
                 int maxAllowed = QualityManager.Instance != null ? QualityManager.Instance.MaxCachedRooms : 1;
@@ -161,7 +161,7 @@ public static class PurrMewVerificationTest
                         if (alloc > peakAlloc) peakAlloc = alloc;
                     }
                 }
-                bool pass = switches == 22 && maxObserved <= maxAllowed;
+                bool pass = switches == RoomDefinitions.Catalog.Length * 2 && maxObserved <= maxAllowed;
                 return (pass, $"switches={switches}, maxCached={maxObserved} (limit={maxAllowed}), active={rm.ActiveRoomId}");
             }));
 

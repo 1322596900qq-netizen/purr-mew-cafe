@@ -52,6 +52,30 @@ public static class RoomDefinitions
                 isScratchable = scratchable
             };
         }
+
+        public static ObstacleDef BoxUnity(string name, float minX, float maxX, float minZ, float maxZ, float maxY, bool scratchable = false, bool desk = false)
+        {
+            return new ObstacleDef
+            {
+                name = name, isCircle = false,
+                minX = minX, maxX = maxX, minZ = minZ, maxZ = maxZ,
+                x = (minX + maxX) * 0.5f, z = (minZ + maxZ) * 0.5f,
+                minY = 0f, maxY = maxY, topY = maxY,
+                isScratchable = scratchable, isDesk = desk
+            };
+        }
+
+        public static ObstacleDef CircleUnity(string name, float x, float z, float r, float maxY, bool scratchable = false)
+        {
+            return new ObstacleDef
+            {
+                name = name, isCircle = true,
+                x = x, z = z, r = r,
+                minX = x - r, maxX = x + r, minZ = z - r, maxZ = z + r,
+                minY = 0f, maxY = maxY, topY = maxY,
+                isScratchable = scratchable
+            };
+        }
     }
 
     public struct RugDef
@@ -70,6 +94,11 @@ public static class RoomDefinitions
         public static DecorPlacement FromWeb(string type, float wx, float wz, float wRotRad)
         {
             return new DecorPlacement { type = type, x = -wx, z = wz, rotYDeg = -wRotRad * Mathf.Rad2Deg };
+        }
+
+        public static DecorPlacement FromUnity(string type, float x, float z, float rotYDeg)
+        {
+            return new DecorPlacement { type = type, x = x, z = z, rotYDeg = rotYDeg };
         }
     }
 
@@ -547,6 +576,150 @@ public static class RoomDefinitions
                 photoWallPos = WebPos(-5.62f, 5.75f, 2.78f),
                 photoWallRotYDeg = -90f,
                 photoWallScale = 0.90f
+            },
+
+            // 12. fuji_station（小小星球·富士山樱花电车站）
+            new RoomSpec
+            {
+                id = "fuji_station", label = "富士山樱花站", shortLabel = "富士樱站",
+                introTitle = "富士山樱花站",
+                introSub = "开往春天的小火车停满樱花，小猫在站台边等下一班车。",
+                bounds = new RectBounds { minX = -8.8f, maxX = 8.8f, minZ = -3.5f, maxZ = 4.1f },
+                camPortrait = new Vector3(-13.41f, 14.02f, 26.84f),
+                camLandscape = new Vector3(-10.14f, 9.77f, 20.15f),
+                camTarget = new Vector3(-0.16f, 0.57f, -0.32f),
+                bigCatScale = 1.62f, smallCatScale = 1.22f,
+                spawns = new[] { new Vector2(-2.4f, 0.55f), new Vector2(0.4f, 0.55f), new Vector2(1.7f, 0.5f), new Vector2(-1.2f, 0.1f) },
+                defaultDecor = new[]
+                {
+                    DecorPlacement.FromUnity("food_bowl", -0.8f, 0.55f, 0f),
+                    DecorPlacement.FromUnity("litter_box", 1.6f, 0.55f, -15f),
+                    DecorPlacement.FromUnity("cat_tree", -3.4f, 0.55f, 18f),
+                    DecorPlacement.FromUnity("cat_bed", 0.4f, 0f, 8f),
+                    DecorPlacement.FromUnity("scratch_ball", -2.0f, 0f, 0f)
+                },
+                staticObstacles = new[]
+                {
+                    ObstacleDef.BoxUnity("樱花电车站房", 2.65f, 5.8f, -0.4f, 2.46f, 1.6f, true),
+                    ObstacleDef.BoxUnity("月台与轨道", -4.3f, 4.3f, 1.1f, 3.3f, 1.5f),
+                    ObstacleDef.BoxUnity("神社鸟居", -6.25f, -4.45f, 1.3f, 1.6f, 1.3f),
+                    ObstacleDef.BoxUnity("樱花小神社", -6.3f, -4.4f, -0.92f, 0.92f, 1.45f),
+                    // trees
+                    ObstacleDef.CircleUnity("樱花树01", 8.49f, -0.93f, 0.16f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树02", 7.06f, -0.96f, 0.16f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树03", 5.83f, -0.76f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树04", 3.01f, -1.03f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树05", 1.62f, -0.98f, 0.15f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树06", -0.05f, -0.90f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树07", -1.26f, -0.87f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树08", -2.75f, -0.73f, 0.15f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树09", -7.13f, -0.84f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树10", -8.64f, -1.04f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树11", 7.58f, -1.67f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树12", 5.94f, -1.57f, 0.16f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树13", 4.64f, -1.37f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树14", 2.10f, -1.62f, 0.18f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树15", 0.61f, -1.42f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树16", -0.74f, -1.48f, 0.15f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树17", -2.02f, -1.36f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树18", -3.34f, -1.53f, 0.17f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树19", -6.30f, -1.64f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树20", 3.49f, -2.03f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树21", 0.90f, -2.24f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树22", -0.65f, -2.24f, 0.15f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树23", -1.88f, -2.31f, 0.18f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树24", -3.19f, -2.37f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树25", -4.59f, -1.99f, 0.15f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树26", -7.53f, -1.88f, 0.17f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树27", 8.89f, -3.36f, 0.20f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树28", 7.41f, -3.16f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树29", 6.23f, -3.18f, 0.19f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树30", 4.81f, -3.31f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树31", 3.49f, -3.25f, 0.20f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树32", 1.90f, -3.03f, 0.18f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树33", 0.78f, -3.34f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树34", -0.78f, -3.41f, 0.19f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树35", -2.21f, -3.40f, 0.19f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树36", -3.60f, -3.13f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树37", -4.77f, -3.24f, 0.18f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树38", -6.06f, -3.10f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树39", -7.57f, -3.38f, 0.21f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树40", -8.75f, -3.30f, 0.18f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树41", 8.47f, 0.77f, 0.23f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树42", 7.70f, 2.63f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树43", -7.83f, 2.61f, 0.14f, 2.2f),
+                    ObstacleDef.CircleUnity("樱花树44", -8.69f, 0.82f, 0.22f, 2.2f),
+                },
+                rugs = Array.Empty<RugDef>(),
+                bgDay = Hex("#cfe7ff"), bgNight = Hex("#0b1220"),
+                sunDayIntensity = 0.95f, sunNightIntensity = 0.50f,
+                hemiDayIntensity = 0.48f, hemiNightIntensity = 0.50f,
+                fillDayIntensity = 0.12f, fillNightIntensity = 0.85f,
+                isChristmasMusic = false,
+                hasPhotoWall = false
+            },
+
+            // 13. fuji_shrine（小小星球·樱花神社）
+            new RoomSpec
+            {
+                id = "fuji_shrine", label = "樱花神社", shortLabel = "樱花神社",
+                introTitle = "樱花神社",
+                introSub = "穿过鸟居与石灯笼，在樱花树下许一个愿望。",
+                bounds = new RectBounds { minX = -7.3f, maxX = 7.3f, minZ = -7.3f, maxZ = 7.4f },
+                camPortrait = new Vector3(-6.42f, 14.12f, 24.52f),
+                camLandscape = new Vector3(-4.96f, 10.23f, 19.03f),
+                camTarget = new Vector3(0f, 0.92f, 0.54f),
+                bigCatScale = 1.62f, smallCatScale = 1.22f,
+                spawns = new[] { new Vector2(2.5f, 4.7f), new Vector2(-2.5f, 4.5f), new Vector2(2.3f, -1.5f), new Vector2(-2.3f, -1.5f) },
+                defaultDecor = new[]
+                {
+                    DecorPlacement.FromUnity("food_bowl", 2.4f, 3.2f, 0f),
+                    DecorPlacement.FromUnity("litter_box", -2.7f, 3.4f, -12f),
+                    DecorPlacement.FromUnity("cat_bed", 3.1f, -0.9f, 10f),
+                    DecorPlacement.FromUnity("scratch_ball", -2.8f, 2.0f, 0f),
+                    DecorPlacement.FromUnity("cat_tree", -3.2f, -0.8f, 0f)
+                },
+                staticObstacles = new[]
+                {
+                    ObstacleDef.BoxUnity("拜殿", -1.62f, 1.62f, -3.6f, -0.4f, 2.4f),
+                    ObstacleDef.BoxUnity("本殿", -1.85f, 1.85f, -7.3f, -3.65f, 2.9f),
+                    ObstacleDef.BoxUnity("神社东殿", 1.8f, 4.65f, -6.15f, -3.35f, 2.0f),
+                    ObstacleDef.BoxUnity("神社西殿", -4.65f, -1.8f, -6.15f, -3.35f, 2.0f),
+                    ObstacleDef.BoxUnity("手水舍", 1.45f, 2.75f, 0.3f, 1.85f, 1.3f),
+                    ObstacleDef.CircleUnity("鸟居左柱", -1.08f, 6.32f, 0.22f, 1.83f),
+                    ObstacleDef.CircleUnity("鸟居右柱", 1.08f, 6.32f, 0.22f, 1.83f),
+                    ObstacleDef.CircleUnity("狛犬左", -0.78f, -0.30f, 0.26f, 0.67f),
+                    ObstacleDef.CircleUnity("狛犬右", 0.78f, -0.30f, 0.26f, 0.67f),
+                    ObstacleDef.CircleUnity("石灯笼01", -0.86f, 5.40f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼02", 0.86f, 5.40f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼03", -0.86f, 4.31f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼04", 0.86f, 4.31f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼05", -0.86f, 3.23f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼06", 0.86f, 3.23f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼07", -0.86f, 2.14f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼08", 0.86f, 2.14f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼09", -0.86f, 1.05f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("石灯笼10", 0.86f, 1.05f, 0.14f, 0.73f),
+                    ObstacleDef.CircleUnity("神社樱花树01", 6.72f, 4.88f, 0.29f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树02", -6.61f, 5.14f, 0.24f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树03", 6.82f, 1.53f, 0.20f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树04", -6.87f, 1.71f, 0.23f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树05", 6.41f, -1.87f, 0.27f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树06", -6.45f, -2.01f, 0.21f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树07", 5.87f, -5.23f, 0.23f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树08", -6.02f, -5.38f, 0.22f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树09", 7.22f, -4.09f, 0.14f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树10", -7.16f, -4.13f, 0.18f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树11", 3.14f, -7.03f, 0.14f, 2.4f),
+                    ObstacleDef.CircleUnity("神社樱花树12", -3.33f, -7.07f, 0.22f, 2.4f),
+                },
+                rugs = Array.Empty<RugDef>(),
+                bgDay = Hex("#cfe7ff"), bgNight = Hex("#0b1220"),
+                sunDayIntensity = 0.93f, sunNightIntensity = 0.50f,
+                hemiDayIntensity = 0.48f, hemiNightIntensity = 0.50f,
+                fillDayIntensity = 0.12f, fillNightIntensity = 0.85f,
+                isChristmasMusic = false,
+                hasPhotoWall = false
             }
         };
     }

@@ -142,7 +142,7 @@ async function openSession(url, w, h, mobile) {
 
 const ROOMS = [
   'xmas_duplex', 'christmas', 'bruno', 'at', 'sakura',
-  'sooah', 'ivan', 'apt_living', 'gpt6', 'apt_kitchen', 'anuj'
+  'sooah', 'ivan', 'apt_living', 'gpt6', 'apt_kitchen', 'anuj', 'fuji_station', 'fuji_shrine'
 ];
 
 async function main() {

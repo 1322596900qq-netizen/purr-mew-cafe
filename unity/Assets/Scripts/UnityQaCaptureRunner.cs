@@ -145,7 +145,7 @@ public class UnityQaCaptureRunner : MonoBehaviour
             if (spec.id == "apt_kitchen") GameManager.Instance?.DismissRoomIntro();
             dump.rooms.Add(CollectRoomTelemetry(spec.id));
 
-            if (spec.id == "xmas_duplex" || spec.id == "bruno" || spec.id == "sakura" || spec.id == "ivan")
+            if (spec.id == "xmas_duplex" || spec.id == "bruno" || spec.id == "sakura" || spec.id == "ivan" || spec.id == "fuji_station" || spec.id == "fuji_shrine")
             {
                 RoomManager.Instance?.SetNight(true);
                 RoomManager.Instance?.SnapSkyNightMix();
