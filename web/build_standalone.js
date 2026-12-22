@@ -38,7 +38,7 @@ const MIME = {
 let embedCount = 0, embedBytes = 0;
 const missing = [];
 const embedCache = new Map();
-html = html.replace(/(["'(])((?:memories|assets|audio)\/[^"'()\n\\]+?\.(?:jpe?g|png|webp|mp3|m4a|ogg|wav))(["')])/gi, (m, q1, rel, q2, offset, whole) => {
+html = html.replace(/([\\"'(])((?:memories|assets|audio)\/[^"'()\n\\]+?\.(?:jpe?g|png|webp|mp3|m4a|ogg|wav))([\\"')])/gi, (m, q1, rel, q2, offset, whole) => {
   // 注释里的示例路径（// ... 或 * ...）不处理
   const lineStart = whole.lastIndexOf('\n', offset) + 1;
   const before = whole.slice(lineStart, offset);

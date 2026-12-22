@@ -583,7 +583,7 @@ public static class RoomDefinitions
             {
                 id = "fuji_station", label = "富士山樱花站", shortLabel = "富士樱站",
                 introTitle = "富士山樱花站",
-                introSub = "开往春天的小火车停满樱花，小猫在站台边等下一班车。",
+                introSub = "富士山与樱花站台，因你晚点出发也刚刚好。",
                 bounds = new RectBounds { minX = -8.8f, maxX = 8.8f, minZ = -3.5f, maxZ = 4.1f },
                 camPortrait = new Vector3(-13.41f, 14.02f, 26.84f),
                 camLandscape = new Vector3(-10.14f, 9.77f, 20.15f),
@@ -664,7 +664,7 @@ public static class RoomDefinitions
             {
                 id = "fuji_shrine", label = "樱花神社", shortLabel = "樱花神社",
                 introTitle = "樱花神社",
-                introSub = "穿过鸟居与石灯笼，在樱花树下许一个愿望。",
+                introSub = "落樱铺满花海，想与你和猫猫一起把春天慢慢走完。",
                 bounds = new RectBounds { minX = -7.3f, maxX = 7.3f, minZ = -7.3f, maxZ = 7.4f },
                 camPortrait = new Vector3(-6.42f, 14.12f, 24.52f),
                 camLandscape = new Vector3(-4.96f, 10.23f, 19.03f),

@@ -136,7 +136,7 @@ window.RiggedCatController = (function () {
     'audio/meows/meow3.wav',
     'audio/meows/meow4.wav'
   ];
-  const MEOW_COCO = ['audio/meows/coco1.wav'];
+  const MEOW_COCO = ['audio/meows/meow3.wav'];
   const meowBusy = Object.create(null);
   const meowBusyTimer = Object.create(null);
   const meowBuffers = Object.create(null);
@@ -504,8 +504,8 @@ window.RiggedCatController = (function () {
       playMeowSynth();
     }
     const skin = opts.skin || null;
-    const data = window.RIGGED_CAT_DATA;
-    if (!data) throw new Error('RIGGED_CAT_DATA 未加载');
+    const data = opts.meshData || window.RIGGED_CAT_DATA;
+    if (!data) throw new Error('RIGGED_CAT_DATA / opts.meshData 未加载');
 
     const V = data.verts;
     const T = data.tris;

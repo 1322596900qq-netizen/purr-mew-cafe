@@ -159,7 +159,7 @@ public class PurrMewHud : MonoBehaviour
         UiSpriteFactory.EnsureEventSystem();
         CatOutfitSystem.Ensure();
 
-        string[] keys = { "cat01" };
+        string[] keys = { "cat01", "mashu" };
         for (int i = 0; i < keys.Length; i++)
         {
             var av = Resources.Load<Texture2D>("UI/avatar_" + keys[i]);
@@ -368,9 +368,9 @@ public class PurrMewHud : MonoBehaviour
         cHlg.childForceExpandWidth = true;
         cHlg.childForceExpandHeight = true;
 
-        string[] keys = { "all", "cat01" };
-        string[] names = { "全景", "臭臭" };
-        string[] catEmojis = { "🐾", "🐾" };
+        string[] keys = { "all", "cat01", "mashu" };
+        string[] names = { "全景", "臭臭", "麻薯" };
+        string[] catEmojis = { "🐾", "🐾", "🐾" };
 
         for (int i = 0; i < keys.Length; i++)
         {
