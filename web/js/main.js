@@ -6222,8 +6222,8 @@
     gpt6:        { title: '软陶书房',     sub: '软陶书房很安静，很适合你学习。' },
     apt_kitchen: { title: '阳光公寓厨房', sub: '你做饭很好吃，我也很爱吃，谢谢你' },
     anuj:        { title: '13 暖橘屋',    sub: '橘色灯光裹着小小的房间，陪着四只小猫慢慢消磨夜晚。' },
-    fuji_station: { title: '富士山樱花站', sub: '开往春天的小火车停满樱花，四只小猫在站台边等下一班车。' },
-    fuji_shrine:  { title: '樱花神社',    sub: '穿过鸟居与石灯笼，替四只小猫在樱花树下许一个愿望。' }
+    fuji_station: { title: '富士山樱花站', sub: '富士山与樱花站台，因你晚点出发也刚刚好。' },
+    fuji_shrine:  { title: '樱花神社',    sub: '落樱铺满花海，想与你和猫猫一起把春天慢慢走完。' }
   };
   let roomIntroTimer = null;
   function hideRoomIntro() {
