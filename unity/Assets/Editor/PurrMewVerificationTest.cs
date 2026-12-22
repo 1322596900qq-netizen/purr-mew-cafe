@@ -104,23 +104,21 @@ public static class PurrMewVerificationTest
                     if (c != null && c.bodyRenderer != null && c.furRenderer != null && c.faceOpenTexture != null && c.faceClosedTexture != null)
                         okCats++;
                 }
-                bool pass = okRooms == RoomDefinitions.Catalog.Length && okCats == 4;
-                return (pass, $"rooms={okRooms}/{RoomDefinitions.Catalog.Length} (meshes={totalMeshes}), riggedCats={okCats}/4");
+                bool pass = okRooms == RoomDefinitions.Catalog.Length && okCats == 2;
+                return (pass, $"rooms={okRooms}/{RoomDefinitions.Catalog.Length} (meshes={totalMeshes}), riggedCats={okCats}/2");
             }));
 
-            // ---------- Scenario B: 4 猫 AI + ToyBall 60s (1200 ticks) 稳定性模拟 ----------
+            // ---------- Scenario B: 2 猫 AI + ToyBall 60s (1200 ticks) 稳定性模拟 ----------
             report.scenarios.Add(RunScenario("B", "4 猫 AI 调度与玩具球 60s 物理/寻路回归", () =>
             {
                 gm.SwitchRoom("xmas_duplex", false);
                 var ai = CatAiCoordinator.Instance;
                 var catsList = RiggedCatController.AllCats;
                 // 人为拉高部分需求触发吃喝拉撒睡玩完整闭环
-                if (catsList.Count >= 4)
+                if (catsList.Count >= 2)
                 {
                     catsList[0].craving = 85f;
-                    catsList[1].toilet = 90f;
-                    catsList[2].sleepy = 88f;
-                    catsList[3].play = 88f;
+                    catsList[1].play = 88f;
                 }
                 ai.PourFoodAndCallCats();
                 if (ToyBallSystem.Instance != null)

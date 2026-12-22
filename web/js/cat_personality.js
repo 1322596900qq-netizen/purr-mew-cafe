@@ -30,12 +30,35 @@ window.CatPersonality = (function () {
       initSleepy: 26,
       sleepyRate: 0.85,
       initPlay: 64,
+      playRate: 1.35,
+      playRate: 1.35
+    },
+    mashu: {
+      key: 'mashu',
+      name: '麻薯',
+      mbti: 'ENTP',
+      trait: '活泼好动',
+      accent: '#d89a6c',
+      desc: '精力爆棚小马达，几乎停不下来（发呆极短），跳来跳去概率翻倍。',
+      idleScale: 0.25,
+      jumpMult: 2.0,
+      scratchMult: 1.1,
+      cozyGroomMult: 0.72,
+      clingyMult: 1.1,
+      initCraving: 52,
+      cravingRate: 1.22,
+      initToilet: 38,
+      toiletRate: 1.15,
+      initSleepy: 26,
+      sleepyRate: 0.85,
+      initPlay: 64,
       playRate: 1.35
     }
   };
 
   const NAME_TO_KEY = {
-    '猫猫': 'cat01'
+    '猫猫': 'cat01',
+    '麻薯': 'mashu'
   };
 
   function resolveKey(keyOrCat) {
@@ -120,7 +143,7 @@ window.CatPersonality = (function () {
 
   return {
     PROFILES,
-    ORDER: ['cat01'],
+    ORDER: ['cat01', 'mashu'],
     resolveKey,
     getProfile,
     getCravingInfo,

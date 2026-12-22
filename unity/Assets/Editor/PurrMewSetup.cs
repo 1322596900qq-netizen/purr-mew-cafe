@@ -66,6 +66,11 @@ public static class PurrMewSetup
             scale: 1.6f, pos: new Vector3(0.2f, 0.05f, 0.6f), yawDeg: 30f,
             idleScale: 1.0f, scratchMult: 1.0f, cozyMult: 1.0f, rubHand: false);
 
+        // 麻薯（来自主分支的幼猫，ENTP · 活泼好动；体型小于 cat01）
+        SpawnCat(catsRoot.transform, "mashu", "麻薯", "ENTP", "活泼好动",
+            scale: 1.32f, pos: new Vector3(1.15f, 0.05f, 0.15f), yawDeg: 24f,
+            idleScale: 0.25f, scratchMult: 1.1f, cozyMult: 0.72f, rubHand: false);
+
         // 4. 主相机 + 触摸轨道控制器
         var camGo = new GameObject("Main Camera");
         camGo.tag = "MainCamera";
@@ -149,9 +154,18 @@ public static class PurrMewSetup
         }
         ctrl.furUserEnabled = false;
 
-        // 对外分支：统一使用中性面部贴图（不再引用任何一只原有猫咪的脸）
-        ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceNeutral.png");
-        ctrl.faceClosedTexture = ctrl.faceOpenTexture;
+        if (key == "mashu")
+        {
+            // 麻薯使用主分支自带的真实正脸/闭眼贴图
+            ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceOpen_mashu.jpg");
+            ctrl.faceClosedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceClosed_mashu.jpg");
+        }
+        else
+        {
+            // 对外分支：其他猫保留各自的面部贴图
+            ctrl.faceOpenTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CatTexDir}/FaceNeutral.png");
+            ctrl.faceClosedTexture = ctrl.faceOpenTexture;
+        }
     }
 
     public static void EnsureAlwaysIncludedShaders()

@@ -586,7 +586,8 @@
   // 接入新猫：把模型放进 cat_mesh_data.js，再往 CAT_ROSTER 里加一项即可；
   // 若想一只猫都不要，把 CAT_ROSTER 设为 []（HUD 与交互会自动降级）。
   const CAT_ROSTER = [
-    { key: 'cat01', name: '小胖', scale: 1.1, startPos: { x: 0.2, z: 0.6 }, startYaw: 0.4 }
+    { key: 'cat01', name: '小胖', scale: 1.1, startPos: { x: 0.2, z: 0.6 }, startYaw: 0.4 },
+    { key: 'mashu', name: '麻薯', scale: 0.95, startPos: { x: -0.5, z: 1.4 }, startYaw: 0.45, meshData: window.MASHU_MESH_DATA, skin: window.MASHU_SKIN_DATA }
   ];
   const cats = [];
   const catByKey = {};
@@ -606,7 +607,9 @@
       initPlay: prof.initPlay,
       playRate: prof.playRate,
       startPos: def.startPos,
-      startYaw: def.startYaw
+      startYaw: def.startYaw,
+      meshData: def.meshData || null,
+      skin: def.skin || null
     });
     cats.push(c);
     catByKey[def.key] = c;
@@ -615,8 +618,8 @@
   const qiqi = cats[0] || null;
   const naiyou = null;
   const coco = null;
-  let mashu = null;
-  const MOCHI_GONE = true;
+  let mashu = catByKey['mashu'] || null;
+  const MOCHI_GONE = !mashu;
   let colliderDebug = null;
 
   let selectedTarget = 'all';
@@ -665,7 +668,7 @@
   controls.addEventListener('start', function () { camGlide = null; });
 
   function getActiveCats() { return catByKey[selectedTarget] ? [catByKey[selectedTarget]] : cats; }
-  function getTargetLabel() { return catByKey[selectedTarget] ? catByKey[selectedTarget].name : (cats.length ? cats[0].name : '猫猫'); }
+  function getTargetLabel() { if (catByKey[selectedTarget]) return catByKey[selectedTarget].name; return cats.length ? cats.map(function (c) { return c.name; }).join('、') : '猫猫'; }
 
   function getOpenCornerDir() {
     const v = DEFAULT_CAM.clone().sub(DEFAULT_TGT);
@@ -740,7 +743,7 @@
     const yaws = [0.52, 0.36, 0.25, 0.45];
     const placed = [];
     cats.forEach((c, idx) => {
-      const s = idx === 3 ? scales[1] : scales[0];
+      const s = (c.key === 'mashu') ? (scales[1] != null ? scales[1] : scales[0]) : scales[0];
       const sp = spawns[idx] || spawns[0];
       c.scale = s;
       c.scaleRatio = s / 1.25;
@@ -1383,7 +1386,7 @@
     const fp = followCat.getFocusPoint ? followCat.getFocusPoint() : followCat.root.position;
     _followCurFp.copy(fp);
     if (camGlide) {
-      camGlide.et.copy(_followCurFp);
+      camGlide.endTarget.copy(_followCurFp);
       _followLastFp.copy(_followCurFp);
       _followHasLast = true;
       return;
@@ -6142,7 +6145,7 @@
           window.CatOutfits.setOutfit(c, pool[idx % pool.length]);
         });
         syncOutfitPanelUI();
-        if (typeof showToast === 'function') showToast('✨ 小猫已随机换上 4 套不同时装！');
+        if (typeof showToast === 'function') showToast('✨ 小猫已随机换上 ' + Math.min(cats.length, pool.length) + ' 套不同时装！');
       });
     }
     if (clearBtn) {
@@ -6217,8 +6220,8 @@
     gpt6:        { title: '软陶书房',     sub: '软陶书房很安静，书桌上摊着一本翻开的书。' },
     apt_kitchen: { title: '阳光公寓厨房', sub: '厨房飘着饭菜香，台面上还放着刚洗好的碗。' },
     anuj:        { title: '13 暖橘屋',    sub: '橘色灯光裹着小小的房间，陪着小猫慢慢消磨夜晚。' },
-    fuji_station: { title: '富士山樱花站', sub: '开往春天的小火车停满樱花，小猫在站台边等下一班车。' },
-    fuji_shrine:  { title: '樱花神社',    sub: '穿过鸟居与石灯笼，在樱花树下许一个愿望。' }
+    fuji_station: { title: '富士山樱花站', sub: '富士山与樱花站台，因你晚点出发也刚刚好。' },
+    fuji_shrine:  { title: '樱花神社',    sub: '落樱铺满花海，想与你和猫猫一起把春天慢慢走完。' }
   };
   let roomIntroTimer = null;
   function hideRoomIntro() {

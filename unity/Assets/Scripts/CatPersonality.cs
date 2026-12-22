@@ -38,6 +38,18 @@ public static class CatPersonality
             initSleepy = 26f, sleepyRate = 0.85f,
             initPlay = 64f, playRate = 1.35f,
             ballInterest = 0.95f, ballPlayLimit = 0
+        },
+        new Profile
+        {
+            key = "mashu", name = "麻薯", mbti = "ENTP", trait = "活泼好动",
+            accent = new Color(0.85f, 0.60f, 0.42f),
+            desc = "精力爆棚小马达，几乎停不下来（发呆极短），跳来跳去概率翻倍。",
+            idleScale = 0.25f, jumpMult = 2.0f, scratchMult = 1.1f, cozyGroomMult = 0.72f, clingyMult = 1.1f,
+            initCraving = 52f, cravingRate = 1.22f,
+            initToilet = 38f, toiletRate = 1.15f,
+            initSleepy = 26f, sleepyRate = 0.85f,
+            initPlay = 64f, playRate = 1.35f,
+            ballInterest = 0.95f, ballPlayLimit = 0
         }
     };
 
