@@ -1151,7 +1151,7 @@
       "room": "apt_living",
       "src": "memories/christmas/001.jpg",
       "date": "2026.12.15",
-      "note": "爱到最后原来是互扔狗屎",
+      "note": "记不得那天是怎么能让你生气的",
       "edited": true
     },
     {
@@ -1159,7 +1159,7 @@
       "room": "apt_living",
       "src": "memories/xmas_duplex/002.jpg",
       "date": "2026.12.15",
-      "note": "我第一次从深圳回来见你",
+      "note": "爱到最后原来是互扔狗屎",
       "edited": true
     },
     {
@@ -1167,7 +1167,7 @@
       "room": "apt_living",
       "src": "memories/christmas/002.jpg",
       "date": "2026.12.15",
-      "note": "回成都机票",
+      "note": "谢谢成都给我机会珍惜你",
       "edited": true
     },
     {
@@ -1175,7 +1175,7 @@
       "room": "apt_living",
       "src": "memories/xmas_duplex/003.jpg",
       "date": "2026.12.15",
-      "note": "马上就落地了",
+      "note": "我第一次从深圳回来见你",
       "edited": true
     },
     {
@@ -1183,7 +1183,7 @@
       "room": "apt_living",
       "src": "memories/christmas/003.jpg",
       "date": "2026.12.15",
-      "note": "带你的车车来春熙路了",
+      "note": "对不起，没给你明确的回复",
       "edited": true
     },
     {
@@ -1191,7 +1191,7 @@
       "room": "apt_living",
       "src": "memories/xmas_duplex/004.jpg",
       "date": "2026.12.15",
-      "note": "离职了",
+      "note": "回成都机票",
       "edited": true
     },
     {
@@ -1199,7 +1199,7 @@
       "room": "apt_living",
       "src": "memories/christmas/004.jpg",
       "date": "2026.12.15",
-      "note": "离开深圳，回到你身边",
+      "note": "你想结婚，我真的很感动",
       "edited": true
     },
     {
@@ -1207,39 +1207,39 @@
       "room": "gpt6",
       "src": "memories/xmas_duplex/005.jpg",
       "date": "2026.12.15",
-      "note": "我拍了很多张，只有这张像我们。",
-      "edited": false
+      "note": "马上就落地了",
+      "edited": true
     },
     {
       "index": 152,
       "room": "gpt6",
       "src": "memories/christmas/005.jpg",
       "date": "2026.12.15",
-      "note": "我们什么都没做，却什么都很好。",
-      "edited": false
+      "note": "刚认识你的时候，我只有8w现在快20w了",
+      "edited": true
     },
     {
       "index": 153,
       "room": "gpt6",
       "src": "memories/xmas_duplex/006.jpg",
       "date": "2026.12.15",
-      "note": "有些话，只敢写在照片背面。",
-      "edited": false
+      "note": "带你的车车来春熙路了",
+      "edited": true
     },
     {
       "index": 154,
       "room": "gpt6",
       "src": "memories/christmas/006.jpg",
       "date": "2026.12.15",
-      "note": "那天的风很轻，心里很满。",
-      "edited": false
+      "note": "那天我没有回复你，其实我也没有办法",
+      "edited": true
     },
     {
       "index": 155,
       "room": "gpt6",
       "src": "memories/xmas_duplex/007.jpg",
       "date": "2026.12.15",
-      "note": "谢谢你",
+      "note": "离职了",
       "edited": true
     },
     {
@@ -1247,7 +1247,7 @@
       "room": "gpt6",
       "src": "memories/christmas/007.jpg",
       "date": "2026.12.15",
-      "note": "我爱你",
+      "note": "刚认识你的时候，我还是个小魔丸",
       "edited": true
     },
     {
@@ -1255,7 +1255,7 @@
       "room": "gpt6",
       "src": "memories/xmas_duplex/008.jpg",
       "date": "2026.12.15",
-      "note": "谢谢你收留麻薯，虽然它很淘气",
+      "note": "离开深圳，回到你身边",
       "edited": true
     },
     {
@@ -1263,7 +1263,7 @@
       "room": "gpt6",
       "src": "memories/christmas/008.jpg",
       "date": "2026.12.15",
-      "note": "记不得那天是怎么能让你生气的",
+      "note": "这是去年给你的圣诞礼物",
       "edited": true
     },
     {
@@ -1271,7 +1271,7 @@
       "room": "gpt6",
       "src": "memories/xmas_duplex/009.jpg",
       "date": "2026.12.15",
-      "note": "谢谢你一直支持我",
+      "note": "好玩，喜欢",
       "edited": true
     },
     {
@@ -1279,7 +1279,7 @@
       "room": "gpt6",
       "src": "memories/christmas/009.jpg",
       "date": "2026.12.15",
-      "note": "谢谢成都给我机会珍惜你",
+      "note": "这是我们第二次吃寿司郎的地方",
       "edited": true
     },
     {
@@ -1287,15 +1287,15 @@
       "room": "gpt6",
       "src": "memories/xmas_duplex/010.jpg",
       "date": "2026.12.15",
-      "note": "那天我没有回复你，其实我也没有办法",
-      "edited": true
+      "note": "如果重来一次，我还是会走过去。",
+      "edited": false
     },
     {
       "index": 162,
       "room": "gpt6",
       "src": "memories/christmas/010.jpg",
       "date": "2026.12.15",
-      "note": "你想结婚，我真的很感动",
+      "note": "当时你还找不到路呢",
       "edited": true
     },
     {
@@ -1303,7 +1303,7 @@
       "room": "gpt6",
       "src": "memories/xmas_duplex/011.jpg",
       "date": "2026.12.15",
-      "note": "刚认识你的时候，我只有8w现在快20w了",
+      "note": "你夸我真的很喜欢",
       "edited": true
     },
     {
@@ -1311,15 +1311,15 @@
       "room": "gpt6",
       "src": "memories/christmas/011.jpg",
       "date": "2026.12.15",
-      "note": "对不起，没给你明确的回复",
-      "edited": true
+      "note": "当时没觉得，后来才发现很好。",
+      "edited": false
     },
     {
       "index": 165,
       "room": "gpt6",
       "src": "memories/xmas_duplex/012.jpg",
       "date": "2026.12.15",
-      "note": "刚认识你的时候，我还是个小魔丸",
+      "note": "谢谢你",
       "edited": true
     },
     {
@@ -1327,7 +1327,7 @@
       "room": "gpt6",
       "src": "memories/christmas/012.jpg",
       "date": "2026.12.15",
-      "note": "这是去年给你的圣诞礼物",
+      "note": "当时准备出差去深圳了，没想到一去就是这么久",
       "edited": true
     },
     {
@@ -1335,7 +1335,7 @@
       "room": "gpt6",
       "src": "memories/xmas_duplex/013.jpg",
       "date": "2026.12.15",
-      "note": "这是我们第二次吃寿司郎的地方",
+      "note": "谢谢你一直支持我",
       "edited": true
     },
     {
@@ -1343,7 +1343,7 @@
       "room": "gpt6",
       "src": "memories/christmas/013.jpg",
       "date": "2026.12.15",
-      "note": "当时你还找不到路呢",
+      "note": "当时就要落地了",
       "edited": true
     },
     {
@@ -1359,7 +1359,7 @@
       "room": "anuj",
       "src": "memories/christmas/014.jpg",
       "date": "2026.12.15",
-      "note": "当时准备出差去深圳了，没想到一去就是这么久",
+      "note": "港迪晚上的烟花秀真的很美",
       "edited": true
     },
     {
@@ -1367,7 +1367,7 @@
       "room": "anuj",
       "src": "memories/xmas_duplex/015.jpg",
       "date": "2026.12.15",
-      "note": "当时就要落地了",
+      "note": "谢谢你收留麻薯，虽然它很淘气",
       "edited": true
     },
     {
@@ -1375,7 +1375,7 @@
       "room": "anuj",
       "src": "memories/christmas/015.jpg",
       "date": "2026.12.15",
-      "note": "港迪晚上的烟花秀真的很美",
+      "note": "谢谢你送的包，我很喜欢",
       "edited": true
     },
     {
@@ -1383,8 +1383,8 @@
       "room": "anuj",
       "src": "memories/xmas_duplex/016.jpg",
       "date": "2026.12.15",
-      "note": "谢谢你送的包，我很喜欢",
-      "edited": true
+      "note": "这一刻，我想一直记得。",
+      "edited": false
     },
     {
       "index": 174,
@@ -1407,7 +1407,7 @@
       "room": "anuj",
       "src": "memories/anuj/017.jpg",
       "date": "2026.12.15",
-      "note": "可惜再也不会用了",
+      "note": "这是我刚刚加你微信的时候",
       "edited": true
     },
     {
@@ -1415,7 +1415,7 @@
       "room": "anuj",
       "src": "memories/christmas/018.jpg",
       "date": "2026.12.15",
-      "note": "哈哈",
+      "note": "可惜再也不会用了",
       "edited": true
     },
     {
@@ -1423,7 +1423,7 @@
       "room": "anuj",
       "src": "memories/anuj/018.jpg",
       "date": "2026.12.15",
-      "note": "这是我们第二次去PS5店",
+      "note": "哈哈",
       "edited": true
     },
     {
@@ -1431,8 +1431,8 @@
       "room": "anuj",
       "src": "memories/christmas/019.jpg",
       "date": "2026.12.15",
-      "note": "你夸我真的很喜欢",
-      "edited": true
+      "note": "我留住了这一秒，也留住了你。",
+      "edited": false
     },
     {
       "index": 180,
@@ -1447,7 +1447,7 @@
       "room": "anuj",
       "src": "memories/anuj/020.jpg",
       "date": "2026.12.15",
-      "note": "我们在一起的第100天，送你的蛋糕",
+      "note": "这是我们第二次去PS5店",
       "edited": true
     },
     {
@@ -1455,7 +1455,7 @@
       "room": "anuj",
       "src": "memories/christmas/020.jpg",
       "date": "2026.12.15",
-      "note": "这是我刚刚加你微信的时候",
+      "note": "这是我们第一次约完会回家",
       "edited": true
     },
     {
@@ -1463,7 +1463,7 @@
       "room": "anuj",
       "src": "memories/anuj/021.jpg",
       "date": "2026.12.15",
-      "note": "好玩，喜欢",
+      "note": "我爱你",
       "edited": true
     },
     {
@@ -1471,7 +1471,7 @@
       "room": "anuj",
       "src": "memories/christmas/021.jpg",
       "date": "2026.12.15",
-      "note": "这是我们第一次约完会回家",
+      "note": "我们在一起的第100天，送你的蛋糕",
       "edited": true
     },
     {
